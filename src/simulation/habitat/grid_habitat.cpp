@@ -65,20 +65,27 @@ namespace ecosim {
         return push;
     }
 
-    void GridHabitat::Separate(const int tick) {
-        std::vector<std::pair<Animal*, Point>> pushes;
+    std::size_t GridHabitat::Separate(const int tick, WorkerPool* workers) {
+        // La liste suit les cases : les poussées seront appliquées dans cet ordre, quel que soit le worker qui finit en premier.
+        std::vector<Animal*> alive;
         for (const std::vector<Animal*>& bucket : buckets) {
             for (Animal* animal : bucket) {
-                if (!animal->IsAlive()) continue;
-                const Point push = PushOn(*animal);
-                if (push.x != 0.0 || push.y != 0.0) pushes.emplace_back(animal, push);
+                if (animal->IsAlive()) alive.push_back(animal);
             }
         }
-        for (const auto& [animal, push] : pushes) {
-            const Position before = animal->GetPosition();
-            animal->Push(world, push, tick);
-            Moved(*animal, before);
+        // Personne ne bouge pendant ce calcul : chaque paquet lit tout le monde et n'écrit que ses poussées.
+        std::vector<Point> pushes(alive.size());
+        const std::size_t solicited = RunInPackets(workers, alive.size(),
+            [this, &alive, &pushes](const std::size_t first, const std::size_t last) {
+                for (std::size_t i = first; i < last; ++i) pushes[i] = PushOn(*alive[i]);
+            });
+        for (std::size_t i = 0; i < alive.size(); ++i) {
+            if (pushes[i].x == 0.0 && pushes[i].y == 0.0) continue;
+            const Position before = alive[i]->GetPosition();
+            alive[i]->Push(world, pushes[i], tick);
+            Moved(*alive[i], before);
         }
+        return solicited;
     }
 
     World& GridHabitat::GetWorld() { return world; }

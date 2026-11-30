@@ -43,6 +43,8 @@ export namespace ecosim {
     UiRect AddAnimalButton(const int width, const int index) {
         return {width - 230 + index % 2 * 108, 292 + index / 2 * 46, 102, 36};
     }
+    /// @brief Bouton qui active ou coupe les workers, en haut à droite de l'accueil.
+    UiRect WorkersButton(const int width) { return {width - 300, 20, 280, 40}; }
     /// @brief Colonnes de l'accueil : le terrain, puis une par espèce.
     inline constexpr int SettingColumns{1 + static_cast<int>(SpeciesCount)};
     /// @brief Nombre de lignes de réglages.

@@ -63,14 +63,21 @@ namespace ecosim {
         // Le préréglage reste surligné tant qu'aucune valeur n'a été modifiée.
         std::string description = "Préréglages : choisissez un scénario, puis ajustez-le si besoin.";
         for (std::size_t i = 0; i < Presets.size(); ++i) {
-            const bool active = current == PresetSettings(Presets[i], current.mapWidth,
-                                                          current.mapHeight);
+            const bool active = SameScenario(current, PresetSettings(Presets[i], current.mapWidth,
+                                                                     current.mapHeight));
             if (active) description = PresetDescription(Presets[i]);
             canvas.Button(PresetButton(windowWidth, windowHeight, static_cast<int>(i)),
                           PresetName(Presets[i]), active ? ActiveColor : ButtonColor);
         }
         const UiRect firstPreset = PresetButton(windowWidth, windowHeight, 0);
         canvas.WriteCentered(centerX, firstPreset.y + firstPreset.height + 10, description, SoftText);
+
+        const bool workers = current.workersEnabled != 0;
+        const UiRect workersButton = WorkersButton(windowWidth);
+        canvas.Button(workersButton, workers ? "Workers : activés" : "Workers : désactivés",
+                      workers ? ActiveColor : ButtonColor);
+        canvas.WriteCentered(workersButton.x + workersButton.width / 2, workersButton.y + workersButton.height + 6,
+                             "Pour comparer, la carte est reprise", SoftText);
 
         canvas.SetFont(24, true);
         canvas.Button(ResetButton(windowWidth, windowHeight), "Valeurs par défaut", ButtonColor);

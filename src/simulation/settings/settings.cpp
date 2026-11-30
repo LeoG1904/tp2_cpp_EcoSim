@@ -74,11 +74,18 @@ namespace ecosim {
         return settings;
     }
 
+    bool SameScenario(const SimulationSettings& a, SimulationSettings b) {
+        b.workersEnabled = a.workersEnabled;
+        return a == b;
+    }
+
     void ResizeMap(SimulationSettings& settings, const int width, const int height) {
         if (settings.mapWidth == width && settings.mapHeight == height) return;
         for (const Preset preset : Presets) {
-            if (settings == PresetSettings(preset, settings.mapWidth, settings.mapHeight)) {
+            if (SameScenario(settings, PresetSettings(preset, settings.mapWidth, settings.mapHeight))) {
+                const int workers = settings.workersEnabled;
                 settings = PresetSettings(preset, width, height);
+                settings.workersEnabled = workers;
                 return;
             }
         }

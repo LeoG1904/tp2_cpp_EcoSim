@@ -148,6 +148,20 @@ export namespace ecosim {
         bool operator==(const AnimalOptions&) const = default;
     };
 
+    /// @brief Le générateur d'une décision : très petit, il est recréé pour chaque animal à chaque petit pas.
+    ///
+    /// Un générateur commun ne pourrait pas être partagé entre des threads sans changer le résultat d'une exécution à l'autre.
+    /// @ingroup moteur
+    using DecisionRng = std::minstd_rand;
+
+    /// @brief La graine d'une décision : elle ne dépend que de la partie, de l'animal et du moment, jamais de l'ordre des calculs.
+    /// @param simulationSeed Graine propre à la partie.
+    /// @param animal Identifiant de l'animal.
+    /// @param generation Génération en cours.
+    /// @param tick Petit pas.
+    /// @ingroup moteur
+    std::uint32_t DecisionSeed(std::uint32_t simulationSeed, std::uint64_t animal, int generation, int tick);
+
     class Animal;
 
     /// @brief Ce qu'un animal peut percevoir et modifier autour de lui.
@@ -326,7 +340,9 @@ export namespace ecosim {
         /// @brief Décisions prises une seule fois au début d'une génération.
         virtual void BeginGeneration(std::mt19937& rng);
         /// @brief Choisit la direction et l'allure du prochain petit pas.
-        virtual Steering Steer(const Habitat& habitat, std::mt19937& rng) const = 0;
+        ///
+        /// Elle ne modifie rien : plusieurs animaux peuvent décider en même temps, dans des threads différents.
+        virtual Steering Steer(const Habitat& habitat, DecisionRng& rng) const = 0;
         /// @brief Agit après un petit pas : manger ou chasser.
         virtual void Act(Habitat& habitat, int tick) = 0;
 
@@ -344,7 +360,7 @@ export namespace ecosim {
         /// @brief La direction vers un partenaire, si l'animal est prêt, sans couple, et qu'il en repère un.
         std::optional<Steering> SeekMate(const Habitat& habitat) const;
         /// @brief Un écart aléatoire entre -spread et +spread radians.
-        static double Jitter(std::mt19937& rng, double spread);
+        static double Jitter(DecisionRng& rng, double spread);
         /// @brief Crée un petit de la même espèce.
         virtual std::unique_ptr<Animal> MakeOffspring(std::uint64_t id) const = 0;
 

@@ -183,7 +183,7 @@ TEST_CASE("La soif passe avant la nourriture, la chasse et la reproduction", "[t
     animals.push_back(std::make_unique<Wolf>(2, Position{9, 0}));
     GridHabitat wet{world, animals, stats, &routes};
     const GridHabitat dry{world, animals, stats};
-    std::mt19937 rng{1};
+    DecisionRng rng{1};
 
     for (auto& animal : animals) {
         Dry(*animal, 20);
@@ -205,10 +205,11 @@ TEST_CASE("La fuite passe avant la soif", "[thirst]") {
                                              AnimalOptions{30, 100}));
     animals.push_back(std::make_unique<Wolf>(2, Position{4, 0}));
     const GridHabitat habitat{world, animals, stats, &routes};
-    std::mt19937 rng{1};
+    DecisionRng rng{1};
     Animal& deer = *animals.front();
     Dry(deer, 20);
-    deer.BeginGeneration(rng);
+    std::mt19937 life{1};
+    deer.BeginGeneration(life);
     // Le loup est entre le cerf et l'eau : il s'en eloigne, vers l'est.
     REQUIRE(deer.Steer(habitat, rng).heading == Catch::Approx(0.0));
 }

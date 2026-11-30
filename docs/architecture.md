@@ -45,8 +45,32 @@ simplement dix fois plus de générations par seconde.
   `std::jthread` : sa destruction lui demande de s'arrêter et attend la fin de la génération en
   cours.
 
-La fenêtre répond ainsi pendant le calcul. **Une génération n'est pas calculée plus vite** : la
-copie ajoute même un travail, et le dessin reste fait par le thread principal.
+La fenêtre répond ainsi pendant le calcul. Ce thread ne calcule pas une génération plus vite à
+lui seul : c'est le rôle des workers.
+
+## Les workers
+
+ecosim::WorkerPool garde des threads créés **une seule fois**, qui dorment entre deux travaux.
+Le thread de calcul découpe une liste en paquets, dont ecosim::PacketSize adapte la taille au
+travail (environ ecosim::PacketsPerThread par thread, au moins ecosim::MinAnimalsPerPacket
+animaux). Il ne réveille qu'un worker de moins que de paquets. Chacun, lui compris, prend le
+paquet suivant tant qu'il en reste (un compteur `std::atomic`). Il continue quand tous ceux qui
+ont rejoint le travail ont fini ; un worker pas encore réveillé n'est pas attendu.
+
+```
+  Temps 1, en parallèle : rien n'est modifié
+     chaque thread lit tous les animaux et n'écrit que ses résultats, à leur rang
+            |
+        on attend tout le monde
+            |
+  Temps 2, sur le thread de calcul
+     les résultats sont appliqués dans l'ordre de la liste
+```
+
+Ce découpage sert **aux décisions** et **aux poussées des collisions**. Les paquets ne sont pas
+des zones de la carte : chaque thread voit tous les animaux, il ne se pose donc aucun problème de
+frontière. Comme l'ordre d'application ne dépend pas du thread le plus rapide, la partie est
+identique avec ou sans workers. Une erreur dans un paquet est rapportée au thread de calcul.
 
 ## Les liens entre les classes
 

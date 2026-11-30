@@ -36,7 +36,7 @@ Les boutons situés sous les colonnes remplacent tous les réglages. Chaque vale
 
 Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces.
 
-> **Ces résultats ne sont plus valables.** Ils ont été mesurés avant la [reproduction à deux](#reproduction), le [relief](#relief) et la [soif](#soif), tout comme ceux du tableau des tailles ci-dessous. L'équilibre reste à refaire : avec les valeurs actuelles, sur 100 cartes de 42 × 26 et 400 générations d'« Équilibre », et avec la [génétique](#génétique) activée, les cerfs ont survécu dans 10 cas et les loups dans 3 ; les lapins dans les 100 et les renards dans 46. Sur ces cartes, « Famine » et « Invasion » ne laissent aucune espèce.
+> **Ces résultats ne sont plus valables.** Ils ont été mesurés avant la [reproduction à deux](#reproduction), le [relief](#relief) et la [soif](#soif), tout comme ceux du tableau des tailles ci-dessous. L'équilibre reste à refaire : avec les valeurs actuelles, sur 100 cartes de 42 × 26 et 400 générations d'« Équilibre », et avec la [génétique](#génétique) activée, les cerfs ont survécu dans 9 cas, les lapins dans 98 et les renards dans 48 ; les loups ont disparu à chaque fois. Sur ces cartes, « Famine » et « Invasion » ne laissent aucune espèce.
 
 **Les préréglages dépendent de la taille.** « Équilibre » a été réglé pour une carte d'environ 42 × 26 :
 
@@ -53,7 +53,7 @@ Ces résultats sont des tendances : la carte et les animaux restent tirés au ha
 
 | Colonne | Réglages |
 | --- | --- |
-| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)) |
+| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), le bouton [Workers](#workers) à part, largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)) |
 | Cerfs et lapins | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), chance de fuir (0 à 100 %) |
 | Loups | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), esprit de meute (0 à 4) |
 | Renards | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), flair (0 à 4) |
@@ -116,6 +116,8 @@ La largeur (X) et la hauteur (Y) se saisissent à l'accueil, dans la colonne **T
 
 ### Réactivité
 
+> Les deux tableaux qui suivent datent d'avant la soif, la génétique et les [workers](#workers).
+
 Mesures en version `Release`, **sans le dessin**, à partir du démarrage et pendant 6 secondes :
 
 | Carte et vitesse demandée | Générations calculées par seconde | Plus longue image | Retour au menu |
@@ -144,6 +146,48 @@ Mesures sur un ordinateur de développement, en version **optimisée** (`Release
 Les images sont mesurées avec la population de départ, avant que les animaux se multiplient : elles sont ensuite plus lentes. Elles ont été mesurées avant l'ajout des collisions, qui n'ajoute pas de dessin.
 
 Elles datent aussi d'avant le relief. Comparé à une carte plate, de 42 × 26 à 200 × 120, un relief de 3 ou 4 paliers a allongé une image 3D de 5 à 20 % et une image 2D de 20 à 35 % (mesures en version `Debug`, utiles pour la comparaison seulement).
+
+### Workers
+
+Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouton **Workers**, en haut à droite de l'accueil, les active (au départ) ou les coupe.
+
+- **Même partie :** avec ou sans workers, une même graine donne **exactement la même simulation** ; seule la vitesse change.
+- **Paquets adaptés :** les animaux sont confiés par paquets dont la taille suit leur nombre. On vise environ **4 paquets par thread**, sans descendre sous **64 animaux**. Un thread qui a fini prend le paquet suivant : celui qui tombe sur une foule en prend moins que les autres. Jusqu'à 64 animaux dans un groupe, le thread de calcul travaille seul.
+- **Seulement les utiles :** à chaque travail, il n'y a de réveillé qu'un worker de moins que de paquets, le thread de calcul prenant sa part. Les autres dorment. Le calcul n'attend pas un worker réveillé trop tard, quand tout est déjà pris.
+- **Combien :** au plus le nombre de cœurs de l'ordinateur moins deux (au moins un), plus le thread de calcul. Ces workers sont créés une seule fois, quand une simulation dépasse 64 animaux, puis gardés.
+- **À l'écran :** en haut de la carte, « threads sollicités : X sur Y » donne le plus grand nombre sollicité à la fois pendant la dernière génération. Il **suit la population**. Y est le nombre disponible, thread de calcul compris.
+- **Ce qui est réparti :** les **décisions** (fuir, boire, chercher, chasser) et le calcul des poussées des **collisions**. Les déplacements, les repas, les captures et les naissances restent sur un seul thread, comme le dessin.
+
+| Animaux traités ensemble, avec 23 threads | Taille d'un paquet | Threads sollicités au plus |
+| --- | --- | --- |
+| 60 | un seul paquet | 1 |
+| 400 | 64 | 7 |
+| 3 000 | 64 | 23 |
+| 12 000 | 131 | 23 |
+
+**Comparer**
+
+1. Démarrez une simulation, laissez-la avancer et notez, en haut de la carte, la **moyenne** du temps de calcul et le nombre de générations.
+2. Revenez au menu (`Échap`, puis **Menu**), cliquez sur **Workers**, puis sur **Démarrer**. Quand seul ce réglage a changé, **la même carte est reprise**. **Recommencer**, lui, tire toujours une nouvelle carte.
+3. Comparez la moyenne **à la même génération**.
+
+Le temps affiché ne compte que le calcul des générations : ni la copie envoyée à l'écran, ni le dessin. Ajouter des animaux à la main change la partie.
+
+**Mesures** en version `Release`, sur un ordinateur à 24 cœurs logiques (22 workers), réglages de départ, trois séries sur les mêmes graines. La colonne « Paquets fixes » est l'ancienne version, mesurée en même temps : des paquets de 500 et tous les workers réveillés à chaque travail. Les parties comparées étaient identiques avec et sans workers.
+
+| Carte | Animaux en moyenne | Avec les workers, par génération | Gain, paquets adaptés | Gain, paquets fixes |
+| --- | --- | --- | --- | --- |
+| 48 × 27 | 400 | 2 ms | **× 1,8 à 1,9** | × 1,0 à 1,1 |
+| 64 × 40 | 900 | 4 ms | **× 2,2 à 2,3** | × 1,3 à 1,5 |
+| 100 × 100 | 3 100 | 12 à 16 ms | **× 2,1 à 2,7** | × 1,8 à 2,2 |
+| 200 × 200 | 12 700 | 45 à 64 ms | **× 2,5 à 3,3** | × 2,4 à 2,8 |
+| 500 × 500 (12 générations) | 40 800 | 155 à 200 ms | **× 3,0 à 3,4** | × 2,6 à 3,0 |
+
+Le gain est net sur les petites cartes. Sur les grandes, où tous les threads étaient déjà occupés, il est plus modeste, et l'écart entre les séries est du même ordre.
+
+**La taille minimale** a été choisie en essayant 32, 64, 100 et 200 : 32 et 200 donnaient de moins bons gains sur les cartes jusqu'à 100 × 100 ; 64 faisait au moins aussi bien que 100 sur les petites et se valait avec lui sur les grandes. Les deux réglages sont dans `src/simulation/workers/workers.ixx` (`MinAnimalsPerPacket`, `PacketsPerThread`) ; le meilleur choix peut changer d'un ordinateur à l'autre. Les temps varient d'une mesure à l'autre, et en version `Debug` ils sont bien plus longs.
+
+Le gain reste loin du nombre de cœurs, notamment parce qu'une partie du calcul se fait sur un seul thread.
 
 ## Génération de la carte
 
@@ -180,7 +224,7 @@ Au départ, la carte tient entière à l'écran, centrée, avec des cases carré
 
 La grille sert au décor (terrain et végétation) ; les animaux, eux, ont une position libre. La case d'un animal est celle située sous lui.
 
-Une génération est découpée en **10 petits pas**. À chacun, un animal choisit une direction et une allure, puis :
+Une génération est découpée en **10 petits pas**. À chacun, les herbivores **décident tous ensemble** d'une direction et d'une allure, à partir de la même situation, puis agissent l'un après l'autre ; les chasseurs font ensuite de même. Après sa décision, un animal :
 
 - il tourne **progressivement** vers cette direction (0,65 radian au plus par petit pas) ;
 - il avance selon sa **vitesse** : 100 correspond à une case par génération à pleine allure ;
@@ -238,10 +282,10 @@ Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies
 
 | Espèce encore présente | Sans soif | Avec soif |
 | --- | --- | --- |
-| Cerfs | 2 | 33 |
-| Lapins | 85 | 80 |
-| Loups | 6 | 5 |
-| Renards | 42 | 23 |
+| Cerfs | 4 | 31 |
+| Lapins | 92 | 81 |
+| Loups | 4 | 2 |
+| Renards | 47 | 23 |
 
 ## Reproduction
 
@@ -285,16 +329,16 @@ Sur 100 cartes de 42 × 26, réglages de départ, moyenne des gènes à 400 gén
 
 | Espèce (cartes retenues) | Vitesse | Vue | Taille |
 | --- | --- | --- | --- |
-| Lapins (84) | **104,9 %** (69) | **95,2 %** (17) | **87,3 %** (3) |
-| Cerfs (26) | **104,4 %** (23) | **97,1 %** (7) | **96,2 %** (6) |
-| Renards (23) | 99,6 % (11) | 99,6 % (10) | 97,2 % (8) |
-| Loups (1) | trop peu de cartes | | |
+| Lapins (83) | **104,5 %** (69) | **95,1 %** (15) | **87,8 %** (4) |
+| Cerfs (31) | **104,5 %** (24) | **97,6 %** (11) | **94,4 %** (6) |
+| Renards (19) | 98,1 % (8) | 100,1 % (8) | 101,7 % (11) |
+| Loups (3) | trop peu de cartes | | |
 
-- **Les herbivores évoluent** : ils deviennent plus rapides, plus petits, et voient un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,9 % à 100 générations, 95,6 % à 200 et 87,3 % à 400.
+- **Les herbivores évoluent** : ils deviennent plus rapides, plus petits, et voient un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,8 % à 100 générations, 96,7 % à 200 et 87,8 % à 400.
 - **Les renards** ne montrent pas de tendance nette, et les **loups** survivent trop rarement pour conclure.
 - **Pourquoi la petite taille ?** Elle coûte moins d'énergie et permet de se reproduire avec moins, ce qui l'avantage probablement ; la part de chaque cause n'a pas été mesurée.
 - **Une partie peut s'écarter de la tendance :** sur une seule carte, le hasard compte beaucoup, surtout pour une petite population.
-- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 33 et 27, lapins 80 et 84, loups 5 et 4, renards 23 et 29).
+- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 31 et 32, lapins 81 et 84, loups 2 et 5, renards 23 et 28).
 
 ## Mâles et femelles à l'écran
 
@@ -390,6 +434,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/stats/` | Classe `SimulationStats` : historique et événements. |
 | `src/simulation/settings/` | Réglages, valeurs par défaut et préréglages. |
 | `src/simulation/clock/` | Classe `SimulationClock` : vitesses et pause. |
+| `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée. |
 | `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, et classe `SimulationRunner` : le thread de calcul. |
 | `src/ui/navigation/` | Classe `UiController` : clavier, souris et changement d'écran. |
 | `src/ui/map/` | Caméra et scène 3D, lecture des trajets et texte du panneau d'une case. |

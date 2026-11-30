@@ -24,6 +24,24 @@ namespace {
 }
 
 namespace ecosim {
+    std::uint32_t DecisionSeed(const std::uint32_t simulationSeed, const std::uint64_t animal,
+                               const int generation, const int tick) {
+        // Brassage « splitmix64 » : des entrées voisines donnent des graines sans rapport.
+        const auto mix = [](std::uint64_t value) {
+            value += 0x9E3779B97F4A7C15ull;
+            value = (value ^ (value >> 30)) * 0xBF58476D1CE4E5B9ull;
+            value = (value ^ (value >> 27)) * 0x94D049BB133111EBull;
+            return value ^ (value >> 31);
+        };
+        // Chaque entrée est brassée avant d'ajouter la suivante : sinon « partie 1, animal 2 » vaudrait « partie 2, animal 1 ».
+        std::uint64_t value = mix(simulationSeed);
+        for (const std::uint64_t part : {animal, static_cast<std::uint64_t>(generation),
+                                         static_cast<std::uint64_t>(tick)}) {
+            value = mix(value + part);
+        }
+        return static_cast<std::uint32_t>(value);
+    }
+
     Genes RandomFounderGenes(std::mt19937& rng) {
         std::uniform_int_distribution<int> value{Genes::Normal - Genes::FounderSpread,
                                                  Genes::Normal + Genes::FounderSpread};
@@ -217,7 +235,7 @@ namespace ecosim {
         return Steering{HeadingTo(location, *mate), 0.8};
     }
 
-    double Animal::Jitter(std::mt19937& rng, const double spread) {
+    double Animal::Jitter(DecisionRng& rng, const double spread) {
         std::uniform_real_distribution<double> angle{-spread, spread};
         return angle(rng);
     }

@@ -77,7 +77,7 @@ TEST_CASE("La vitesse allonge le trajet", "[genetics]") {
 
 TEST_CASE("La vue porte plus ou moins loin", "[genetics]") {
     SimulationStats stats;
-    std::mt19937 rng{1};
+    DecisionRng rng{1};
     // Un loup avec un point de flair voit une proie a 4 cases, droit au sud.
     const auto chases = [&](const int vision, const int distance) {
         World world{20, 20};

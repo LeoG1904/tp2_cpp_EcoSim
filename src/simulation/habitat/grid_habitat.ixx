@@ -7,6 +7,7 @@ export module ecosim.grid_habitat;
 import std;
 export import ecosim.animal;
 export import ecosim.stats;
+export import ecosim.workers;
 
 export namespace ecosim {
     /// @brief Part de la plus longue poussée permise en un petit pas, en cases : dans une foule, personne n'est projeté.
@@ -36,7 +37,9 @@ export namespace ecosim {
         ///
         /// Toutes les poussées sont calculées avant d'être appliquées : le résultat ne favorise pas les premiers de la liste. Le plus petit corps recule davantage. Un petit chevauchement peut subsister dans une foule ou contre un obstacle.
         /// @param tick Numéro du petit pas qui vient d'être joué.
-        void Separate(int tick);
+        /// @param workers Groupe qui calcule les poussées, ou nullptr ; le résultat est identique dans les deux cas.
+        /// @return Le nombre de threads sollicités pour le calcul des poussées, thread appelant compris ; 0 sans animal.
+        std::size_t Separate(int tick, WorkerPool* workers = nullptr);
 
         /// @brief Forme les couples : chaque femelle prête et libre prend le mâle libre le plus proche, à Animal::MatingDistance au plus.
         void FormCouples();

@@ -171,6 +171,7 @@ d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie", "position, direct
 d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe", "énergie, événements"], "structure")
 
 d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "hauteur de 0 à 4"])
+d.box("WorkerPool", 225, 222, 220, ["threads permanents", "Run() : paquets adaptés"])
 d.box("WaterRoutes", 60, 690, 250, ["pas jusqu'à la berge", "CanDrink(), NextStep()"])
 d.box("Herbivore", 500, 560, 190, ["broute", "peut fuir"], "abstraite", "abstract")
 d.box("Deer", 500, 695, 90, ["herbe haute"])
@@ -207,6 +208,9 @@ d.edge("depend", [(600, 108), (475, 108), (475, 815), (500, 815)], "consulte", (
 d.edge("compose", [(610, 134), (610, 160), (488, 160), (488, 722), (310, 722)], "1", (320, 714))
 d.edge("depend", [(310, 748), (332, 748), (332, 370), (310, 370)], "mesure à la création", (326, 668), "end")
 d.edge("assoc", [(1240, 876), (1240, 912), (185, 912), (185, 766)], "suit les chemins", (195, 904))
+# les workers
+d.edge("compose", [(625, 134), (625, 180), (335, 180), (335, 222)], "0..1", (343, 214))
+d.edge("depend", [(1150, 866), (1062, 866), (1062, 270), (445, 270)], "se fait aider par", (880, 262), "middle")
 # les animaux et leur entourage
 d.edge("depend", [(560, 335), (310, 335)], "se déplace sur", (430, 327), "middle")
 d.edge("depend", [(870, 340), (945, 340), (945, 590), (1150, 590)], "perçoit par", (937, 505), "end")

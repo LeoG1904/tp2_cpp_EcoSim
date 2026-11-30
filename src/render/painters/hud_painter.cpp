@@ -35,6 +35,12 @@ namespace ecosim {
         }
         canvas.Write(10, 10, counts, WhiteText);
         canvas.Write(10, 30, status, WhiteText);
+        const std::string threads = playback.threadsUsed > 1
+            ? std::format("threads sollicités : {} sur {}", playback.threadsUsed, playback.threadsAvailable)
+            : std::string{"un seul thread"};
+        canvas.Write(10, 50, std::format("Calcul d'une génération : {:.1f} ms (moyenne {:.1f} ms sur {})   {}",
+                                         playback.timing.lastMs, playback.timing.AverageMs(),
+                                         playback.timing.steps, threads), WhiteText);
 
         const auto button = [&](const UiRect area, const std::string& label) {
             canvas.SideButton(area, label, 9);

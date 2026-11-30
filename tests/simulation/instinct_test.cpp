@@ -72,8 +72,9 @@ namespace {
         habitat.hunters = {hunter};
         Deer herbivore{1, {6, 6}, 50, Instinct(reflex)};
         herbivore.Place({6.5, 6.5}, std::numbers::pi);
-        std::mt19937 rng{1};
-        herbivore.BeginGeneration(rng);
+        DecisionRng rng{1};
+        std::mt19937 life{1};
+        herbivore.BeginGeneration(life);
         return herbivore.Steer(habitat, rng);
     }
 
@@ -84,7 +85,7 @@ namespace {
         habitat.hunters = mates;
         Wolf predator{id, {2, 6}, 50, Instinct(pack)};
         predator.Place({2.5, 6.5}, 0.0);
-        std::mt19937 rng{2};
+        DecisionRng rng{2};
         return predator.Steer(habitat, rng);
     }
 }

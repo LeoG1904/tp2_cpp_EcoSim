@@ -129,3 +129,18 @@ TEST_CASE("Le thread ajoute les animaux demandes et ignore les cases fermees", "
     runner.Wait();
     REQUIRE(runner.State().snapshot->generation == 1);
 }
+
+TEST_CASE("Le thread chronometre chaque generation", "[runner]") {
+    SimulationRunner runner{Create(5)};
+    REQUIRE(runner.State().timing.steps == 0);
+    REQUIRE(runner.State().timing.AverageMs() == 0.0);
+    Reach(runner, 6);
+    const RunnerState state = runner.State();
+    // Le temps affiche correspond a la photo.
+    REQUIRE(state.timing.steps == state.snapshot->generation);
+    REQUIRE(state.timing.totalMs >= state.timing.lastMs);
+    REQUIRE(state.timing.AverageMs() > 0.0);
+    // Une petite carte : un seul thread, et aucun worker cree.
+    REQUIRE(state.threadsUsed >= 1);
+    REQUIRE(state.threadsAvailable >= state.threadsUsed);
+}

@@ -20,7 +20,7 @@ export namespace ecosim {
         /// @brief Redevient affamé.
         void BeginGeneration(std::mt19937& rng) override;
         /// @brief Rejoint un partenaire s'il est prêt ; sinon flâne s'il a mangé, poursuit une proie en vue ou en cherche une.
-        Steering Steer(const Habitat& habitat, std::mt19937& rng) const override;
+        Steering Steer(const Habitat& habitat, DecisionRng& rng) const override;
         /// @brief Capture une proie à portée s'il n'a pas encore mangé.
         void Act(Habitat& habitat, int tick) override;
 
@@ -44,7 +44,7 @@ export namespace ecosim {
         /// @param habitat Entourage de l'animal.
         /// @param range Distance de vue actuelle.
         /// @param rng Générateur de hasard.
-        virtual Steering Search(const Habitat& habitat, double range, std::mt19937& rng) const;
+        virtual Steering Search(const Habitat& habitat, double range, DecisionRng& rng) const;
         /// @brief La part du repas que le chasseur garde : tout, par défaut.
         /// @param habitat Entourage de l'animal.
         /// @param meal Énergie du repas.

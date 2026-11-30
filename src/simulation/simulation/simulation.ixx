@@ -10,6 +10,7 @@ export import ecosim.world;
 export import ecosim.species;
 export import ecosim.settings;
 export import ecosim.stats;
+export import ecosim.workers;
 
 export namespace ecosim {
     /// @brief Fait repousser l'herbe de toutes les prairies.
@@ -85,6 +86,10 @@ export namespace ecosim {
         bool IsFinished() const;
         /// @brief Vrai si le réglage de la soif est activé, même quand aucune eau n'est accessible.
         bool HasThirst() const;
+        /// @brief Nombre de threads qui ont été créés pour aider au calcul ; 0 tant qu'aucun n'a servi.
+        std::size_t WorkerCount() const;
+        /// @brief Le plus grand nombre de threads sollicités à la fois pendant la dernière génération, thread de calcul compris ; 1 quand il a travaillé seul, 0 avant la première.
+        std::size_t ThreadsUsed() const;
         /// @brief Vrai si la génétique est activée.
         bool HasGenetics() const;
         /// @brief Une copie de l'état de tous les animaux.
@@ -122,6 +127,12 @@ export namespace ecosim {
         std::mt19937 rng;
         /// @brief Hasard réservé aux gènes : activer la génétique ne change ni la carte ni les placements de départ.
         std::mt19937 geneRng;
+        /// @brief Graine des décisions des animaux, propre à la partie.
+        std::uint32_t decisionSeed;
+        /// @brief Les workers, créés la première fois qu'il y a plus d'un paquet d'animaux ; vide sinon.
+        std::unique_ptr<WorkerPool> workers;
+        /// @brief Plus grand nombre de threads sollicités pendant la dernière génération.
+        std::size_t threadsUsed{0};
         /// @brief Animaux placés par espèce : ils alternent femelle et mâle pour que chaque espèce ait les deux.
         PerSpecies<std::size_t> placed{};
         /// @brief Identifiant du prochain animal créé.

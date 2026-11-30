@@ -74,7 +74,7 @@ TEST_CASE("Un animal pret se dirige vers un partenaire eloigne", "[breeding]") {
     Animal& female = meadow.Add<Deer>({5.0, 5.0}, Sex::Female);
     meadow.Add<Deer>({9.0, 5.0}, Sex::Male);
     const GridHabitat habitat{meadow.world, meadow.animals, meadow.stats};
-    std::mt19937 rng{1};
+    DecisionRng rng{1};
     const Steering steering = female.Steer(habitat, rng);
     REQUIRE(std::cos(steering.heading) > 0.99);
     REQUIRE(steering.pace == 0.8);

@@ -8,6 +8,20 @@ import std;
 export import ecosim.simulation;
 
 export namespace ecosim {
+    /// @brief Le temps passé à calculer les générations, sans la copie envoyée à l'écran ni le dessin.
+    /// @ingroup interface
+    struct StepTiming {
+        /// @brief Durée de la dernière génération, en millisecondes.
+        double lastMs{0.0};
+        /// @brief Durée cumulée de toutes les générations, en millisecondes.
+        double totalMs{0.0};
+        /// @brief Nombre de générations chronométrées.
+        int steps{0};
+
+        /// @brief Durée moyenne d'une génération depuis le début, en millisecondes ; 0 avant la première.
+        double AverageMs() const { return steps > 0 ? totalMs / steps : 0.0; }
+    };
+
     /// @brief Ce que le thread de calcul montre à un instant donné.
     /// @ingroup interface
     struct RunnerState {
@@ -17,6 +31,12 @@ export namespace ecosim {
         bool busy{false};
         /// @brief Vrai si le calcul a échoué, par exemple faute de mémoire ; le thread ne calcule plus.
         bool failed{false};
+        /// @brief Temps de calcul, à jour avec la photo.
+        StepTiming timing{};
+        /// @brief Plus grand nombre de threads sollicités pendant la dernière génération, thread de calcul compris ; 0 avant la première.
+        std::size_t threadsUsed{0};
+        /// @brief Nombre de threads disponibles, thread de calcul compris ; 1 tant qu'aucun worker n'est créé.
+        std::size_t threadsAvailable{1};
     };
 
     /// @brief Possède une simulation et la fait avancer dans son propre thread.
@@ -73,7 +93,9 @@ export namespace ecosim {
 
         /// @brief La simulation ; après la construction, réservée au thread de calcul.
         Simulation simulation;
-        /// @brief Protège les six membres suivants.
+        /// @brief Temps de calcul accumulé ; réservé au thread de calcul.
+        StepTiming measured;
+        /// @brief Protège les neuf membres suivants.
         mutable std::mutex mutex;
         /// @brief Réveille le thread de calcul quand une demande arrive.
         std::condition_variable_any wake;
@@ -81,6 +103,12 @@ export namespace ecosim {
         mutable std::condition_variable idle;
         /// @brief La dernière photo publiée.
         std::shared_ptr<const SimulationSnapshot> latest;
+        /// @brief Temps de calcul correspondant à la photo publiée.
+        StepTiming publishedTiming;
+        /// @brief Threads sollicités par la génération de la photo publiée.
+        std::size_t publishedUsed{0};
+        /// @brief Threads disponibles au moment de la photo publiée.
+        std::size_t publishedAvailable{1};
         /// @brief Générations demandées et pas encore commencées.
         int requested{0};
         /// @brief Vrai pendant que des générations demandées restent à calculer.

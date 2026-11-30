@@ -23,11 +23,16 @@ namespace ecosim {
         // La carte est déjà rangée dans le membre : les chemins sont calculés sur elle.
         : world{std::move(world)}, settings{settings}, water{this->world}, rng{std::move(rng)},
           // Tiré d'une copie : le générateur principal n'avance pas.
-          geneRng{static_cast<std::uint32_t>(std::mt19937{this->rng}() ^ 0x9E3779B9u)} {
+          geneRng{static_cast<std::uint32_t>(std::mt19937{this->rng}() ^ 0x9E3779B9u)},
+          decisionSeed{static_cast<std::uint32_t>(std::mt19937{this->rng}() ^ 0x85EBCA6Bu)} {
         stats.RecordSample(Measure());
     }
 
     bool Simulation::HasThirst() const { return settings.thirstEnabled != 0; }
+
+    std::size_t Simulation::WorkerCount() const { return workers ? workers->Size() : 0; }
+
+    std::size_t Simulation::ThreadsUsed() const { return threadsUsed; }
 
     bool Simulation::HasGenetics() const { return settings.geneticsEnabled != 0; }
 
@@ -38,21 +43,44 @@ namespace ecosim {
             animal->StartPath();
             animal->BeginGeneration(rng);
         }
+        // Les threads ne sont créés que s'il y a assez d'animaux pour plusieurs paquets.
+        if (settings.workersEnabled != 0 && !workers && animals.size() > MinAnimalsPerPacket) {
+            workers = std::make_unique<WorkerPool>(WorkerPool::RecommendedWorkers());
+        }
+        threadsUsed = 0;
+        std::vector<Animal*> movers;
+        std::vector<Steering> decisions;
         for (int tick = 0; tick < TicksPerGeneration; ++tick) {
             // Les proies jouent d'abord, puis les chasseurs.
             for (const bool preyTurn : {true, false}) {
+                movers.clear();
                 for (auto& animal : animals) {
-                    if (animal->IsPrey() != preyTurn || !animal->IsAlive()) continue;
-                    const Position before = animal->GetPosition();
-                    animal->Advance(world, animal->Steer(habitat, rng), tick);
-                    habitat.Moved(*animal, before);
+                    if (animal->IsPrey() == preyTurn && animal->IsAlive()) movers.push_back(animal.get());
+                }
+                // D'abord tout le groupe décide : rien n'est modifié, les workers peuvent se partager la liste.
+                decisions.resize(movers.size());
+                const std::size_t deciding = RunInPackets(workers.get(), movers.size(),
+                    [&](const std::size_t first, const std::size_t last) {
+                        for (std::size_t i = first; i < last; ++i) {
+                            DecisionRng choice{DecisionSeed(decisionSeed, movers[i]->GetId(), generation, tick)};
+                            decisions[i] = movers[i]->Steer(habitat, choice);
+                        }
+                    });
+                threadsUsed = std::max(threadsUsed, deciding);
+                // Puis chacun agit à son tour, sur le seul thread de calcul : deux animaux peuvent vouloir la même proie.
+                for (std::size_t i = 0; i < movers.size(); ++i) {
+                    Animal& animal = *movers[i];
+                    if (!animal.IsAlive()) continue;
+                    const Position before = animal.GetPosition();
+                    animal.Advance(world, decisions[i], tick);
+                    habitat.Moved(animal, before);
                     // Passer sur une berge suffit pour boire.
-                    if (thirst && water.CanDrink(animal->GetPosition())) animal->Drink();
-                    animal->Act(habitat, tick);
+                    if (thirst && water.CanDrink(animal.GetPosition())) animal.Drink();
+                    animal.Act(habitat, tick);
                 }
             }
             // Les captures sont déjà faites : une collision ne sauve pas une proie atteinte.
-            habitat.Separate(tick);
+            threadsUsed = std::max(threadsUsed, habitat.Separate(tick, workers.get()));
             habitat.FormCouples();
         }
     }

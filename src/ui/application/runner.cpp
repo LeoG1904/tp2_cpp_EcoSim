@@ -35,7 +35,7 @@ namespace ecosim {
 
     RunnerState SimulationRunner::State() const {
         const std::lock_guard lock{mutex};
-        return {latest, busy, failed};
+        return {latest, busy, failed, publishedTiming, publishedUsed, publishedAvailable};
     }
 
     void SimulationRunner::Wait() const {
@@ -88,9 +88,13 @@ namespace ecosim {
         auto published = start;
         bool unpublished = false;
         for (int i = 0; i < steps && !simulation.IsFinished() && !stop.stop_requested(); ++i) {
+            const auto before = Clock::now();
             simulation.Step();
             unpublished = true;
             const auto now = Clock::now();
+            measured.lastMs = std::chrono::duration<double, std::milli>(now - before).count();
+            measured.totalMs += measured.lastMs;
+            ++measured.steps;
             if (std::chrono::duration<double>(now - start).count() > MaxSecondsPerRequest) break;
             if (std::chrono::duration<double>(now - published).count() > SecondsBetweenSnapshots) {
                 Publish();
@@ -107,5 +111,8 @@ namespace ecosim {
         auto snapshot = std::make_shared<const SimulationSnapshot>(simulation.Snapshot());
         const std::lock_guard lock{mutex};
         latest.swap(snapshot);
+        publishedTiming = measured;
+        publishedUsed = simulation.ThreadsUsed();
+        publishedAvailable = simulation.WorkerCount() + 1;
     }
 }

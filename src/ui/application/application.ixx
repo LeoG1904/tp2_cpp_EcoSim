@@ -46,6 +46,12 @@ export namespace ecosim {
         bool paused;
         /// @brief Part écoulée de la génération en cours, de 0 à 1.
         double progress;
+        /// @brief Temps de calcul des générations, affiché pour comparer avec et sans workers.
+        StepTiming timing{};
+        /// @brief Threads sollicités par la dernière génération, thread de calcul compris.
+        std::size_t threadsUsed{0};
+        /// @brief Threads disponibles pour le calcul, thread de calcul compris.
+        std::size_t threadsAvailable{1};
     };
 
     /// @brief Ce qu'un affichage doit savoir faire.
@@ -111,7 +117,9 @@ export namespace ecosim {
         void Dispatch();
         /// @brief Abandonne la simulation dont le calcul a échoué et le signale sur l'accueil.
         void Abandon();
-        /// @brief Crée une simulation avec les réglages choisis et une nouvelle graine.
+        /// @brief Crée une simulation avec les réglages choisis.
+        ///
+        /// La graine est nouvelle, sauf si seul l'usage des workers a changé depuis la partie précédente : la même carte est alors reprise, pour comparer.
         Simulation CreateSimulation();
 
         /// @brief Source des commandes.
@@ -126,6 +134,10 @@ export namespace ecosim {
         std::mt19937 seeds;
         /// @brief Réglages de l'accueil, conservés au retour au menu.
         SimulationSettings settings;
+        /// @brief Réglages de la dernière partie créée ; vide avant la première.
+        std::optional<SimulationSettings> lastSettings;
+        /// @brief Graine de la dernière partie créée.
+        std::uint32_t lastSeed{0};
         /// @brief Le thread de la simulation en cours ; vide sur l'accueil.
         std::unique_ptr<SimulationRunner> runner;
         /// @brief Générations dues et pas encore demandées au thread.

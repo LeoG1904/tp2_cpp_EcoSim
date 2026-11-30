@@ -60,7 +60,8 @@ namespace ecosim {
         const RunnerState state = runner->State();
         // En attendant la suite, les animaux restent au bout du trajet connu au lieu de le rejouer.
         const double progress = state.busy || due > 0 ? 1.0 : clock.Progress();
-        view.DrawSimulation(*state.snapshot, {clock.GetSpeed(), clock.IsPaused(), progress});
+        view.DrawSimulation(*state.snapshot, {clock.GetSpeed(), clock.IsPaused(), progress,
+                                              state.timing, state.threadsUsed, state.threadsAvailable});
         return true;
     }
 
@@ -125,7 +126,10 @@ namespace ecosim {
     }
 
     Simulation Application::CreateSimulation() {
-        return CreateRandomSimulation(settings.mapWidth, settings.mapHeight, settings,
-                                      static_cast<std::uint32_t>(seeds()));
+        const bool compare = lastSettings && lastSettings->workersEnabled != settings.workersEnabled
+                             && SameScenario(*lastSettings, settings);
+        if (!compare) lastSeed = static_cast<std::uint32_t>(seeds());
+        lastSettings = settings;
+        return CreateRandomSimulation(settings.mapWidth, settings.mapHeight, settings, lastSeed);
     }
 }

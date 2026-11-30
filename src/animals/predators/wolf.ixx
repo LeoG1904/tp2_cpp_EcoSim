@@ -37,7 +37,7 @@ export namespace ecosim {
         /// @brief En meute, vise un côté de la proie ; seul, fonce droit dessus.
         Steering Chase(const Habitat& habitat, Point prey, double range) const override;
         /// @brief En meute, rejoint le groupe ; sinon erre.
-        Steering Search(const Habitat& habitat, double range, std::mt19937& rng) const override;
+        Steering Search(const Habitat& habitat, double range, DecisionRng& rng) const override;
         /// @brief En meute, partage le repas avec les loups proches.
         int KeptMeal(Habitat& habitat, int meal) const override;
         /// @brief Crée un petit loup.

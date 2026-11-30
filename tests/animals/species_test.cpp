@@ -107,7 +107,7 @@ TEST_CASE("Sur une herbe rase, le lapin reste et le cerf repart", "[species]") {
             habitat.world.GetCell({x, y}).SetVegetation(shortGrass);
         }
     }
-    std::mt19937 rng{1};
+    DecisionRng rng{1};
     const Deer deer{1, {6, 6}};
     const Rabbit rabbit{2, {6, 6}};
     REQUIRE(rabbit.Steer(habitat, rng).pace < deer.Steer(habitat, rng).pace);

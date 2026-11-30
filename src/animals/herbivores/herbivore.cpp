@@ -23,7 +23,7 @@ namespace ecosim {
         }
     }
 
-    Steering Herbivore::Steer(const Habitat& habitat, std::mt19937& rng) const {
+    Steering Herbivore::Steer(const Habitat& habitat, DecisionRng& rng) const {
         const Point here = GetLocation();
         if (alert) {
             // Chaque chasseur repousse, d'autant plus fort qu'il est proche.

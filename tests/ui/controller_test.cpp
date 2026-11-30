@@ -340,3 +340,26 @@ TEST_CASE("Les boutons d'ajout tiennent au-dessus du panneau d'une case", "[cont
         }
     }
 }
+
+TEST_CASE("Le bouton des workers les coupe et les remet, sans defaire un prereglage", "[controller]") {
+    UiController controller{Width, Height, CellSize};
+    SimulationSettings settings = DefaultSettings(48, 27);
+    REQUIRE(settings.workersEnabled == 1);
+    REQUIRE(controller.Handle(Click(WorkersButton(Width)), true, false, settings) == UiAction::None);
+    REQUIRE(settings.workersEnabled == 0);
+
+    controller.Handle(Click(PresetButton(Width, Height, 1)), true, false, settings);
+    REQUIRE(settings.workersEnabled == 0);
+    REQUIRE(SameScenario(settings, PresetSettings(Preset::Famine, 48, 27)));
+    // Le prereglage reste entier quand la taille change, workers compris.
+    ResizeMap(settings, 80, 45);
+    REQUIRE(settings.workersEnabled == 0);
+    REQUIRE(SameScenario(settings, PresetSettings(Preset::Famine, 80, 45)));
+
+    controller.Handle(Click(WorkersButton(Width)), true, false, settings);
+    REQUIRE(settings.workersEnabled == 1);
+    REQUIRE(settings == PresetSettings(Preset::Famine, 80, 45));
+    for (const int width : {1280, 1920}) {
+        REQUIRE(WorkersButton(width).x + WorkersButton(width).width <= width);
+    }
+}

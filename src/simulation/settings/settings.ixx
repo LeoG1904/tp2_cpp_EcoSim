@@ -52,6 +52,8 @@ export namespace ecosim {
         int thirstEnabled{1};
         /// @brief 1 pour que les animaux aient des gènes différents et les transmettent, 0 pour qu'ils soient tous à la valeur de leur espèce.
         int geneticsEnabled{1};
+        /// @brief 1 pour répartir le calcul entre plusieurs threads, 0 pour un seul. La partie est identique : seule la vitesse change.
+        int workersEnabled{1};
         /// @brief Réglages de chaque espèce.
         PerSpecies<SpeciesSettings> species{DefaultSpeciesSettings()};
 
@@ -78,6 +80,9 @@ export namespace ecosim {
     /// @brief Réglages d'un scénario pour une carte de cette taille.
     /// @ingroup moteur
     SimulationSettings PresetSettings(Preset preset, int width, int height);
+    /// @brief Vrai si les deux réglages décrivent la même partie : tout est identique, sauf éventuellement l'usage des workers.
+    /// @ingroup moteur
+    bool SameScenario(const SimulationSettings& a, SimulationSettings b);
     /// @brief Change la taille de la carte et adapte les populations de départ à sa surface.
     ///
     /// Un préréglage encore intact reste actif, recalculé pour la nouvelle taille. Sinon les nombres d'animaux sont recalculés et les autres réglages conservés. Sans changement de taille, rien n'est modifié.

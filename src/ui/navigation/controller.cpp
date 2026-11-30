@@ -130,9 +130,16 @@ namespace ecosim {
         editor.Commit(settings);
         for (std::size_t i = 0; i < Presets.size(); ++i) {
             if (PresetButton(width, height, static_cast<int>(i)).Contains(mouse.x, mouse.y)) {
+                // Un préréglage décrit une partie : le choix des workers, lui, est conservé.
+                const int workers = settings.workersEnabled;
                 settings = PresetSettings(Presets[i], settings.mapWidth, settings.mapHeight);
+                settings.workersEnabled = workers;
                 return UiAction::None;
             }
+        }
+        if (WorkersButton(width).Contains(mouse.x, mouse.y)) {
+            settings.workersEnabled = settings.workersEnabled != 0 ? 0 : 1;
+            return UiAction::None;
         }
         if (StartButton(width, height).Contains(mouse.x, mouse.y)) {
             selectedCell.reset();

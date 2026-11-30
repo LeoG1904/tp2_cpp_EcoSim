@@ -177,3 +177,47 @@ TEST_CASE("Un animal s'ajoute pendant la pause sans faire avancer le temps", "[a
     scenario.Frame(UiAction::AddAnimal);
     REQUIRE(scenario.application.CurrentSimulation()->animals.size() == after->animals.size());
 }
+
+TEST_CASE("Changer seulement les workers reprend la meme carte, pour comparer", "[application]") {
+    // L'accueil de test bascule les workers a la demande, comme le bouton.
+    class Toggling final : public InputSource {
+    public:
+        FrameInput next;
+        bool toggle{false};
+        FrameInput Read(bool, bool, SimulationSettings& settings, const World*) override {
+            if (std::exchange(toggle, false)) settings.workersEnabled = 1 - settings.workersEnabled;
+            return std::exchange(next, {});
+        }
+    };
+    Toggling input;
+    FakeView view;
+    Application application{input, view, 30, 20, 5u};
+    const auto frame = [&](const UiAction action, const bool toggle = false) {
+        input.next.action = action;
+        input.toggle = toggle;
+        application.RunFrame(0.0);
+        application.WaitForSimulation();
+    };
+    const auto positions = [&] {
+        std::vector<Point> result;
+        for (const AnimalSnapshot& animal : application.CurrentSimulation()->animals) {
+            result.push_back(animal.path.back());
+        }
+        return result;
+    };
+
+    frame(UiAction::StartOrRestart);
+    const auto first = positions();
+    frame(UiAction::ReturnHome);
+    frame(UiAction::StartOrRestart, true);
+    REQUIRE(application.Settings().workersEnabled == 0);
+    REQUIRE(positions() == first);
+
+    // « Recommencer », sans rien changer, donne toujours une nouvelle carte.
+    frame(UiAction::StartOrRestart);
+    const auto second = positions();
+    REQUIRE(second != first);
+    frame(UiAction::ReturnHome);
+    frame(UiAction::StartOrRestart, true);
+    REQUIRE(positions() == second);
+}

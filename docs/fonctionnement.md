@@ -75,8 +75,8 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
      chaque prairie gagne de l'herbe
             |
   2. Dix petits pas, et à chacun :
-     - les cerfs et les lapins avancent
-     - puis les loups et les renards avancent et chassent
+     - les cerfs et les lapins décident tous, puis avancent
+     - puis les loups et les renards décident tous, puis avancent et chassent
      (les herbivores mangent au dernier pas)
      (un animal qui passe sur une berge boit)
      - les animaux qui se superposent sont écartés
@@ -94,6 +94,12 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
 
 Les morts sont retirés et les nouveau-nés ajoutés **après** le parcours des animaux : un
 nouveau-né n'agit qu'à la génération suivante, et personne n'est mis à jour deux fois.
+
+Dans un groupe, **tout le monde décide avant que quiconque bouge**. Une décision ne modifie
+rien : elle peut donc être calculée par plusieurs threads à la fois (voir la page
+@ref architecture). Les actions, elles, se font une par une. Chaque décision a son propre
+hasard (ecosim::DecisionSeed), tiré de la partie, de l'animal et du moment : le résultat ne
+dépend pas de l'ordre des calculs.
 
 ## Les collisions
 

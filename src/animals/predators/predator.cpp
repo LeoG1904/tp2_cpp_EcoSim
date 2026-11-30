@@ -13,7 +13,7 @@ namespace ecosim {
 
     void Predator::BeginGeneration(std::mt19937&) { hasEaten = false; }
 
-    Steering Predator::Steer(const Habitat& habitat, std::mt19937& rng) const {
+    Steering Predator::Steer(const Habitat& habitat, DecisionRng& rng) const {
         // Assoiffé, il va boire avant tout le reste ; une proie à portée reste capturée au passage.
         if (const std::optional<Steering> drinking = SeekWater(habitat)) return *drinking;
         // Assez nourri pour se reproduire, il cherche d'abord un partenaire.
@@ -32,7 +32,7 @@ namespace ecosim {
         return {HeadingTo(GetLocation(), prey), 1.0};
     }
 
-    Steering Predator::Search(const Habitat&, double, std::mt19937& rng) const {
+    Steering Predator::Search(const Habitat&, double, DecisionRng& rng) const {
         return {GetHeading() + Jitter(rng, 0.7), 0.55};
     }
 

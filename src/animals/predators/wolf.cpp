@@ -38,7 +38,7 @@ namespace ecosim {
         return {HeadingTo(here, target), 1.0};
     }
 
-    Steering Wolf::Search(const Habitat& habitat, const double range, std::mt19937& rng) const {
+    Steering Wolf::Search(const Habitat& habitat, const double range, DecisionRng& rng) const {
         // Sans proie en vue, la meute se regroupe sans s'entasser.
         const Point here = GetLocation();
         const std::vector<Point> mates = Pack(habitat, range);
