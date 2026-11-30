@@ -21,13 +21,50 @@ namespace ecosim {
     const SimulationClock& Application::Clock() const { return clock; }
     const SimulationSettings& Application::Settings() const { return settings; }
     const std::string& Application::Notice() const { return notice; }
+    const Benchmark* Application::CurrentBenchmark() const { return benchmark ? &*benchmark : nullptr; }
 
     void Application::Start() {
+        benchmark.reset();
+        Launch([this] { return CreateSimulation(); });
+        ResetPlayback();
+    }
+
+    void Application::StartBenchmark(const int generations) {
+        benchmark = Benchmark{settings, static_cast<std::uint32_t>(seeds()), std::max(1, generations)};
+        LaunchBenchmarkRun();
+    }
+
+    void Application::LaunchBenchmarkRun() {
+        const SimulationSettings run = benchmark->PhaseSettings();
+        const std::uint32_t seed = benchmark->seed;
+        Launch([&run, seed] { return CreateRandomSimulation(run.mapWidth, run.mapHeight, run, seed); });
+        ResetPlayback();
+        clock.SetSpeed(BenchmarkSpeed);
+        if (!runner) benchmark.reset();
+    }
+
+    void Application::FollowBenchmark() {
+        if (!benchmark || benchmark->phase == BenchmarkPhase::Finished) return;
+        // L'état est lu avant les mesures : un thread libre ne les complète plus ensuite.
+        const RunnerState state = runner->State();
+        benchmark->Record(runner->Samples(), *state.snapshot);
+        if (state.busy || !benchmark->IsRunOver(*state.snapshot)) return;
+        benchmark->EndRun(state.snapshot);
+        if (benchmark->phase == BenchmarkPhase::Finished) {
+            due = 0;
+            clock.SetPaused(true);
+            input.ShowBenchmarkResults();
+        } else {
+            LaunchBenchmarkRun();
+        }
+    }
+
+    void Application::Launch(const std::function<Simulation()>& create) {
         const std::string tooLarge{"Carte trop grande pour la mémoire de cet ordinateur : réduisez sa taille."};
         // L'ancienne simulation est libérée d'abord : sa mémoire peut servir à la nouvelle.
         runner.reset();
         try {
-            runner = std::make_unique<SimulationRunner>(CreateSimulation());
+            runner = std::make_unique<SimulationRunner>(create());
             notice.clear();
         } catch (const std::bad_alloc&) {
             notice = tooLarge;
@@ -38,6 +75,7 @@ namespace ecosim {
 
     void Application::Abandon() {
         runner.reset();
+        benchmark.reset();
         ResetPlayback();
         notice = "Le calcul a échoué, sans doute faute de mémoire : réduisez la taille de la carte.";
     }
@@ -54,20 +92,34 @@ namespace ecosim {
             view.DrawHome(settings, notice);
             return true;
         }
-        Advance(frame, elapsedSeconds, runner->State());
-        Dispatch();
+        if (!benchmark || benchmark->phase != BenchmarkPhase::Finished) {
+            Advance(frame, elapsedSeconds, runner->State());
+            Dispatch();
+        }
+        FollowBenchmark();
+        // La partie suivante du test a pu manquer de mémoire.
+        if (!runner) {
+            view.DrawHome(settings, notice);
+            return true;
+        }
         // La photo et l'activité sont lues ensemble : le dessin reste cohérent.
         const RunnerState state = runner->State();
         // En attendant la suite, les animaux restent au bout du trajet connu au lieu de le rejouer.
         const double progress = state.busy || due > 0 ? 1.0 : clock.Progress();
         view.DrawSimulation(*state.snapshot, {clock.GetSpeed(), clock.IsPaused(), progress,
-                                              state.timing, state.threadsUsed, state.threadsAvailable});
+                                              state.timing, state.threadsUsed, state.threadsAvailable,
+                                              CurrentBenchmark()});
         return true;
     }
 
     void Application::Apply(const FrameInput& frame) {
         const UiAction action = frame.action;
-        if (action == UiAction::AddAnimal) {
+        if (action == UiAction::StartBenchmark) {
+            StartBenchmark(frame.benchmarkGenerations);
+        } else if (benchmark && action != UiAction::ReturnHome && action != UiAction::StartOrRestart
+                   && action != UiAction::ResetSettings) {
+            // Pause, vitesse et ajouts sont ignorés : ils fausseraient la comparaison.
+        } else if (action == UiAction::AddAnimal) {
             // Permis même après la fin : un ajout relance une simulation sans animal.
             if (runner && frame.placement) runner->Add(frame.placement->kind, frame.placement->cell);
         } else if (action == UiAction::ResetSettings) {
@@ -75,10 +127,10 @@ namespace ecosim {
             notice.clear();
         } else if (action == UiAction::ReturnHome) {
             runner.reset();
+            benchmark.reset();
             ResetPlayback();
         } else if (action == UiAction::StartOrRestart) {
             Start();
-            ResetPlayback();
         } else if (runner && !runner->State().snapshot->IsFinished()) {
             if (action == UiAction::TogglePause) {
                 clock.SetPaused(!clock.IsPaused());
@@ -104,7 +156,7 @@ namespace ecosim {
     // La simulation continue pendant la consultation des courbes.
     void Application::Advance(const FrameInput& frame, const double elapsedSeconds,
                               const RunnerState& state) {
-        if (frame.speed && !frame.exitDialogOpen) clock.SetSpeed(*frame.speed);
+        if (frame.speed && !frame.exitDialogOpen && !benchmark) clock.SetSpeed(*frame.speed);
         if (frame.action != UiAction::None || frame.exitDialogOpen) return;
         if (state.snapshot->IsFinished()) {
             due = 0;
@@ -121,8 +173,12 @@ namespace ecosim {
     }
 
     void Application::Dispatch() {
-        if (due == 0 || runner->State().busy) return;
-        runner->Request(std::exchange(due, 0));
+        if (due == 0) return;
+        // L'activité et la génération sont lues ensemble.
+        const RunnerState state = runner->State();
+        if (state.busy) return;
+        if (benchmark) due = std::min(due, std::max(0, benchmark->generations - state.snapshot->generation));
+        if (due > 0) runner->Request(std::exchange(due, 0));
     }
 
     Simulation Application::CreateSimulation() {

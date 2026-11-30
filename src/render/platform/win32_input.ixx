@@ -19,6 +19,8 @@ export namespace ecosim {
         /// @copydoc InputSource::Read
         FrameInput Read(bool isHomeScreen, bool paused, SimulationSettings& settings,
                         const World* world) override;
+        /// @copydoc InputSource::ShowBenchmarkResults
+        void ShowBenchmarkResults() override;
 
     private:
         /// @brief Lit les touches reçues, puis la souris si la fenêtre a le focus.

@@ -7,6 +7,7 @@ export module ecosim.render;
 import std;
 export import ecosim.application;
 export import ecosim.window;
+import ecosim.benchmark;
 import ecosim.camera;
 import ecosim.chart;
 import ecosim.settings_form;
@@ -105,9 +106,23 @@ namespace ecosim {
     };
 
     /// @brief Dessine l'accueil et ses réglages.
+    /// @param canvas Image à compléter.
+    /// @param current Réglages à afficher.
+    /// @param editor Saisie en cours.
+    /// @param cellSize Pas du quadrillage décoratif, en pixels.
+    /// @param notice Message à signaler ; vide sinon.
+    /// @param benchmarkGenerations Durée choisie pour le test des workers.
     /// @ingroup affichage
     void DrawHomeScreen(Canvas& canvas, const SimulationSettings& current, const SettingEditor& editor,
-                        int cellSize, const std::string& notice);
+                        int cellSize, const std::string& notice, int benchmarkGenerations);
+    /// @brief Dessine le bilan du test des workers, complété au fur et à mesure.
+    /// @param canvas Image à compléter.
+    /// @param benchmark Test en cours ou fini.
+    /// @param simulation Photo de la partie en cours.
+    /// @param pointer Position de la souris, pour le survol des courbes.
+    /// @ingroup affichage
+    void DrawBenchmarkScreen(Canvas& canvas, const Benchmark& benchmark, const SimulationSnapshot& simulation,
+                             std::optional<PointerPosition> pointer);
     /// @brief Dessine l'écran des graphiques.
     /// @ingroup affichage
     void DrawStatsScreen(Canvas& canvas, const SimulationSnapshot& simulation, const PlaybackState& playback,

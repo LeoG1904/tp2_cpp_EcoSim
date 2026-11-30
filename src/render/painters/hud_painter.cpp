@@ -29,6 +29,10 @@ namespace ecosim {
                                  "(Échap ou le même bouton pour terminer)",
                                  SpeciesOf(*placing).name);
         }
+        // Pendant le test, le bandeau dit où il en est : la pause, la vitesse et les ajouts sont verrouillés.
+        if (playback.benchmark) {
+            status = std::format("{}   ({})", BenchmarkStatus(*playback.benchmark, simulation.generation), help);
+        }
         std::string counts = std::format("Génération {}", simulation.generation);
         for (const SpeciesInfo& species : SpeciesCatalog()) {
             counts += std::format("   {} {}", species.pluralName, simulation.Count(species.kind));
@@ -45,14 +49,15 @@ namespace ecosim {
         const auto button = [&](const UiRect area, const std::string& label) {
             canvas.SideButton(area, label, 9);
         };
-        button(GraphButton(width), "Courbes");
-        button(RestartButton(width), "Recommencer");
-        if (!simulation.IsFinished()) {
+        button(GraphButton(width), playback.benchmark ? "Courbes du test" : "Courbes");
+        button(RestartButton(width), playback.benchmark ? "Relancer le test" : "Recommencer");
+        if (!playback.benchmark && !simulation.IsFinished()) {
             button(PauseButton(width, false), playback.paused ? "Reprendre" : "Pause");
             if (playback.paused) button(NextButton(width, false), "Génération +1");
         }
         button(ViewButton(width), threeD ? "Vue 2D" : "Vue 3D");
         button(RecenterButton(width), "Recentrer");
+        if (playback.benchmark) return;
         for (const SpeciesInfo& species : SpeciesCatalog()) {
             canvas.Button(AddAnimalButton(width, static_cast<int>(species.kind)), "+ " + species.name,
                           placing == species.kind ? ActiveColor : ButtonColor);

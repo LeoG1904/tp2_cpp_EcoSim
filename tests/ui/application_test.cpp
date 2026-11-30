@@ -9,6 +9,7 @@ namespace {
     // Ni fenêtre ni clavier : l'application ne voit que les interfaces.
     class FakeInput final : public InputSource {
     public:
+        void ShowBenchmarkResults() override {}
         FrameInput next;
         FrameInput Read(bool, bool, SimulationSettings&, const World*) override {
             return std::exchange(next, {});
@@ -136,6 +137,7 @@ TEST_CASE("Une carte trop grande pour la memoire laisse sur l'accueil avec un me
     // Mille milliards de cases : aucun ordinateur de bureau ne peut les reserver.
     class HugeInput final : public InputSource {
     public:
+        void ShowBenchmarkResults() override {}
         bool first{true};
         FrameInput Read(bool, bool, SimulationSettings& settings, const World*) override {
             if (!std::exchange(first, false)) return {UiAction::ResetSettings, std::nullopt, false};
@@ -182,6 +184,7 @@ TEST_CASE("Changer seulement les workers reprend la meme carte, pour comparer", 
     // L'accueil de test bascule les workers a la demande, comme le bouton.
     class Toggling final : public InputSource {
     public:
+        void ShowBenchmarkResults() override {}
         FrameInput next;
         bool toggle{false};
         FrameInput Read(bool, bool, SimulationSettings& settings, const World*) override {

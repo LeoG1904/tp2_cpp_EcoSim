@@ -26,6 +26,9 @@ namespace ecosim {
 
     bool UiController::IsExitDialogOpen() const { return exitDialogOpen; }
     bool UiController::IsShowingStats() const { return showingStats; }
+    bool UiController::IsBenchmarking() const { return benchmarking; }
+    int UiController::BenchmarkGenerations() const { return BenchmarkLengths[benchmarkLength]; }
+    void UiController::ShowStats() { showingStats = true; }
     bool UiController::IsShowing3D() const { return showing3D; }
     const SettingEditor& UiController::Editor() const { return editor; }
     const ChartSelection& UiController::Charts() const { return charts; }
@@ -66,7 +69,8 @@ namespace ecosim {
             editor.Cancel();
             return UiAction::None;
         }
-        if (!isHomeScreen && !exitDialogOpen) {
+        // Pendant le test, la pause et la vitesse sont verrouillées.
+        if (!isHomeScreen && !exitDialogOpen && !benchmarking) {
             if (input.space) return UiAction::TogglePause;
             if (input.tab) return UiAction::CycleSpeed;
             if (paused && (input.right || input.up)) return UiAction::NextGeneration;
@@ -141,7 +145,21 @@ namespace ecosim {
             settings.workersEnabled = settings.workersEnabled != 0 ? 0 : 1;
             return UiAction::None;
         }
+        if (BenchmarkLengthButton().Contains(mouse.x, mouse.y)) {
+            benchmarkLength = (benchmarkLength + 1) % BenchmarkLengths.size();
+            return UiAction::None;
+        }
+        if (BenchmarkButton().Contains(mouse.x, mouse.y)) {
+            selectedCell.reset();
+            placing.reset();
+            PrepareViews(settings);
+            benchmarking = true;
+            showingStats = false;
+            return UiAction::StartBenchmark;
+        }
         if (StartButton(width, height).Contains(mouse.x, mouse.y)) {
+            benchmarking = false;
+            showingStats = false;
             selectedCell.reset();
             placing.reset();
             PrepareViews(settings);
@@ -155,6 +173,7 @@ namespace ecosim {
         if (ExitMenuButton(width, height).Contains(mouse.x, mouse.y)) {
             exitDialogOpen = false;
             showingStats = false;
+            benchmarking = false;
             selectedCell.reset();
             placing.reset();
             return UiAction::ReturnHome;
@@ -170,6 +189,7 @@ namespace ecosim {
     // Les commandes du temps sont communes à la carte et aux statistiques.
     UiAction UiController::ClickSimulation(const PointerPosition mouse, const bool paused,
                                            const World* world) {
+        if (benchmarking) return ClickBenchmark(mouse, world);
         if (RestartButton(width).Contains(mouse.x, mouse.y)) {
             showingStats = false;
             selectedCell.reset();
@@ -183,6 +203,26 @@ namespace ecosim {
         if (showingStats) ClickStats(mouse);
         else if (GraphButton(width).Contains(mouse.x, mouse.y)) showingStats = true;
         else return ClickMap(mouse, world);
+        return UiAction::None;
+    }
+
+    UiAction UiController::ClickBenchmark(const PointerPosition mouse, const World* world) {
+        if (RestartButton(width).Contains(mouse.x, mouse.y)) {
+            showingStats = false;
+            selectedCell.reset();
+            return UiAction::StartBenchmark;
+        }
+        if (!showingStats) {
+            if (!GraphButton(width).Contains(mouse.x, mouse.y)) return ClickMap(mouse, world);
+            showingStats = true;
+        } else if (BackButton().Contains(mouse.x, mouse.y)) {
+            showingStats = false;
+        } else if (BenchmarkMenuButton(width).Contains(mouse.x, mouse.y)) {
+            showingStats = false;
+            benchmarking = false;
+            selectedCell.reset();
+            return UiAction::ReturnHome;
+        }
         return UiAction::None;
     }
 
@@ -235,7 +275,8 @@ namespace ecosim {
                 return UiAction::None;
             }
         }
-        if (ClickAddButton(mouse)) return UiAction::None;
+        // Pendant le test, les boutons d'ajout sont absents : leur place montre la carte.
+        if (!benchmarking && ClickAddButton(mouse)) return UiAction::None;
         // Les bandes autour de la carte ne contiennent pas de case.
         const std::optional<Position> cell = showing3D
             ? camera.PickCell({mouse.x, mouse.y}, {width, height}, world)

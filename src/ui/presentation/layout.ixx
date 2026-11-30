@@ -45,6 +45,25 @@ export namespace ecosim {
     }
     /// @brief Bouton qui active ou coupe les workers, en haut à droite de l'accueil.
     UiRect WorkersButton(const int width) { return {width - 300, 20, 280, 40}; }
+    /// @brief Bouton qui lance le test des workers, en haut à gauche de l'accueil.
+    UiRect BenchmarkButton() { return {20, 20, 280, 40}; }
+    /// @brief Bouton qui change la durée du test des workers.
+    UiRect BenchmarkLengthButton() { return {20, 66, 280, 34}; }
+    /// @brief Bouton « Menu » du bilan du test des workers.
+    UiRect BenchmarkMenuButton(const int width) { return {width - 190, 54, 170, 36}; }
+    /// @brief Emplacement d'une courbe du test : la latence en haut sur toute la largeur, puis le temps cumulé et les animaux côte à côte.
+    /// @param width Largeur de l'écran.
+    /// @param height Hauteur de l'écran.
+    /// @param index 0 pour la latence, 1 pour le temps cumulé, 2 pour les animaux.
+    UiRect BenchmarkChart(const int width, const int height, const int index) {
+        constexpr int top{336};
+        constexpr int gap{10};
+        const int available = height - top - 12 - gap;
+        const int first = available * 55 / 100;
+        if (index == 0) return {20, top, width - 40, first};
+        const int half = (width - 40 - gap) / 2;
+        return {20 + (index - 1) * (half + gap), top + first + gap, half, available - first};
+    }
     /// @brief Colonnes de l'accueil : le terrain, puis une par espèce.
     inline constexpr int SettingColumns{1 + static_cast<int>(SpeciesCount)};
     /// @brief Nombre de lignes de réglages.

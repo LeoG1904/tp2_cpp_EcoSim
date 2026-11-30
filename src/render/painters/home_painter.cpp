@@ -9,7 +9,7 @@ import ecosim.layout;
 
 namespace ecosim {
     void DrawHomeScreen(Canvas& canvas, const SimulationSettings& current, const SettingEditor& editor,
-                        const int cellSize, const std::string& notice) {
+                        const int cellSize, const std::string& notice, const int benchmarkGenerations) {
         // Copie : les accesseurs des champs demandent un objet modifiable.
         SimulationSettings settings = current;
         const int windowWidth = canvas.Width();
@@ -78,6 +78,9 @@ namespace ecosim {
                       workers ? ActiveColor : ButtonColor);
         canvas.WriteCentered(workersButton.x + workersButton.width / 2, workersButton.y + workersButton.height + 6,
                              "Pour comparer, la carte est reprise", SoftText);
+        canvas.Button(BenchmarkButton(), "Comparer les workers", ConfirmColor);
+        canvas.Button(BenchmarkLengthButton(),
+                      std::format("Test de {} générations", benchmarkGenerations), ButtonColor);
 
         canvas.SetFont(24, true);
         canvas.Button(ResetButton(windowWidth, windowHeight), "Valeurs par défaut", ButtonColor);

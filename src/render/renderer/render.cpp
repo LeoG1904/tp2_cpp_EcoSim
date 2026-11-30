@@ -20,14 +20,17 @@ namespace ecosim {
 
     void Win32Renderer::DrawHome(const SimulationSettings& settings, const std::string& notice) {
         Canvas canvas{window, width, height};
-        DrawHomeScreen(canvas, settings, controller.Editor(), cellSize, notice);
+        DrawHomeScreen(canvas, settings, controller.Editor(), cellSize, notice,
+                       controller.BenchmarkGenerations());
         Finish(canvas);
     }
 
     void Win32Renderer::DrawSimulation(const SimulationSnapshot& simulation, const PlaybackState& playback) {
         Canvas canvas{window, width, height};
         // L'écran affiché est un choix de navigation, fait par le contrôleur.
-        if (controller.IsShowingStats()) {
+        if (controller.IsShowingStats() && playback.benchmark) {
+            DrawBenchmarkScreen(canvas, *playback.benchmark, simulation, controller.Pointer());
+        } else if (controller.IsShowingStats()) {
             DrawStatsScreen(canvas, simulation, playback, controller.Charts(), controller.Pointer());
         } else {
             if (controller.IsShowing3D()) {

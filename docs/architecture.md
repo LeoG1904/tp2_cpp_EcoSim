@@ -48,6 +48,20 @@ simplement dix fois plus de générations par seconde.
 La fenêtre répond ainsi pendant le calcul. Ce thread ne calcule pas une génération plus vite à
 lui seul : c'est le rôle des workers.
 
+## Le test avec et sans workers
+
+ecosim::Benchmark décrit le test : sa durée, sa graine commune et la partie en cours. Il ne
+calcule rien. ecosim::Application lance les deux parties l'une après l'autre avec un
+ecosim::SimulationRunner, à la vitesse ecosim::BenchmarkSpeed, et ne demande jamais plus de
+générations que la durée choisie. Le thread de calcul garde une mesure par génération
+(ecosim::SimulationRunner::Samples), publiée en même temps que la photo : plusieurs générations
+calculées entre deux images gardent ainsi chacune leur temps.
+
+À la fin, ecosim::SameOutcome vérifie que les deux parties sont identiques. L'application
+prévient alors la source des commandes (ecosim::InputSource::ShowBenchmarkResults), qui fait
+afficher le bilan. Le résumé des mesures (ecosim::Summarize) est en C++ pur, donc testé sans
+fenêtre ; seul le dessin du bilan est dans `src/render`.
+
 ## Les workers
 
 ecosim::WorkerPool garde des threads créés **une seule fois**, qui dorment entre deux travaux.

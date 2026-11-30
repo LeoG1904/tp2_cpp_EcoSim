@@ -116,7 +116,9 @@ d.box("OrbitCamera", 490, 370, 160, ["vue 3D"])
 d.box("ChartSelection", 670, 370, 160, ["graphiques choisis"], "structure")
 d.box("Application", 450, 490, 240, ["RunFrame()", "applique les actions"])
 
-d.box("SimulationRunner", 450, 610, 240, ["thread de calcul", "Request(), Add(), State()"])
+d.box("SimulationRunner", 450, 610, 240, ["thread de calcul", "Request(), Add()", "State(), Samples()"])
+
+d.box("Benchmark", 910, 610, 175, ["avec puis sans workers", "Record(), EndRun()"], "structure")
 
 d.box("SimulationClock", 150, 750, 220, ["vitesse et pause"])
 d.box("Simulation", 450, 750, 240, ["Step() : une génération"])
@@ -145,13 +147,14 @@ d.edge("assoc", [(690, 515), (1010, 515), (1010, 322)], "fait dessiner", (998, 5
 d.edge("compose", [(500, 564), (500, 590), (260, 590), (260, 750)], "1", (268, 740))
 d.edge("compose", [(570, 564), (570, 610)], "0..1", (578, 598))
 d.edge("compose", [(640, 564), (640, 578), (1100, 578), (1100, 750)], "1", (1108, 740))
+d.edge("compose", [(690, 545), (997, 545), (997, 610)], "0..1", (1005, 602))
 # le thread possède la simulation et publie ses photos
-d.edge("compose", [(570, 686), (570, 750)], "1", (578, 740))
+d.edge("compose", [(570, 704), (570, 750)], "1", (578, 740))
 d.edge("depend", [(690, 648), (800, 648), (800, 750)], "publie", (730, 640))
 d.edge("depend", [(690, 778), (760, 778)], "copie", (725, 770), "middle")
 # la simulation et les réglages ; ce que l'interface fait des objets du moteur
 d.edge("compose", [(640, 808), (640, 828), (1050, 828), (1050, 808)], "1", (1030, 823), "end")
-d.edge("depend", [(900, 290), (875, 290), (875, 750)], "dessine", (883, 700))
+d.edge("depend", [(900, 290), (875, 290), (875, 750)], "dessine", (883, 592))
 d.edge("depend", [(1120, 280), (1220, 280), (1220, 750)], "dessine", (1228, 440))
 d.edge("depend", [(690, 262), (855, 262), (855, 725), (1065, 725), (1065, 750)], "modifie", (847, 360), "end")
 d.edge("depend", [(400, 428), (400, 848), (1080, 848), (1080, 808)], "modifie", (408, 843))

@@ -38,6 +38,11 @@ namespace ecosim {
         return {latest, busy, failed, publishedTiming, publishedUsed, publishedAvailable};
     }
 
+    std::vector<StepSample> SimulationRunner::Samples() const {
+        const std::lock_guard lock{mutex};
+        return publishedSamples;
+    }
+
     void SimulationRunner::Wait() const {
         std::unique_lock lock{mutex};
         idle.wait(lock, [this] { return !busy && !inserting; });
@@ -95,6 +100,7 @@ namespace ecosim {
             measured.lastMs = std::chrono::duration<double, std::milli>(now - before).count();
             measured.totalMs += measured.lastMs;
             ++measured.steps;
+            pending.push_back({measured.lastMs, simulation.ThreadsUsed()});
             if (std::chrono::duration<double>(now - start).count() > MaxSecondsPerRequest) break;
             if (std::chrono::duration<double>(now - published).count() > SecondsBetweenSnapshots) {
                 Publish();
@@ -112,6 +118,8 @@ namespace ecosim {
         const std::lock_guard lock{mutex};
         latest.swap(snapshot);
         publishedTiming = measured;
+        publishedSamples.insert(publishedSamples.end(), pending.begin(), pending.end());
+        pending.clear();
         publishedUsed = simulation.ThreadsUsed();
         publishedAvailable = simulation.WorkerCount() + 1;
     }

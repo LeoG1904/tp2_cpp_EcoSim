@@ -9,6 +9,7 @@ export import ecosim.settings_form;
 export import ecosim.chart;
 export import ecosim.camera;
 export import ecosim.flat_view;
+export import ecosim.benchmark;
 
 export namespace ecosim {
     /// @brief Ce que l'utilisateur demande à l'application.
@@ -20,6 +21,7 @@ export namespace ecosim {
         NextGeneration, ///< Avancer d'une génération pendant la pause.
         CycleSpeed, ///< Passer à la vitesse suivante.
         AddAnimal, ///< Ajouter un animal sur la carte (UiController::Placement).
+        StartBenchmark, ///< Lancer, ou relancer, le test qui compare avec et sans workers.
         ResetSettings, ///< Rétablir les réglages d'origine.
         CancelExit, ///< Fermer la confirmation de sortie.
         ReturnHome, ///< Revenir à l'accueil.
@@ -111,6 +113,12 @@ export namespace ecosim {
         bool IsExitDialogOpen() const;
         /// @brief Vrai sur l'écran des graphiques.
         bool IsShowingStats() const;
+        /// @brief Vrai pendant le test des workers et sur son bilan : les graphiques sont alors ceux du test.
+        bool IsBenchmarking() const;
+        /// @brief La durée choisie pour le test, en générations.
+        int BenchmarkGenerations() const;
+        /// @brief Affiche l'écran des graphiques, par exemple le bilan à la fin du test.
+        void ShowStats();
         /// @brief Vrai si la carte est affichée en 3D.
         bool IsShowing3D() const;
         /// @brief La saisie en cours sur l'accueil.
@@ -145,6 +153,8 @@ export namespace ecosim {
         UiAction ClickExitDialog(PointerPosition mouse);
         /// @brief Traite un clic pendant la simulation : commandes du temps, puis carte ou graphiques.
         UiAction ClickSimulation(PointerPosition mouse, bool paused, const World* world);
+        /// @brief Traite un clic pendant le test des workers : relancer, courbes, menu ou carte.
+        UiAction ClickBenchmark(PointerPosition mouse, const World* world);
         /// @brief Coche ou décoche les choix de l'écran des graphiques.
         void ClickStats(PointerPosition mouse);
         /// @brief Change de vue, recentre la caméra, choisit une espèce à ajouter, puis place un animal ou choisit une case.
@@ -168,6 +178,10 @@ export namespace ecosim {
         bool exitDialogOpen{false};
         /// @brief Vrai sur l'écran des graphiques.
         bool showingStats{false};
+        /// @brief Vrai pendant le test des workers et sur son bilan.
+        bool benchmarking{false};
+        /// @brief Rang de la durée du test dans BenchmarkLengths.
+        std::size_t benchmarkLength{1};
         /// @brief Vrai si la carte est en 3D ; conservé d'une simulation à l'autre.
         bool showing3D{false};
         /// @brief Caméra 3D ; sa position est conservée d'une simulation à l'autre de même taille.

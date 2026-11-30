@@ -165,7 +165,27 @@ Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouto
 | 3 000 | 64 | 23 |
 | 12 000 | 131 | 23 |
 
-**Comparer**
+#### Le test intégré
+
+Sur l'accueil, en haut à gauche, **Comparer les workers** joue la même carte deux fois à la vitesse **x10** : d'abord **avec** les workers, puis **sans**, quel que soit le bouton Workers. Le bouton du dessous choisit la durée de chaque partie : **50, 100 (au départ), 200, 500 ou 1000 générations**. Les réglages et la taille de carte sont ceux de l'accueil.
+
+- **Pendant le test :** la carte s'affiche, avec la partie et la génération en cours. **Courbes du test** montre le bilan qui se remplit en direct ; **Carte** revient à la carte. La pause, la vitesse et les ajouts d'animaux sont **verrouillés**, car ils fausseraient la comparaison. `Échap` suspend le test et propose de le quitter ; la génération déjà commencée se termine.
+- **À la fin :** le bilan s'affiche. **Relancer le test** tire une nouvelle carte ; **Menu** revient à l'accueil.
+
+La **latence** est le temps de calcul d'une génération. Ni la copie envoyée à l'écran ni le dessin ne sont comptés. Le bilan donne :
+
+| Élément | Contenu |
+| --- | --- |
+| Conclusion | Combien de fois les workers sont plus rapides ou plus lents. Sous 5 % d'écart, les deux sont dits à peu près égaux. |
+| Tableau | Temps de calcul total, latence moyenne, médiane, seuil sous lequel tiennent 95 % des générations, plus rapide, plus lente, générations de plus de 100 ms (le x10 n'est alors plus tenu) et threads sollicités au plus. |
+| Courbe de latence | Une courbe avec et une sans, génération par génération. Un trait rouge marque 100 ms quand l'axe l'atteint. |
+| Temps cumulé | La somme des temps de calcul depuis le début. |
+| Animaux | Leur nombre, qui explique en grande partie la latence. |
+| Parties identiques | Le bilan vérifie que les deux parties ont eu les mêmes populations et finissent avec les mêmes animaux. |
+
+Au survol d'une courbe, les valeurs de la génération visée s'affichent. Si tous les animaux meurent, les deux parties s'arrêtent plus tôt. La première génération avec workers comprend leur création. Un test dure au moins 5 secondes par partie pour 50 générations, et plus quand le calcul ne suit pas le x10. Un seul essai ne suffit pas pour conclure sur un petit écart : les temps varient d'un moment à l'autre.
+
+#### Comparer à la main
 
 1. Démarrez une simulation, laissez-la avancer et notez, en haut de la carte, la **moyenne** du temps de calcul et le nombre de générations.
 2. Revenez au menu (`Échap`, puis **Menu**), cliquez sur **Workers**, puis sur **Démarrer**. Quand seul ce réglage a changé, **la même carte est reprise**. **Recommencer**, lui, tire toujours une nouvelle carte.
@@ -173,15 +193,15 @@ Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouto
 
 Le temps affiché ne compte que le calcul des générations : ni la copie envoyée à l'écran, ni le dessin. Ajouter des animaux à la main change la partie.
 
-**Mesures** en version `Release`, sur un ordinateur à 24 cœurs logiques (22 workers), réglages de départ, trois séries sur les mêmes graines. Les deux dernières colonnes donnent le gain par rapport à un seul thread. La dernière est la version précédente, où les déplacements restaient sur un seul thread, mesurée en même temps. Les parties comparées étaient identiques avec et sans workers.
+**Mesures** en version `Release`, sur un ordinateur à 24 cœurs logiques (22 workers), réglages de départ, sur les mêmes graines. Les fourchettes réunissent des séries faites à des moments différents : les temps changent beaucoup d'un moment à l'autre, même sans modifier le programme. Les deux dernières colonnes donnent le gain par rapport à un seul thread. La dernière est la version précédente, où les déplacements restaient sur un seul thread, mesurée à chaque fois en alternance avec l'actuelle. Les parties comparées étaient identiques avec et sans workers.
 
 | Carte | Animaux en moyenne | Avec les workers, par génération | Gain | Gain sans les déplacements répartis |
 | --- | --- | --- | --- | --- |
-| 48 × 27 | 400 | 2,5 à 2,6 ms | **× 1,7 à 1,8** | × 1,6 à 1,7 |
-| 64 × 40 | 900 | 4,5 à 4,8 ms | **× 2,2 à 2,3** | × 2,0 |
-| 100 × 100 | 3 000 | 13 à 15 ms | **× 2,7 à 3,0** | × 2,2 à 2,4 |
-| 200 × 200 | 12 800 | 46 à 57 ms | **× 3,5 à 4,1** | × 2,8 à 2,9 |
-| 500 × 500 (12 générations) | 40 800 | 155 à 163 ms | **× 4,6 à 5,3** | × 3,2 à 3,3 |
+| 48 × 27 | 400 | 1,5 à 2,6 ms | **× 1,7 à 1,9** | × 1,6 à 1,8 |
+| 64 × 40 | 900 | 3,0 à 4,8 ms | **× 2,2 à 2,5** | × 1,9 à 2,2 |
+| 100 × 100 | 3 000 | 11 à 15 ms | **× 2,1 à 3,0** | × 1,8 à 2,4 |
+| 200 × 200 | 12 800 | 34 à 57 ms | **× 3,2 à 4,1** | × 2,3 à 2,9 |
+| 500 × 500 (12 générations) | 40 800 | 113 à 163 ms | **× 3,5 à 5,3** | × 2,3 à 3,3 |
 
 Répartir les déplacements apporte d'autant plus que les animaux sont nombreux : sur la plus grande carte, une génération prend environ un tiers de temps en moins.
 
@@ -435,7 +455,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/settings/` | Réglages, valeurs par défaut et préréglages. |
 | `src/simulation/clock/` | Classe `SimulationClock` : vitesses et pause. |
 | `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée. |
-| `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, et classe `SimulationRunner` : le thread de calcul. |
+| `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul) et test qui compare avec et sans workers (`Benchmark`). |
 | `src/ui/navigation/` | Classe `UiController` : clavier, souris et changement d'écran. |
 | `src/ui/map/` | Caméra et scène 3D, lecture des trajets et texte du panneau d'une case. |
 | `src/ui/presentation/` | Formulaire des réglages, apparence des espèces, graphiques et placement. |

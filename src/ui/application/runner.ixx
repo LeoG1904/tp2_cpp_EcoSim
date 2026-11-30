@@ -22,6 +22,15 @@ export namespace ecosim {
         double AverageMs() const { return steps > 0 ? totalMs / steps : 0.0; }
     };
 
+    /// @brief La mesure d'une génération.
+    /// @ingroup interface
+    struct StepSample {
+        /// @brief Temps de calcul, en millisecondes.
+        double ms{0.0};
+        /// @brief Plus grand nombre de threads sollicités à la fois, thread de calcul compris.
+        std::size_t threads{0};
+    };
+
     /// @brief Ce que le thread de calcul montre à un instant donné.
     /// @ingroup interface
     struct RunnerState {
@@ -70,6 +79,8 @@ export namespace ecosim {
         void Add(AnimalKind kind, Position cell);
         /// @brief La dernière photo et l'activité du thread, lues ensemble.
         RunnerState State() const;
+        /// @brief Les mesures de toutes les générations calculées jusqu'à la dernière photo publiée, dans l'ordre.
+        std::vector<StepSample> Samples() const;
         /// @brief Attend que tout ce qui a été demandé soit calculé. Sert surtout aux tests.
         void Wait() const;
 
@@ -95,7 +106,9 @@ export namespace ecosim {
         Simulation simulation;
         /// @brief Temps de calcul accumulé ; réservé au thread de calcul.
         StepTiming measured;
-        /// @brief Protège les neuf membres suivants.
+        /// @brief Mesures pas encore publiées ; réservées au thread de calcul.
+        std::vector<StepSample> pending;
+        /// @brief Protège les dix membres suivants.
         mutable std::mutex mutex;
         /// @brief Réveille le thread de calcul quand une demande arrive.
         std::condition_variable_any wake;
@@ -105,6 +118,8 @@ export namespace ecosim {
         std::shared_ptr<const SimulationSnapshot> latest;
         /// @brief Temps de calcul correspondant à la photo publiée.
         StepTiming publishedTiming;
+        /// @brief Mesures des générations jusqu'à la photo publiée.
+        std::vector<StepSample> publishedSamples;
         /// @brief Threads sollicités par la génération de la photo publiée.
         std::size_t publishedUsed{0};
         /// @brief Threads disponibles au moment de la photo publiée.

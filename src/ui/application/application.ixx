@@ -7,6 +7,7 @@ export module ecosim.application;
 import std;
 export import ecosim.simulation;
 export import ecosim.runner;
+export import ecosim.benchmark;
 export import ecosim.controller;
 
 export namespace ecosim {
@@ -21,6 +22,8 @@ export namespace ecosim {
         bool exitDialogOpen{false};
         /// @brief Animal à placer, avec l'action UiAction::AddAnimal.
         std::optional<AnimalPlacement> placement{};
+        /// @brief Durée choisie pour le test des workers, avec l'action UiAction::StartBenchmark.
+        int benchmarkGenerations{BenchmarkLengths[1]};
     };
 
     /// @brief D'où viennent les commandes : le clavier et la souris, ou un scénario de test.
@@ -35,6 +38,8 @@ export namespace ecosim {
         /// @param world Carte affichée, pour viser une case en relief ; nul sur l'accueil.
         virtual FrameInput Read(bool isHomeScreen, bool paused, SimulationSettings& settings,
                                 const World* world) = 0;
+        /// @brief Signale que le test des workers est fini : son bilan doit être montré.
+        virtual void ShowBenchmarkResults() = 0;
     };
 
     /// @brief L'état de la lecture, utile à l'affichage.
@@ -52,6 +57,8 @@ export namespace ecosim {
         std::size_t threadsUsed{0};
         /// @brief Threads disponibles pour le calcul, thread de calcul compris.
         std::size_t threadsAvailable{1};
+        /// @brief Le test des workers en cours ou fini (référence non possédée) ; nul pendant une partie ordinaire.
+        const Benchmark* benchmark{nullptr};
     };
 
     /// @brief Ce qu'un affichage doit savoir faire.
@@ -100,12 +107,24 @@ export namespace ecosim {
         const SimulationSettings& Settings() const;
         /// @brief Le message affiché sur l'accueil ; vide s'il n'y a rien à signaler.
         const std::string& Notice() const;
+        /// @brief Le test des workers en cours ou fini ; nul pendant une partie ordinaire et sur l'accueil.
+        const Benchmark* CurrentBenchmark() const;
 
     private:
-        /// @brief Exécute l'action demandée : démarrer, revenir au menu, pause, vitesse, pas à pas ou ajout d'un animal.
+        /// @brief Exécute l'action demandée : démarrer, lancer le test, revenir au menu, pause, vitesse, pas à pas ou ajout d'un animal.
         void Apply(const FrameInput& frame);
-        /// @brief Crée et lance une simulation ; si la mémoire manque, reste sur l'accueil avec un message.
+        /// @brief Crée et lance une simulation ordinaire.
         void Start();
+        /// @brief Lance le test des workers : la même carte jouée avec eux, puis sans.
+        /// @param generations Nombre de générations de chaque partie.
+        void StartBenchmark(int generations);
+        /// @brief Lance la partie en cours du test, à la vitesse BenchmarkSpeed.
+        void LaunchBenchmarkRun();
+        /// @brief Relève les mesures du test et passe à la partie suivante quand la précédente est finie.
+        void FollowBenchmark();
+        /// @brief Remplace la simulation en cours ; si la mémoire manque, reste sur l'accueil avec un message.
+        /// @param create Fabrique la nouvelle simulation.
+        void Launch(const std::function<Simulation()>& create);
         /// @brief Remet l'horloge et l'animation à zéro.
         void ResetPlayback();
         /// @brief Fait passer le temps et compte les générations dues.
@@ -113,7 +132,7 @@ export namespace ecosim {
         /// @param elapsedSeconds Temps écoulé.
         /// @param state État du thread au début de l'image.
         void Advance(const FrameInput& frame, double elapsedSeconds, const RunnerState& state);
-        /// @brief Envoie au thread les générations dues, s'il est libre.
+        /// @brief Envoie au thread les générations dues, s'il est libre. Pendant le test, la durée choisie n'est pas dépassée.
         void Dispatch();
         /// @brief Abandonne la simulation dont le calcul a échoué et le signale sur l'accueil.
         void Abandon();
@@ -148,5 +167,7 @@ export namespace ecosim {
         bool animatingStep{false};
         /// @brief Message à afficher sur l'accueil.
         std::string notice;
+        /// @brief Le test des workers ; vide pendant une partie ordinaire et sur l'accueil.
+        std::optional<Benchmark> benchmark;
     };
 }
