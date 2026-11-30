@@ -156,7 +156,7 @@ Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouto
 - **Seulement les utiles :** à chaque travail, il n'y a de réveillé qu'un worker de moins que de paquets, le thread de calcul prenant sa part. Les autres dorment. Le calcul n'attend pas un worker réveillé trop tard, quand tout est déjà pris.
 - **Combien :** au plus le nombre de cœurs de l'ordinateur moins deux (au moins un), plus le thread de calcul. Ces workers sont créés une seule fois, quand une simulation dépasse 64 animaux, puis gardés.
 - **À l'écran :** en haut de la carte, « threads sollicités : X sur Y » donne le plus grand nombre sollicité à la fois pendant la dernière génération. Il **suit la population**. Y est le nombre disponible, thread de calcul compris.
-- **Ce qui est réparti :** les **décisions** (fuir, boire, chercher, chasser) et le calcul des poussées des **collisions**. Les déplacements, les repas, les captures et les naissances restent sur un seul thread, comme le dessin.
+- **Ce qui est réparti :** les **décisions** (fuir, boire, chercher, chasser), les **déplacements** et le calcul des poussées des **collisions**. Les repas, les captures, les couples et les naissances restent sur un seul thread, comme le dessin.
 
 | Animaux traités ensemble, avec 23 threads | Taille d'un paquet | Threads sollicités au plus |
 | --- | --- | --- |
@@ -173,19 +173,19 @@ Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouto
 
 Le temps affiché ne compte que le calcul des générations : ni la copie envoyée à l'écran, ni le dessin. Ajouter des animaux à la main change la partie.
 
-**Mesures** en version `Release`, sur un ordinateur à 24 cœurs logiques (22 workers), réglages de départ, trois séries sur les mêmes graines. La colonne « Paquets fixes » est l'ancienne version, mesurée en même temps : des paquets de 500 et tous les workers réveillés à chaque travail. Les parties comparées étaient identiques avec et sans workers.
+**Mesures** en version `Release`, sur un ordinateur à 24 cœurs logiques (22 workers), réglages de départ, trois séries sur les mêmes graines. Les deux dernières colonnes donnent le gain par rapport à un seul thread. La dernière est la version précédente, où les déplacements restaient sur un seul thread, mesurée en même temps. Les parties comparées étaient identiques avec et sans workers.
 
-| Carte | Animaux en moyenne | Avec les workers, par génération | Gain, paquets adaptés | Gain, paquets fixes |
+| Carte | Animaux en moyenne | Avec les workers, par génération | Gain | Gain sans les déplacements répartis |
 | --- | --- | --- | --- | --- |
-| 48 × 27 | 400 | 2 ms | **× 1,8 à 1,9** | × 1,0 à 1,1 |
-| 64 × 40 | 900 | 4 ms | **× 2,2 à 2,3** | × 1,3 à 1,5 |
-| 100 × 100 | 3 100 | 12 à 16 ms | **× 2,1 à 2,7** | × 1,8 à 2,2 |
-| 200 × 200 | 12 700 | 45 à 64 ms | **× 2,5 à 3,3** | × 2,4 à 2,8 |
-| 500 × 500 (12 générations) | 40 800 | 155 à 200 ms | **× 3,0 à 3,4** | × 2,6 à 3,0 |
+| 48 × 27 | 400 | 2,5 à 2,6 ms | **× 1,7 à 1,8** | × 1,6 à 1,7 |
+| 64 × 40 | 900 | 4,5 à 4,8 ms | **× 2,2 à 2,3** | × 2,0 |
+| 100 × 100 | 3 000 | 13 à 15 ms | **× 2,7 à 3,0** | × 2,2 à 2,4 |
+| 200 × 200 | 12 800 | 46 à 57 ms | **× 3,5 à 4,1** | × 2,8 à 2,9 |
+| 500 × 500 (12 générations) | 40 800 | 155 à 163 ms | **× 4,6 à 5,3** | × 3,2 à 3,3 |
 
-Le gain est net sur les petites cartes. Sur les grandes, où tous les threads étaient déjà occupés, il est plus modeste, et l'écart entre les séries est du même ordre.
+Répartir les déplacements apporte d'autant plus que les animaux sont nombreux : sur la plus grande carte, une génération prend environ un tiers de temps en moins.
 
-**La taille minimale** a été choisie en essayant 32, 64, 100 et 200 : 32 et 200 donnaient de moins bons gains sur les cartes jusqu'à 100 × 100 ; 64 faisait au moins aussi bien que 100 sur les petites et se valait avec lui sur les grandes. Les deux réglages sont dans `src/simulation/workers/workers.ixx` (`MinAnimalsPerPacket`, `PacketsPerThread`) ; le meilleur choix peut changer d'un ordinateur à l'autre. Les temps varient d'une mesure à l'autre, et en version `Debug` ils sont bien plus longs.
+**La taille minimale** a été choisie en essayant 32, 64, 100 et 200, quand les déplacements n'étaient pas encore répartis : 32 et 200 donnaient de moins bons gains sur les cartes jusqu'à 100 × 100 ; 64 faisait au moins aussi bien que 100 sur les petites et se valait avec lui sur les grandes. Les deux réglages sont dans `src/simulation/workers/workers.ixx` (`MinAnimalsPerPacket`, `PacketsPerThread`) ; le meilleur choix peut changer d'un ordinateur à l'autre. Les temps varient d'une mesure à l'autre, et en version `Debug` ils sont bien plus longs.
 
 Le gain reste loin du nombre de cœurs, notamment parce qu'une partie du calcul se fait sur un seul thread.
 

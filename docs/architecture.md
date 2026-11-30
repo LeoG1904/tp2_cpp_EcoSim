@@ -67,9 +67,12 @@ ont rejoint le travail ont fini ; un worker pas encore réveillé n'est pas atte
      les résultats sont appliqués dans l'ordre de la liste
 ```
 
-Ce découpage sert **aux décisions** et **aux poussées des collisions**. Les paquets ne sont pas
-des zones de la carte : chaque thread voit tous les animaux, il ne se pose donc aucun problème de
-frontière. Comme l'ordre d'application ne dépend pas du thread le plus rapide, la partie est
+Ce découpage sert **aux décisions**, **aux déplacements** et **aux poussées des collisions**.
+Pour les déplacements, le temps 1 modifie une seule chose : chaque thread fait avancer les animaux
+de son paquet (ecosim::Animal::Advance()), qui ne changent qu'eux-mêmes et lisent la carte. Les
+décisions sont **toutes** prises avant, dans un travail à part : aucune ne peut lire un animal en
+train de bouger. Les paquets ne sont pas des zones de la carte : chaque thread voit tous les
+animaux, il ne se pose donc aucun problème de frontière. Comme l'ordre d'application ne dépend pas du thread le plus rapide, la partie est
 identique avec ou sans workers. Une erreur dans un paquet est rapportée au thread de calcul.
 
 ## Les liens entre les classes

@@ -50,6 +50,7 @@ namespace ecosim {
         threadsUsed = 0;
         std::vector<Animal*> movers;
         std::vector<Steering> decisions;
+        std::vector<Position> before;
         for (int tick = 0; tick < TicksPerGeneration; ++tick) {
             // Les proies jouent d'abord, puis les chasseurs.
             for (const bool preyTurn : {true, false}) {
@@ -67,17 +68,23 @@ namespace ecosim {
                         }
                     });
                 threadsUsed = std::max(threadsUsed, deciding);
-                // Puis chacun agit à son tour, sur le seul thread de calcul : deux animaux peuvent vouloir la même proie.
-                for (std::size_t i = 0; i < movers.size(); ++i) {
-                    Animal& animal = *movers[i];
-                    if (!animal.IsAlive()) continue;
-                    const Position before = animal.GetPosition();
-                    animal.Advance(world, decisions[i], tick);
-                    habitat.Moved(animal, before);
-                    // Passer sur une berge suffit pour boire.
-                    if (thirst && water.CanDrink(animal.GetPosition())) animal.Drink();
-                    animal.Act(habitat, tick);
-                }
+                // Puis tout le groupe avance : chacun ne modifie que lui-même, la carte est seulement lue.
+                before.resize(movers.size());
+                const std::size_t advancing = RunInPackets(workers.get(), movers.size(),
+                    [&](const std::size_t first, const std::size_t last) {
+                        for (std::size_t i = first; i < last; ++i) {
+                            Animal& animal = *movers[i];
+                            before[i] = animal.GetPosition();
+                            animal.Advance(world, decisions[i], tick);
+                            // Passer sur une berge suffit pour boire.
+                            if (thirst && water.CanDrink(animal.GetPosition())) animal.Drink();
+                        }
+                    });
+                threadsUsed = std::max(threadsUsed, advancing);
+                // Sur le seul thread de calcul : les cases sont mises à jour, toutes avant la première action.
+                for (std::size_t i = 0; i < movers.size(); ++i) habitat.Moved(*movers[i], before[i]);
+                // Puis chacun agit à son tour : deux animaux peuvent vouloir la même proie ou la même herbe.
+                for (Animal* animal : movers) animal->Act(habitat, tick);
             }
             // Les captures sont déjà faites : une collision ne sauve pas une proie atteinte.
             threadsUsed = std::max(threadsUsed, habitat.Separate(tick, workers.get()));

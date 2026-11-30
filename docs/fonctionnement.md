@@ -95,9 +95,11 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
 Les morts sont retirés et les nouveau-nés ajoutés **après** le parcours des animaux : un
 nouveau-né n'agit qu'à la génération suivante, et personne n'est mis à jour deux fois.
 
-Dans un groupe, **tout le monde décide avant que quiconque bouge**. Une décision ne modifie
-rien : elle peut donc être calculée par plusieurs threads à la fois (voir la page
-@ref architecture). Les actions, elles, se font une par une. Chaque décision a son propre
+Dans un groupe, **tout le monde décide avant que quiconque bouge**, puis **tout le monde avance
+avant que quiconque agisse** (manger, chasser). Une décision ne modifie rien, et avancer ne
+modifie que l'animal lui-même : ces deux temps peuvent donc être calculés par plusieurs threads à
+la fois (voir la page @ref architecture). Les actions, elles, se font une par une. Ainsi, quand un
+loup partage son repas, toute sa meute a déjà fait son pas. Chaque décision a son propre
 hasard (ecosim::DecisionSeed), tiré de la partie, de l'animal et du moment : le résultat ne
 dépend pas de l'ordre des calculs.
 

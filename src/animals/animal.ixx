@@ -297,6 +297,8 @@ export namespace ecosim {
         /// @brief Efface le trajet de la génération précédente.
         void StartPath();
         /// @brief Effectue un petit pas : tourne vers la direction voulue, avance et contourne les obstacles.
+        ///
+        /// Seul cet animal est modifié, la carte est seulement lue : des animaux différents peuvent avancer en même temps, dans des threads différents.
         /// @param world Carte à respecter.
         /// @param steering Direction et allure voulues.
         /// @param tick Numéro du petit pas, de 0 à TicksPerGeneration - 1.

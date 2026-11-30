@@ -3,6 +3,7 @@
 import std;
 import ecosim.simulation;
 import ecosim.workers;
+import ecosim.rabbit;
 
 using namespace ecosim;
 
@@ -172,6 +173,35 @@ TEST_CASE("Alterner petits et grands travaux ne perd ni paquet ni reveil", "[wor
             for (std::size_t i = first; i < last; ++i) ++seen[i];
         });
         REQUIRE(std::ranges::all_of(seen, [](const int times) { return times == 1; }));
+    }
+}
+
+TEST_CASE("Avancer en meme temps donne le meme resultat qu'un par un", "[workers]") {
+    World world{20, 20};
+    for (int y = 0; y < 20; ++y) world.GetCell({10, y}).SetElevation(y % 3);
+    const auto herd = [] {
+        std::vector<std::unique_ptr<Rabbit>> animals;
+        for (int i = 0; i < 600; ++i) {
+            animals.push_back(std::make_unique<Rabbit>(i + 1, Position{i % 20, i / 20 % 20}, 50));
+        }
+        return animals;
+    };
+    const auto steering = [](const std::size_t i, const int tick) {
+        return Steering{static_cast<double>(i) * 0.7 + tick, 1.0};
+    };
+    auto together = herd();
+    auto oneByOne = herd();
+    WorkerPool pool{8};
+    for (int tick = 0; tick < TicksPerGeneration; ++tick) {
+        pool.Run(together.size(), 16, [&](const std::size_t first, const std::size_t last) {
+            for (std::size_t i = first; i < last; ++i) together[i]->Advance(world, steering(i, tick), tick);
+        });
+        for (std::size_t i = 0; i < oneByOne.size(); ++i) oneByOne[i]->Advance(world, steering(i, tick), tick);
+    }
+    for (std::size_t i = 0; i < together.size(); ++i) {
+        CAPTURE(i);
+        REQUIRE(together[i]->GetPath() == oneByOne[i]->GetPath());
+        REQUIRE(together[i]->GetHeading() == oneByOne[i]->GetHeading());
     }
 }
 
