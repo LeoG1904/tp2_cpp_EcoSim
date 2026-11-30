@@ -46,9 +46,9 @@ export namespace ecosim {
     /// @brief Colonnes de l'accueil : le terrain, puis une par espèce.
     inline constexpr int SettingColumns{1 + static_cast<int>(SpeciesCount)};
     /// @brief Nombre de lignes de réglages.
-    inline constexpr int SettingRows{7};
+    inline constexpr int SettingRows{8};
     /// @brief Hauteur d'une ligne de réglage.
-    inline constexpr int SettingRowHeight{40};
+    inline constexpr int SettingRowHeight{36};
     /// @brief Largeur d'une colonne de réglages.
     int SettingColumnWidth(const int width) {
         const int available = (width - 40) / SettingColumns;
@@ -61,7 +61,7 @@ export namespace ecosim {
     }
     /// @brief Position verticale de la première ligne.
     int SettingsTop(const int height) {
-        const int centered = height / 2 - 140;
+        const int centered = height / 2 - 150;
         return centered > 170 ? centered : 170;
     }
     /// @brief Case de saisie d'un réglage.
@@ -121,6 +121,10 @@ export namespace ecosim {
     /// @brief Bouton « total ou par génération ».
     UiRect CumulativeButton() {
         return {SpeciesChip(static_cast<int>(SpeciesCount)).x + 24, 154, 280, 34};
+    }
+    /// @brief Bouton qui passe des populations à l'évolution des gènes.
+    UiRect GeneButton() {
+        return {CumulativeButton().x + CumulativeButton().width + 12, 154, 200, 34};
     }
     /// @brief Zone réservée aux graphiques.
     UiRect ChartArea(const int width, const int height) {

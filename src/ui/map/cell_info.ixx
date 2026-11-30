@@ -11,6 +11,9 @@ export namespace ecosim {
     /// @brief Nombre d'animaux détaillés ; les autres sont seulement comptés.
     /// @ingroup interface
     inline constexpr std::size_t MaxListedAnimals{7};
+    /// @brief Nombre d'animaux détaillés avec la génétique, où chacun prend deux lignes.
+    /// @ingroup interface
+    inline constexpr std::size_t MaxListedWithGenes{4};
 
     /// @brief Décrit une case, une chaîne par ligne du panneau.
     /// @param simulation Photo de la simulation observée.

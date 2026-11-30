@@ -39,6 +39,8 @@ export namespace ecosim {
         Sex sex{Sex::Female};
         /// @brief Hydratation restante ; vide quand la soif est inactive.
         std::optional<int> hydration{};
+        /// @brief Gènes ; vides quand la génétique est coupée.
+        std::optional<Genes> genes{};
     };
 
     /// @brief Une copie complète de ce qu'il faut afficher, à la fin d'une génération.
@@ -83,6 +85,8 @@ export namespace ecosim {
         bool IsFinished() const;
         /// @brief Vrai si le réglage de la soif est activé, même quand aucune eau n'est accessible.
         bool HasThirst() const;
+        /// @brief Vrai si la génétique est activée.
+        bool HasGenetics() const;
         /// @brief Une copie de l'état de tous les animaux.
         std::vector<AnimalSnapshot> Animals() const;
         /// @brief L'historique et les événements.
@@ -116,6 +120,8 @@ export namespace ecosim {
         std::vector<std::unique_ptr<Animal>> animals;
         /// @brief Générateur de hasard : il rend le déroulement reproductible.
         std::mt19937 rng;
+        /// @brief Hasard réservé aux gènes : activer la génétique ne change ni la carte ni les placements de départ.
+        std::mt19937 geneRng;
         /// @brief Animaux placés par espèce : ils alternent femelle et mâle pour que chaque espèce ait les deux.
         PerSpecies<std::size_t> placed{};
         /// @brief Identifiant du prochain animal créé.
@@ -130,8 +136,9 @@ export namespace ecosim {
         void Spawn(AnimalKind kind, Position position, std::optional<int> energy);
         /// @brief Joue les petits pas d'une génération : se déplacer, manger et chasser.
         void MoveAndInteract();
-        /// @brief Ajoute aux nouveau-nés la portée d'une mère, de sexes tirés au sort, et compte les naissances. Quand la soif est coupée, les petits naissent désaltérés.
-        void GiveBirth(const Animal& mother, std::vector<std::unique_ptr<Animal>>& newborns);
+        /// @brief Ajoute aux nouveau-nés la portée d'un couple, de sexes tirés au sort, et compte les naissances ; avec la génétique, chaque petit hérite des deux parents. Quand la soif est coupée, les petits naissent désaltérés.
+        void GiveBirth(const Animal& mother, const Animal& father,
+                       std::vector<std::unique_ptr<Animal>>& newborns);
         /// @brief Fait vieillir les animaux, gère les naissances, puis retire les morts.
         void LiveAndReproduce();
         /// @brief Mesure les effectifs, l'énergie moyenne et l'herbe à cet instant.

@@ -137,3 +137,39 @@ TEST_CASE("Les graphiques restent dans l'ecran sans se chevaucher", "[chart]") {
         REQUIRE(MetricChip(width, 6).x + MetricChip(width, 6).width <= width);
     }
 }
+
+TEST_CASE("La vue des genes montre trois courbes par espece, entre leurs limites", "[chart]") {
+    UiController controller{1920, 1080, 40};
+    SimulationSettings settings;
+    controller.Handle(Click(GraphButton(1920)), false, false, settings);
+    controller.Handle(Click(GeneButton()), false, false, settings);
+    REQUIRE(controller.Charts().genes);
+    REQUIRE(controller.Charts().VisibleMetrics()
+            == std::vector{ChartMetric::SpeedGene, ChartMetric::VisionGene, ChartMetric::SizeGene});
+    // Les cases a cocher, cachees dans cette vue, ne changent rien.
+    controller.Handle(Click(MetricChip(1920, 1)), false, false, settings);
+    REQUIRE(controller.Charts().metrics[1]);
+    controller.Handle(Click(GeneButton()), false, false, settings);
+    REQUIRE_FALSE(controller.Charts().genes);
+    REQUIRE(controller.Charts().VisibleMetrics().size() == MetricCount);
+
+    PopulationSample sample;
+    sample.species[AnimalKind::Deer] = {2, 50.0, {}, 112.5, 95.0, 101.0};
+    const std::vector<PopulationSample> history{sample};
+    const auto series = BuildSeries(history, ChartMetric::SpeedGene, ChartSelection{});
+    REQUIRE(series.size() == SpeciesCount);
+    REQUIRE(series[0].values[0] == 112.5);
+    // Sans animal, pas de moyenne.
+    REQUIRE_FALSE(series[1].values[0].has_value());
+    REQUIRE(FormatValue(ChartMetric::SpeedGene, series[0].values[0]) == "112.5");
+    REQUIRE(ChartTitle(ChartMetric::SizeGene, true) == "Gène de taille moyen (%)");
+    const auto span = [](const double value) { return GeneAxisSpan({{AnimalKind::Deer, {value, std::nullopt}}}); };
+    REQUIRE(span(100.0) == 10);
+    REQUIRE(span(90.0) == 10);
+    REQUIRE(span(111.0) == 20);
+    REQUIRE(span(79.0) == 30);
+    REQUIRE(GeneAxisSpan({}) == 10);
+    REQUIRE(IsGeneMetric(ChartMetric::VisionGene));
+    REQUIRE_FALSE(IsGeneMetric(ChartMetric::Vegetation));
+    REQUIRE(GeneButton().x + GeneButton().width <= 1280);
+}

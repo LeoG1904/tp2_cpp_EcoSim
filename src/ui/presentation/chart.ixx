@@ -19,13 +19,16 @@ export namespace ecosim {
         OldAge, ///< Morts de vieillesse.
         Eaten, ///< Proies mangées.
         Energy, ///< Énergie moyenne.
-        Vegetation ///< Herbe totale des prairies.
+        Vegetation, ///< Herbe totale des prairies.
+        SpeedGene, ///< Gène de vitesse moyen.
+        VisionGene, ///< Gène de vue moyen.
+        SizeGene ///< Gène de taille moyen.
     };
-    /// @brief Nombre de statistiques.
+    /// @brief Nombre de statistiques de population, chacune avec sa case à cocher ; les gènes ont leur propre vue.
     /// @ingroup interface
     inline constexpr std::size_t MetricCount{8};
 
-    /// @brief Les noms des boutons, dans l'ordre de ChartMetric.
+    /// @brief Les noms des cases à cocher, dans l'ordre de ChartMetric, sans les gènes.
     /// @ingroup interface
     const std::vector<std::string>& MetricNames();
 
@@ -39,7 +42,10 @@ export namespace ecosim {
         /// @brief Naissances et morts : total depuis le début, ou par génération.
         bool cumulative{true};
 
-        /// @brief Les statistiques affichées.
+        /// @brief Vrai pour voir l'évolution des gènes à la place des populations.
+        bool genes{false};
+
+        /// @brief Les statistiques affichées : les trois gènes, ou les statistiques cochées.
         std::vector<ChartMetric> VisibleMetrics() const;
     };
 
@@ -62,6 +68,12 @@ export namespace ecosim {
     /// @ingroup interface
     std::vector<ChartSeries> BuildSeries(const std::vector<PopulationSample>& history,
                                          ChartMetric metric, const ChartSelection& selection);
+    /// @brief Vrai pour les graphiques des gènes, dont l'axe est centré sur Genes::Normal.
+    /// @ingroup interface
+    bool IsGeneMetric(ChartMetric metric);
+    /// @brief L'écart de l'axe d'un gène de part et d'autre de Genes::Normal : 10, 20 ou 30, assez pour toutes les valeurs.
+    /// @ingroup interface
+    int GeneAxisSpan(const std::vector<ChartSeries>& series);
     /// @brief Le haut de l'axe : un nombre rond, divisible en quatre graduations entières.
     /// @ingroup interface
     long long AxisMaximum(const std::vector<ChartSeries>& series);

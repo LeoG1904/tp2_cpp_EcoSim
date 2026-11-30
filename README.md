@@ -36,7 +36,7 @@ Les boutons situés sous les colonnes remplacent tous les réglages. Chaque vale
 
 Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces.
 
-> **Ces résultats ne sont plus valables.** Ils ont été mesurés avant la [reproduction à deux](#reproduction), le [relief](#relief) et la [soif](#soif), tout comme ceux du tableau des tailles ci-dessous. L'équilibre reste à refaire : avec les valeurs actuelles, sur 100 cartes de 42 × 26 et 400 générations d'« Équilibre », les cerfs ont survécu dans 4 cas et les loups dans 1 ; les lapins dans les 100 et les renards dans 31 (29 sans la soif). Sur ces cartes, « Famine » et « Invasion » ne laissent aucune espèce.
+> **Ces résultats ne sont plus valables.** Ils ont été mesurés avant la [reproduction à deux](#reproduction), le [relief](#relief) et la [soif](#soif), tout comme ceux du tableau des tailles ci-dessous. L'équilibre reste à refaire : avec les valeurs actuelles, sur 100 cartes de 42 × 26 et 400 générations d'« Équilibre », et avec la [génétique](#génétique) activée, les cerfs ont survécu dans 10 cas et les loups dans 3 ; les lapins dans les 100 et les renards dans 46. Sur ces cartes, « Famine » et « Invasion » ne laissent aucune espèce.
 
 **Les préréglages dépendent de la taille.** « Équilibre » a été réglé pour une carte d'environ 42 × 26 :
 
@@ -53,7 +53,7 @@ Ces résultats sont des tendances : la carte et les animaux restent tirés au ha
 
 | Colonne | Réglages |
 | --- | --- |
-| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) (1 pour l'activer, 0 pour la couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)) |
+| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)) |
 | Cerfs et lapins | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), chance de fuir (0 à 100 %) |
 | Loups | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), esprit de meute (0 à 4) |
 | Renards | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), flair (0 à 4) |
@@ -80,7 +80,7 @@ Chaque espèce n'a que **trois réglages**. Ses autres caractéristiques sont fi
 | Revenir à l'accueil, quitter ou annuler | `Échap` pendant la simulation, puis choisir **Menu**, **Quitter** ou **Annuler** |
 | Quitter depuis l'accueil | `Échap` |
 
-L'application s'ouvre sur l'accueil ; aucune simulation ne démarre avant le clic sur **Démarrer**. La simulation continue pendant la consultation du graphique tant qu'elle n'est pas en pause. Pendant la pause, **Génération +1** fait avancer le monde et les courbes d'une seule génération. Sur la carte, chaque animal suit son trajet réel pendant la durée d'une génération, tourné dans le sens de sa marche. La pause fige le mouvement, et un pas manuel est animé en un quart de seconde. La case choisie est encadrée. Son panneau indique le terrain, la végétation et les animaux présents (espèce, sexe, numéro, âge, énergie et, quand la soif est active, eau ; sept au maximum, les autres étant comptés). Il se met à jour à chaque génération et se place du côté opposé à la case. La sélection est conservée en passant par les courbes et effacée par **Recommencer** ou le retour au menu. Un animal est compté sur la case où il se trouvera à la fin du trajet affiché. L'écran **Courbes** présente chaque statistique dans son propre graphique, avec sa propre échelle : effectifs, naissances, morts de faim, morts de vieillesse, cerfs et lapins mangés, énergie moyenne et végétation des prairies. Les cases du haut affichent ou masquent chaque graphique ; les cases **Cerfs**, **Lapins**, **Loups** et **Renards** filtrent les courbes par espèce, et le bouton **Événements** passe du total depuis le début aux valeurs de chaque génération. La légende de chaque graphique donne la valeur actuelle ; en survolant un graphique, elle donne les valeurs de la génération pointée sur tous les graphiques. Les choix sont conservés après **Recommencer** et le retour au menu. La courbe jaune représente les cerfs, la blanche les lapins, la rouge les loups, la violette les renards et la verte la végétation. Sur un graphique étroit, la légende n'affiche que les valeurs, repérées par la couleur. La courbe d'énergie s'arrête quand une espèce n'a plus d'animaux. Un animal à la fois épuisé et trop âgé est compté comme mort de faim.
+L'application s'ouvre sur l'accueil ; aucune simulation ne démarre avant le clic sur **Démarrer**. La simulation continue pendant la consultation du graphique tant qu'elle n'est pas en pause. Pendant la pause, **Génération +1** fait avancer le monde et les courbes d'une seule génération. Sur la carte, chaque animal suit son trajet réel pendant la durée d'une génération, tourné dans le sens de sa marche. La pause fige le mouvement, et un pas manuel est animé en un quart de seconde. La case choisie est encadrée. Son panneau indique le terrain, la végétation et les animaux présents (espèce, sexe, numéro, âge, énergie et, quand la soif est active, eau ; sept au maximum, les autres étant comptés. Avec la génétique, chaque animal a une seconde ligne pour ses gènes, et quatre au maximum sont listés). Il se met à jour à chaque génération et se place du côté opposé à la case. La sélection est conservée en passant par les courbes et effacée par **Recommencer** ou le retour au menu. Un animal est compté sur la case où il se trouvera à la fin du trajet affiché. L'écran **Courbes** présente chaque statistique dans son propre graphique, avec sa propre échelle : effectifs, naissances, morts de faim, morts de soif, morts de vieillesse, cerfs et lapins mangés, énergie moyenne et végétation des prairies. Les cases du haut affichent ou masquent chaque graphique ; les cases **Cerfs**, **Lapins**, **Loups** et **Renards** filtrent les courbes par espèce, et le bouton **Événements** passe du total depuis le début aux valeurs de chaque génération. La légende de chaque graphique donne la valeur actuelle ; en survolant un graphique, elle donne les valeurs de la génération pointée sur tous les graphiques. Le bouton **Gènes** remplace ces graphiques par l'évolution des [gènes](#génétique) ; **Populations** y revient. Les choix sont conservés après **Recommencer** et le retour au menu. La courbe jaune représente les cerfs, la blanche les lapins, la rouge les loups, la violette les renards et la verte la végétation. Sur un graphique étroit, la légende n'affiche que les valeurs, repérées par la couleur. La courbe d'énergie s'arrête quand une espèce n'a plus d'animaux. Un animal à la fois épuisé et trop âgé est compté comme mort de faim.
 
 La touche `Échap` fige la simulation et affiche un choix : **Menu** revient à l'accueil, **Quitter** ferme l'application, **Annuler** reprend l'affichage. Un second appui sur `Échap` annule aussi le choix.
 
@@ -193,7 +193,7 @@ Une génération est découpée en **10 petits pas**. À chacun, un animal chois
 | **Cerfs et lapins** | Sur une herbe suffisante (30 ou plus pour un cerf, 5 ou plus pour un lapin), ils flânent à petite allure. Sinon, ils cherchent l'herbe la plus riche jusqu'à 2 cases, en préférant ce qui est proche et devant eux, avec un peu d'hésitation. Ils mangent une fois par génération, là où ils se trouvent à la fin. Un cerf ne peut pas brouter les 5 derniers points d'herbe d'une case : ils restent aux lapins. |
 | **Loups et renards** | Les loups voient à 3 cases, les renards à 1,5. Ils foncent sur la proie la plus proche parmi celles qu'ils mangent : cerfs et lapins pour un loup, lapins seulement pour un renard. Sans proie, ils errent. Une proie à moins de 0,45 case est capturée, au plus une fois par génération ; ils flânent ensuite. |
 
-Le vieillissement, la perte d'énergie, les naissances et la repousse ont toujours lieu une fois par génération. Le trajet de la dernière génération est enregistré : l'affichage le rejoue sans recalculer la simulation. La **vitesse ne coûte pas d'énergie** pour l'instant.
+Le vieillissement, la perte d'énergie, les naissances et la repousse ont toujours lieu une fois par génération. Le trajet de la dernière génération est enregistré : l'affichage le rejoue sans recalculer la simulation. La **vitesse d'une espèce ne coûte pas d'énergie** ; seul l'écart dû au [gène de vitesse](#génétique) en coûte.
 
 ### Les quatre espèces
 
@@ -211,6 +211,8 @@ Le vieillissement, la perte d'énergie, les naissances et la repousse ont toujou
 | Distance de vue avant l'instinct (cases) | | | 3 | 1,5 |
 | Proies | | | cerfs et lapins | lapins |
 | Rayon du corps (cases) | 0,18 | 0,12 | 0,20 | 0,16 |
+
+Avec la [génétique](#génétique), la vitesse, la vue, le corps, la réserve et les dépenses d'un individu s'écartent de ces valeurs selon ses gènes.
 
 | Réglage proposé au départ | Cerf | Lapin | Loup | Renard |
 | --- | --- | --- | --- | --- |
@@ -232,7 +234,7 @@ En plus de son énergie, chaque animal a de l'**eau**, de 0 à 100. Il en perd �
 
 Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies sont à 5 pas au plus d'une berge, 90 % à 13 pas au plus et 99 % à 22 pas au plus, quelle que soit la taille de la carte (42 × 26 à 200 × 200). Avec 3 % d'eau, ces distances passent à 9, 20 et 31 pas.
 
-**Effet observé** (100 cartes de 42 × 26, 400 générations, réglages de départ) : la soif cause moins de 1 % des morts, mais elle change le déroulement, car les animaux assoiffés quittent leur repas ou leur chasse et se retrouvent au bord de l'eau.
+**Effet observé** (100 cartes de 42 × 26, 400 générations, réglages de départ, génétique coupée) : la soif cause moins de 1 % des morts, mais elle change le déroulement, car les animaux assoiffés quittent leur repas ou leur chasse et se retrouvent au bord de l'eau.
 
 | Espèce encore présente | Sans soif | Avec soif |
 | --- | --- | --- |
@@ -256,6 +258,43 @@ Il faut **une femelle et un mâle** de la même espèce. Les deux doivent être 
 | Repos après une portée (générations) | 8 | 5 | 12 | 10 |
 
 Les animaux placés au départ alternent femelle et mâle, pour que chaque espèce ait les deux. Le sexe d'un nouveau-né est tiré au sort.
+
+## Génétique
+
+Chaque animal a trois **gènes**, en pourcentage de la valeur normale de son espèce, de **70 à 130 %**. Le réglage **Génétique** les active (1, au départ) ou les coupe (0). Coupés, tous les animaux valent 100 % et la simulation se déroule exactement comme sans génétique.
+
+| Gène | Avantage | Ce qu'il change |
+| --- | --- | --- |
+| **Vitesse** | fuir, chasser et rejoindre l'eau plus vite | la distance parcourue |
+| **Vue** | repérer plus loin | la distance à laquelle il voit la nourriture, les proies, les chasseurs et les partenaires |
+| **Taille** | plus de réserves | la réserve d'énergie (100 à 100 %), le corps (collisions et dessin), les bouchées d'un herbivore, le repas qu'il offre à un chasseur, et le seuil d'énergie pour se reproduire |
+
+**Le prix.** L'énergie perdue à chaque génération est multipliée par `100 % + (vitesse − 100) + (vue − 100) / 2 + (taille − 100)`. Un animal à 110 % de vitesse perd ainsi 10 % d'énergie de plus ; la vue coûte deux fois moins. Les fractions de point sont cumulées d'une génération à l'autre. Une petite taille coûte moins et abaisse aussi le seuil de reproduction, mais réduit la réserve.
+
+**Transmission**
+
+- **Au départ :** les animaux placés, y compris ceux [ajoutés à la main](#ajouter-des-animaux), ont des gènes tirés entre 90 et 110 %.
+- **À la naissance :** pour **chaque gène**, le petit reçoit au hasard la valeur de sa mère ou de son père, puis une mutation de −5 à +5 points. Il n'y a pas de moyenne des deux parents, qui effacerait vite les différences.
+- **Mêmes cartes :** les gènes ont leur propre générateur de hasard. Une même graine donne la même carte et les mêmes places de départ, avec ou sans génétique.
+
+**Suivi.** Le panneau d'une case donne les gènes de chaque animal. Sur l'écran **Courbes**, le bouton **Gènes** montre la moyenne de chacun par espèce. Son axe, centré sur 100 %, va de 90 à 110 %, ou plus large (80 à 120, puis 70 à 130) quand les valeurs l'exigent. La courbe s'arrête quand l'espèce disparaît.
+
+### Évolution observée
+
+Sur 100 cartes de 42 × 26, réglages de départ, moyenne des gènes à 400 générations des populations d'au moins 10 animaux. Entre parenthèses, le nombre de ces cartes où la moyenne dépasse 100 % : **sans sélection, ce serait environ la moitié**.
+
+| Espèce (cartes retenues) | Vitesse | Vue | Taille |
+| --- | --- | --- | --- |
+| Lapins (84) | **104,9 %** (69) | **95,2 %** (17) | **87,3 %** (3) |
+| Cerfs (26) | **104,4 %** (23) | **97,1 %** (7) | **96,2 %** (6) |
+| Renards (23) | 99,6 % (11) | 99,6 % (10) | 97,2 % (8) |
+| Loups (1) | trop peu de cartes | | |
+
+- **Les herbivores évoluent** : ils deviennent plus rapides, plus petits, et voient un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,9 % à 100 générations, 95,6 % à 200 et 87,3 % à 400.
+- **Les renards** ne montrent pas de tendance nette, et les **loups** survivent trop rarement pour conclure.
+- **Pourquoi la petite taille ?** Elle coûte moins d'énergie et permet de se reproduire avec moins, ce qui l'avantage probablement ; la part de chaque cause n'a pas été mesurée.
+- **Une partie peut s'écarter de la tendance :** sur une seule carte, le hasard compte beaucoup, surtout pour une petite population.
+- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 33 et 27, lapins 80 et 84, loups 5 et 4, renards 23 et 29).
 
 ## Mâles et femelles à l'écran
 

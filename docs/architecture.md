@@ -154,7 +154,7 @@ palier : ecosim::InputSource lui transmet donc la carte affichée.
 ## Limites techniques
 
 - Le rendu utilise Win32/GDI : il ne fonctionne que sous Windows.
-- La vitesse d'un animal ne coûte pas d'énergie.
+- La vitesse d'une espèce ne coûte pas d'énergie ; seul l'écart dû au gène de vitesse en coûte.
 - Les obstacles ne bloquent pas la vue des animaux.
 - La 3D n'a ni textures ni éclairage dynamique.
 - Les grandes cartes sont lentes, surtout en 3D, qui dessine toutes les cases.

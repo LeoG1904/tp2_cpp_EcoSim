@@ -22,11 +22,13 @@ namespace ecosim {
         std::vector<AnimalSnapshot> result;
         result.reserve(animals.size());
         const bool thirst = HasThirst();
+        const bool genetics = HasGenetics();
         for (const auto& animal : animals) {
             result.push_back({animal->GetId(), animal->GetPosition(), animal->GetKind(),
                               animal->GetAge(), animal->GetEnergy(),
                               animal->GetPath(), animal->GetParentId(), animal->GetSex(),
-                              thirst ? std::optional<int>{animal->GetHydration()} : std::nullopt});
+                              thirst ? std::optional<int>{animal->GetHydration()} : std::nullopt,
+                              genetics ? std::optional<Genes>{animal->GetGenes()} : std::nullopt});
         }
         return result;
     }
@@ -49,9 +51,16 @@ namespace ecosim {
             SpeciesSample& species = sample.species[animal->GetKind()];
             ++species.population;
             species.energy += animal->GetEnergy();
+            species.speedGene += animal->GetGenes().speed;
+            species.visionGene += animal->GetGenes().vision;
+            species.sizeGene += animal->GetGenes().size;
         }
         for (SpeciesSample& species : sample.species.values) {
-            if (species.population > 0) species.energy /= static_cast<double>(species.population);
+            if (species.population == 0) continue;
+            const double count = static_cast<double>(species.population);
+            for (double* mean : {&species.energy, &species.speedGene, &species.visionGene, &species.sizeGene}) {
+                *mean /= count;
+            }
         }
         for (int y = 0; y < world.GetHeight(); ++y) {
             for (int x = 0; x < world.GetWidth(); ++x) {
@@ -77,6 +86,7 @@ namespace ecosim {
                                                  energy.value_or(Animal::StartingEnergy),
                                                  settings.species[kind].options));
         animals.back()->SetSex(placed[kind]++ % 2 == 0 ? Sex::Female : Sex::Male);
+        if (HasGenetics()) animals.back()->SetGenes(RandomFounderGenes(geneRng));
         ++nextId;
     }
 

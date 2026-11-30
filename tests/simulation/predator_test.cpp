@@ -8,7 +8,10 @@ using namespace ecosim;
 TEST_CASE("Un prédateur chasse une proie présente sur sa case", "[predator]") {
     World world{1, 1};
     world.GetCell({0, 0}).SetVegetation(10);
-    Simulation simulation{std::move(world), std::mt19937{10}};
+    // Énergies exactes : sans gènes différents d'un individu à l'autre.
+    SimulationSettings settings;
+    settings.geneticsEnabled = 0;
+    Simulation simulation{std::move(world), std::mt19937{10}, settings};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
     simulation.AddAnimal(AnimalKind::Wolf, {0, 0});
 
@@ -22,7 +25,9 @@ TEST_CASE("Un prédateur chasse une proie présente sur sa case", "[predator]") 
 }
 
 TEST_CASE("Une proie ne peut être capturée qu'une fois", "[predator]") {
-    Simulation simulation{World{1, 1}, std::mt19937{11}};
+    SimulationSettings settings;
+    settings.geneticsEnabled = 0;
+    Simulation simulation{World{1, 1}, std::mt19937{11}, settings};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
     simulation.AddAnimal(AnimalKind::Wolf, {0, 0});
     simulation.AddAnimal(AnimalKind::Wolf, {0, 0});

@@ -130,6 +130,8 @@ TEST_CASE("Sans proie, un predateur en meute rejoint un congenere", "[instinct]"
 TEST_CASE("La meute partage le repas sans creer d'energie", "[instinct]") {
     SimulationSettings settings;
     settings.species[AnimalKind::Wolf].options.instinct = 2;
+    // Le compte exact des points suppose des animaux sans gènes différents.
+    settings.geneticsEnabled = 0;
     Simulation simulation{World{1, 1}, std::mt19937{4}, settings};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
     simulation.AddAnimal(AnimalKind::Wolf, {0, 0});

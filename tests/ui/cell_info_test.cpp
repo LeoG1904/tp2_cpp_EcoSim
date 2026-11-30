@@ -2,6 +2,7 @@
 
 import std;
 import ecosim.cell_info;
+import ecosim.layout;
 
 using namespace ecosim;
 
@@ -9,7 +10,9 @@ TEST_CASE("Le panneau decrit le terrain et les animaux de la case", "[cell_info]
     World world{2, 1};
     world.GetCell({0, 0}).SetVegetation(42);
     world.GetCell({1, 0}) = Cell{Terrain::Eau};
-    Simulation simulation{std::move(world), std::mt19937{1}};
+    SimulationSettings plain;
+    plain.geneticsEnabled = 0;
+    Simulation simulation{std::move(world), std::mt19937{1}, plain};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0}, 60);
     simulation.AddAnimal(AnimalKind::Wolf, {0, 0}, 70);
 
@@ -46,8 +49,25 @@ TEST_CASE("Le panneau precise le palier au-dessus du sol", "[cell_info]") {
     REQUIRE(DescribeCell(simulation.Snapshot(), {0, 0})[1] == "Terrain : Prairie, palier 2");
 }
 
-TEST_CASE("Une case tres peuplee limite la liste", "[cell_info]") {
+TEST_CASE("Avec la genetique, le panneau donne les genes et liste moins d'animaux", "[cell_info]") {
     Simulation simulation{World{1, 1}, std::mt19937{2}};
+    for (std::size_t i = 0; i < MaxListedWithGenes + 3; ++i) simulation.AddAnimal(AnimalKind::Deer, {0, 0});
+
+    const SimulationSnapshot snapshot = simulation.Snapshot();
+    const auto lines = DescribeCell(snapshot, {0, 0});
+    REQUIRE(lines.size() == 4 + 2 * MaxListedWithGenes + 1);
+    const Genes genes = *snapshot.animals.front().genes;
+    REQUIRE(lines[5] == std::format("      vitesse {} %, vue {} %, taille {} %", genes.speed, genes.vision,
+                                    genes.size));
+    REQUIRE(lines.back() == "Autres animaux : 3");
+    // Le panneau a place pour toutes ces lignes, espacees de 22 pixels.
+    REQUIRE(14 + 22 * static_cast<int>(lines.size()) <= CellPanel(1280, 720, false).height);
+}
+
+TEST_CASE("Une case tres peuplee limite la liste", "[cell_info]") {
+    SimulationSettings plain;
+    plain.geneticsEnabled = 0;
+    Simulation simulation{World{1, 1}, std::mt19937{2}, plain};
     for (std::size_t i = 0; i < MaxListedAnimals + 3; ++i) simulation.AddAnimal(AnimalKind::Deer, {0, 0});
 
     const auto lines = DescribeCell(simulation.Snapshot(), {0, 0});

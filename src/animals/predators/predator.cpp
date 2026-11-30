@@ -21,7 +21,7 @@ namespace ecosim {
         // Repu, il flâne jusqu'à la génération suivante.
         if (hasEaten) return {GetHeading() + Jitter(rng, 0.6), 0.3};
 
-        const double range = sight + GetOptions().instinct;
+        const double range = Seen(sight + GetOptions().instinct);
         if (const auto prey = habitat.NearestPrey(*this, GetLocation(), range)) {
             return Chase(habitat, *prey, range);
         }

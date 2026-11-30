@@ -29,7 +29,7 @@ namespace ecosim {
             // Chaque chasseur repousse, d'autant plus fort qu'il est proche.
             double awayX = 0.0;
             double awayY = 0.0;
-            for (const Point hunter : habitat.ThreatsNear(*this, here, ThreatSight)) {
+            for (const Point hunter : habitat.ThreatsNear(*this, here, Seen(ThreatSight))) {
                 const double weight = 1.0 / std::max(0.01, std::pow(Distance(here, hunter), 2.0));
                 awayX += (here.x - hunter.x) * weight;
                 awayY += (here.y - hunter.y) * weight;
@@ -54,7 +54,7 @@ namespace ecosim {
         for (int direction = 0; direction < 8; ++direction) {
             const double angle = GetHeading() + direction * std::numbers::pi / 4.0;
             const double turn = std::abs(std::remainder(angle - GetHeading(), 2.0 * std::numbers::pi));
-            for (const double reach : {FoodSight / 2.0, FoodSight}) {
+            for (const double reach : {Seen(FoodSight) / 2.0, Seen(FoodSight)}) {
                 const Point target{here.x + std::cos(angle) * reach, here.y + std::sin(angle) * reach};
                 if (!world.IsWalkable(target)) continue;
                 const double score = world.GetCell(CellAt(target)).GetVegetation()
@@ -73,7 +73,9 @@ namespace ecosim {
         Cell& cell = habitat.GetWorld().GetCell(GetPosition());
         if (!cell.IsAccessible()) return;
         const int reachable = std::max(0, cell.GetVegetation() - ungrazableVegetation);
-        const int consumed = std::min({GetTraits().foodEnergy, reachable, MaxEnergy - GetEnergy()});
+        // Un grand herbivore prend de plus grosses bouchées.
+        const int bite = GetTraits().foodEnergy * GetGenes().size / Genes::Normal;
+        const int consumed = std::min({bite, reachable, GetMaxEnergy() - GetEnergy()});
         cell.SetVegetation(cell.GetVegetation() - consumed);
         ReceiveMeal(consumed);
     }

@@ -61,11 +61,48 @@ export namespace ecosim {
         double pace{0.0};
     };
 
-    /// @brief Plus grand rayon de corps qu'une espèce puisse avoir, en cases.
+    /// @brief Plus grand rayon de corps qu'un animal puisse avoir, gène de taille compris, en cases.
     ///
     /// Il borne la recherche des animaux qui se touchent.
     /// @ingroup moteur
-    inline constexpr double MaxBodyRadius{0.25};
+    inline constexpr double MaxBodyRadius{0.26};
+
+    /// @brief Le patrimoine d'un animal : chaque gène est un pourcentage de la valeur normale de son espèce.
+    ///
+    /// Tout avantage a un prix : la vitesse, la vue et la taille augmentent l'énergie perdue (Animal::GetUpkeepPercent).
+    /// @ingroup moteur
+    struct Genes {
+        /// @brief Plus petite valeur d'un gène.
+        static constexpr int Minimum{70};
+        /// @brief Plus grande valeur d'un gène.
+        static constexpr int Maximum{130};
+        /// @brief La valeur de l'espèce, sans effet.
+        static constexpr int Normal{100};
+        /// @brief Écart maximal des gènes d'un animal placé au départ autour de Normal.
+        static constexpr int FounderSpread{10};
+        /// @brief Écart maximal ajouté par une mutation à la naissance.
+        static constexpr int MutationStep{5};
+
+        /// @brief Vitesse : distance parcourue.
+        int speed{Normal};
+        /// @brief Vue : distance à laquelle il repère nourriture, proies, chasseurs et partenaires.
+        int vision{Normal};
+        /// @brief Taille : corps, réserves d'énergie, bouchées d'un herbivore et repas offert à un chasseur.
+        int size{Normal};
+
+        /// @brief Vrai si les trois gènes sont identiques.
+        bool operator==(const Genes&) const = default;
+    };
+
+    /// @brief Les gènes d'un animal placé au départ, un peu différents d'un individu à l'autre.
+    /// @ingroup moteur
+    Genes RandomFounderGenes(std::mt19937& rng);
+    /// @brief Les gènes d'un petit : chacun vient au hasard de la mère ou du père, puis mute légèrement.
+    /// @param mother Gènes de la mère.
+    /// @param father Gènes du père.
+    /// @param rng Générateur de hasard.
+    /// @ingroup moteur
+    Genes InheritGenes(const Genes& mother, const Genes& father, std::mt19937& rng);
 
     /// @brief Ce qui fait une espèce : des caractéristiques fixes, que l'utilisateur ne règle pas.
     /// @ingroup moteur
@@ -152,7 +189,7 @@ export namespace ecosim {
         /// @param from Position de l'animal.
         virtual std::optional<Point> TowardWater(Point from) const = 0;
         /// @brief Capture la proie à portée la plus proche parmi celles que ce chasseur mange.
-        /// @return La taille du repas qu'offre la proie (SpeciesTraits::mealPercent), ou rien sans capture.
+        /// @return La taille du repas qu'offre la proie (SpeciesTraits::mealPercent, selon son gène de taille), ou rien sans capture.
         virtual std::optional<int> CatchPrey(const Animal& hunter, Point from, double reach) = 0;
         /// @brief Partage un repas avec les congénères proches.
         /// @return La part qui reste au chasseur.
@@ -224,6 +261,18 @@ export namespace ecosim {
         bool IsThirsty() const;
         /// @brief Les caractéristiques de son espèce.
         const SpeciesTraits& GetTraits() const;
+        /// @brief Ses gènes.
+        const Genes& GetGenes() const;
+        /// @brief Choisit les gènes, à la création de l'animal ; chacun est ramené entre ses limites, et l'énergie sous la nouvelle réserve.
+        void SetGenes(const Genes& value);
+        /// @brief Réserve d'énergie de cet individu : MaxEnergy selon son gène de taille.
+        int GetMaxEnergy() const;
+        /// @brief Rayon de son corps, en cases, selon son gène de taille.
+        double GetBodyRadius() const;
+        /// @brief Énergie minimale pour qu'il se reproduise, selon son gène de taille.
+        int GetReproductionEnergy() const;
+        /// @brief Part de l'énergie de base qu'il perd par génération, en % : 100 plus le surcoût de ses gènes ; la vue compte pour moitié.
+        int GetUpkeepPercent() const;
         /// @brief Les réglages de cet individu, transmis à ses petits.
         const AnimalOptions& GetOptions() const;
         /// @brief Vrai s'il lui reste de l'énergie et de l'eau, et qu'il n'a pas atteint l'âge maximum.
@@ -245,7 +294,7 @@ export namespace ecosim {
         /// @param offset Déplacement voulu, en cases.
         /// @param tick Numéro du petit pas qui vient d'être joué.
         void Push(const World& world, Point offset, int tick);
-        /// @brief Vieillit d'une génération et perd de l'énergie.
+        /// @brief Vieillit d'une génération et perd de l'énergie. Les fractions de point sont cumulées d'une génération à l'autre.
         void SpendGeneration();
         /// @brief Boit : l'hydratation revient à MaxHydration.
         void Drink();
@@ -265,7 +314,7 @@ export namespace ecosim {
         /// @param id Identifiant du nouveau-né.
         /// @param sex Sexe du nouveau-né.
         std::unique_ptr<Animal> CreateOffspring(std::uint64_t id, Sex sex) const;
-        /// @brief Gagne de l'énergie en mangeant, sans dépasser MaxEnergy.
+        /// @brief Gagne de l'énergie en mangeant, sans dépasser sa réserve (GetMaxEnergy).
         void ReceiveMeal(int energy);
 
         /// @brief L'espèce de l'animal.
@@ -288,6 +337,8 @@ export namespace ecosim {
                const AnimalOptions& options);
         /// @brief La direction qui mène d'un point à un autre, en radians.
         static double HeadingTo(Point from, Point to);
+        /// @brief Une distance de vue, allongée ou raccourcie par le gène de vue.
+        double Seen(double distance) const;
         /// @brief La marche vers l'eau, si l'animal a soif et connaît un chemin.
         std::optional<Steering> SeekWater(const Habitat& habitat) const;
         /// @brief La direction vers un partenaire, si l'animal est prêt, sans couple, et qu'il en repère un.
@@ -325,6 +376,10 @@ export namespace ecosim {
         int hydration{MaxHydration};
         /// @brief Caractéristiques fixes de l'espèce.
         SpeciesTraits traits;
+        /// @brief Gènes de l'individu.
+        Genes genes{};
+        /// @brief Centièmes de point d'énergie dus et pas encore retirés.
+        int energyDebt{0};
         /// @brief Réglages propres à l'individu, transmis à ses petits.
         AnimalOptions options;
     };

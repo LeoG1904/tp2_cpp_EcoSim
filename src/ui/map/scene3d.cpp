@@ -258,18 +258,18 @@ namespace {
 
     /// @brief Construit le modèle d'un animal, orienté dans le sens de sa marche, avec les détails de son sexe ou de son jeune âge.
     std::vector<Box> AnimalModel(const ecosim::AnimalKind kind, const ecosim::Sex sex, const int age,
-                                 const double x, const double z, const double heading) {
+                                 const double x, const double z, const double heading, const double build) {
         const ecosim::SpeciesStyle& style = ecosim::StyleOf(kind);
         const ecosim::SexLook& look = ecosim::LookOf(kind, sex, age);
         const bool young = ecosim::IsYoung(age);
         const bool male = sex == ecosim::Sex::Male;
-        const double scale = young ? ecosim::YoungScale : 1.0;
+        const double scale = (young ? ecosim::YoungScale : 1.0) * build;
         // Un jeune a la tête grosse pour son corps.
         const double head = std::min(0.08, style.thickness / 2.0) * (young ? 1.25 : 1.0);
         const double headAt = style.length * 0.55;
         const double headTop = style.height + head * 1.25;
         std::vector<Box> boxes;
-        // Un bloc placé par rapport à l'animal : en avant de son centre, et sur le côté. Tout est réduit pour un jeune.
+        // Un bloc placé par rapport à l'animal : en avant de son centre, et sur le côté. Tout suit son âge et son gène de taille (build).
         const auto part = [&](const double forward, const double side, const double halfAlong,
                               const double halfAcross, const double bottom, const double top,
                               const Color color) {
@@ -407,7 +407,7 @@ namespace ecosim {
             const Point point = PathPoint(animal.path, progress);
             const double ground = GroundUnder(world, animal.path, progress);
             std::vector<Box> model = AnimalModel(animal.kind, animal.sex, animal.age, point.x, point.y,
-                                                 PathHeading(animal.path, progress));
+                                                 PathHeading(animal.path, progress), SizeScale(animal.genes));
             for (Box& box : model) {
                 box.bottom += ground;
                 box.top += ground;

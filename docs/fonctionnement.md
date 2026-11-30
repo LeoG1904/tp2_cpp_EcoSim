@@ -177,12 +177,36 @@ son **instinct** (ces deux derniers forment ecosim::AnimalOptions).
 
 La valeur 0 désactive l'instinct.
 
+## La génétique
+
+Chaque animal porte trois gènes (ecosim::Genes), de 70 à 130 % de la valeur de son espèce.
+
+```
+  Mère  : vitesse 108   vue  94   taille 101
+  Père  : vitesse  96   vue 103   taille  90
+                  \          \          \
+  chaque gène vient de l'un OU de l'autre, au hasard, puis mute de -5 à +5
+                  |           |           |
+  Petit : vitesse 111   vue 100   taille  88
+```
+
+- La **vitesse** allonge le trajet, la **vue** la distance de repérage, la **taille** le corps,
+  la réserve, les bouchées, le repas offert au chasseur et le seuil de reproduction.
+- Chacun a un **prix** en énergie (ecosim::Animal::GetUpkeepPercent) : sans lui, tous les
+  animaux finiraient avec les valeurs les plus hautes.
+- Personne ne choisit les bons gènes : ceux qui permettent de vivre et d'avoir des petits se
+  retrouvent simplement plus souvent. C'est la **sélection**.
+
+ecosim::InheritGenes() réalise l'héritage et ecosim::RandomFounderGenes() les différences du
+départ. La génétique coupée, tous les gènes valent 100.
+
 ## Naître et mourir
 
 | Règle | Valeur |
 | --- | --- |
 | Parents | une femelle et un mâle de la même espèce |
 | Soif | un animal assoiffé ne se reproduit pas |
+| Gènes du petit | chacun vient d'un des deux parents, puis mute |
 | Âge minimal pour se reproduire | 5 générations |
 | Énergie minimale pour se reproduire | fixée par l'espèce |
 | Distance pour repérer un partenaire | 6 cases |

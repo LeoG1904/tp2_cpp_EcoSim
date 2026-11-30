@@ -60,6 +60,10 @@ export namespace ecosim {
     /// @brief L'apparence d'une espèce.
     /// @ingroup interface
     const SpeciesStyle& StyleOf(AnimalKind kind);
+    /// @brief L'échelle du dessin d'après le gène de taille ; 1 sans génétique.
+    /// @ingroup interface
+    double SizeScale(const std::optional<Genes>& genes);
+
     /// @brief La couleur d'un sol, d'autant plus claire que son palier est haut.
     /// @ingroup interface
     Color LevelTint(Color ground, int elevation);

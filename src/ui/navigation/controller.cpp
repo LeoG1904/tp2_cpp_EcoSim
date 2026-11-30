@@ -181,7 +181,9 @@ namespace ecosim {
 
     void UiController::ClickStats(const PointerPosition mouse) {
         if (BackButton().Contains(mouse.x, mouse.y)) showingStats = false;
-        for (std::size_t i = 0; i < MetricCount; ++i) {
+        if (GeneButton().Contains(mouse.x, mouse.y)) charts.genes = !charts.genes;
+        // La vue des gènes n'a ni cases à cocher ni cumul.
+        for (std::size_t i = 0; !charts.genes && i < MetricCount; ++i) {
             if (MetricChip(width, static_cast<int>(i)).Contains(mouse.x, mouse.y)) {
                 charts.metrics[i] = !charts.metrics[i];
             }
@@ -191,7 +193,9 @@ namespace ecosim {
                 charts.hidden[species.kind] = !charts.hidden[species.kind];
             }
         }
-        if (CumulativeButton().Contains(mouse.x, mouse.y)) charts.cumulative = !charts.cumulative;
+        if (!charts.genes && CumulativeButton().Contains(mouse.x, mouse.y)) {
+            charts.cumulative = !charts.cumulative;
+        }
     }
 
     bool UiController::ClickAddButton(const PointerPosition mouse) {

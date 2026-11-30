@@ -24,6 +24,48 @@ namespace {
 }
 
 namespace ecosim {
+    Genes RandomFounderGenes(std::mt19937& rng) {
+        std::uniform_int_distribution<int> value{Genes::Normal - Genes::FounderSpread,
+                                                 Genes::Normal + Genes::FounderSpread};
+        Genes genes;
+        genes.speed = value(rng);
+        genes.vision = value(rng);
+        genes.size = value(rng);
+        return genes;
+    }
+
+    Genes InheritGenes(const Genes& mother, const Genes& father, std::mt19937& rng) {
+        std::bernoulli_distribution fromMother{0.5};
+        std::uniform_int_distribution<int> mutation{-Genes::MutationStep, Genes::MutationStep};
+        const auto pick = [&](const int hers, const int his) {
+            // Un gène entier vient d'un parent : la moyenne des deux effacerait vite les différences.
+            const int inherited = fromMother(rng) ? hers : his;
+            return std::clamp(inherited + mutation(rng), Genes::Minimum, Genes::Maximum);
+        };
+        Genes child;
+        child.speed = pick(mother.speed, father.speed);
+        child.vision = pick(mother.vision, father.vision);
+        child.size = pick(mother.size, father.size);
+        return child;
+    }
+
+    const Genes& Animal::GetGenes() const { return genes; }
+
+    void Animal::SetGenes(const Genes& value) {
+        const auto bounded = [](const int gene) { return std::clamp(gene, Genes::Minimum, Genes::Maximum); };
+        genes = {bounded(value.speed), bounded(value.vision), bounded(value.size)};
+        energy = std::min(energy, GetMaxEnergy());
+    }
+
+    int Animal::GetMaxEnergy() const { return MaxEnergy * genes.size / Genes::Normal; }
+    double Animal::GetBodyRadius() const { return traits.bodyRadius * genes.size / Genes::Normal; }
+    int Animal::GetReproductionEnergy() const { return traits.reproductionEnergy * genes.size / Genes::Normal; }
+    int Animal::GetUpkeepPercent() const {
+        return Genes::Normal + (genes.speed - Genes::Normal) + (genes.vision - Genes::Normal) / 2
+               + (genes.size - Genes::Normal);
+    }
+    double Animal::Seen(const double distance) const { return distance * genes.vision / Genes::Normal; }
+
     Animal::Animal(const std::uint64_t id, const Position cell, const int energy,
                    const SpeciesTraits& traits, const AnimalOptions& options)
         : id{id}, sex{id % 2 == 1 ? Sex::Female : Sex::Male}, location{CenterOf(cell)},
@@ -70,7 +112,7 @@ namespace ecosim {
     void Animal::Advance(const World& world, const Steering steering, const int tick) {
         const double turn = std::remainder(steering.heading - heading, 2.0 * std::numbers::pi);
         heading += std::clamp(turn, -MaxTurnPerTick, MaxTurnPerTick);
-        const double length = traits.speed / 100.0 / TicksPerGeneration
+        const double length = traits.speed / 100.0 * genes.speed / Genes::Normal / TicksPerGeneration
                             * std::clamp(steering.pace, 0.0, 1.0);
         if (length > 0.0) {
             // Devant un obstacle, on essaie des directions de plus en plus écartées.
@@ -126,14 +168,16 @@ namespace ecosim {
 
     void Animal::SpendGeneration() {
         ++age;
-        energy = std::max(0, energy - traits.energyLoss);
+        energyDebt += traits.energyLoss * GetUpkeepPercent();
+        energy = std::max(0, energy - energyDebt / 100);
+        energyDebt %= 100;
         if (restLeft > 0) --restLeft;
     }
     void Animal::Die() { energy = 0; }
 
     bool Animal::CanReproduce() const {
         return IsAlive() && !IsThirsty() && age >= AdultAge && restLeft == 0
-               && energy >= traits.reproductionEnergy;
+               && energy >= GetReproductionEnergy();
     }
 
     bool Animal::CanBreedWith(const Animal& other) const {
@@ -149,7 +193,7 @@ namespace ecosim {
         energy = std::max(0, energy - ReproductionCost);
         restLeft = traits.breedingRest;
     }
-    void Animal::ReceiveMeal(const int amount) { energy = std::min(MaxEnergy, energy + amount); }
+    void Animal::ReceiveMeal(const int amount) { energy = std::min(GetMaxEnergy(), energy + amount); }
 
     bool Animal::IsPrey() const { return false; }
     bool Animal::Eats(AnimalKind) const { return false; }
@@ -168,7 +212,7 @@ namespace ecosim {
 
     std::optional<Steering> Animal::SeekMate(const Habitat& habitat) const {
         if (partner || !CanReproduce()) return std::nullopt;
-        const std::optional<Point> mate = habitat.NearestMate(*this, location, MateSight);
+        const std::optional<Point> mate = habitat.NearestMate(*this, location, Seen(MateSight));
         if (!mate) return std::nullopt;
         return Steering{HeadingTo(location, *mate), 0.8};
     }

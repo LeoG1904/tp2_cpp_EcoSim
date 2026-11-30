@@ -20,7 +20,7 @@ namespace ecosim {
         int y = panel.y + 14;
         for (const std::string& line : DescribeCell(simulation, *selected)) {
             canvas.Write(panel.x + 16, y, line, LightText);
-            y += 24;
+            y += 22;
         }
     }
 }

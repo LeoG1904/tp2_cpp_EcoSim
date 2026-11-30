@@ -21,11 +21,15 @@ namespace ecosim {
 
     Simulation::Simulation(World world, std::mt19937 rng, const SimulationSettings& settings)
         // La carte est déjà rangée dans le membre : les chemins sont calculés sur elle.
-        : world{std::move(world)}, settings{settings}, water{this->world}, rng{std::move(rng)} {
+        : world{std::move(world)}, settings{settings}, water{this->world}, rng{std::move(rng)},
+          // Tiré d'une copie : le générateur principal n'avance pas.
+          geneRng{static_cast<std::uint32_t>(std::mt19937{this->rng}() ^ 0x9E3779B9u)} {
         stats.RecordSample(Measure());
     }
 
     bool Simulation::HasThirst() const { return settings.thirstEnabled != 0; }
+
+    bool Simulation::HasGenetics() const { return settings.geneticsEnabled != 0; }
 
     void Simulation::MoveAndInteract() {
         const bool thirst = HasThirst();
@@ -53,7 +57,8 @@ namespace ecosim {
         }
     }
 
-    void Simulation::GiveBirth(const Animal& mother, std::vector<std::unique_ptr<Animal>>& newborns) {
+    void Simulation::GiveBirth(const Animal& mother, const Animal& father,
+                               std::vector<std::unique_ptr<Animal>>& newborns) {
         const SpeciesTraits& traits = mother.GetTraits();
         std::uniform_int_distribution<int> litter{traits.litterMin, traits.litterMax};
         std::bernoulli_distribution female{0.5};
@@ -61,6 +66,9 @@ namespace ecosim {
         for (int i = 0; i < size; ++i) {
             const Sex sex = female(rng) ? Sex::Female : Sex::Male;
             newborns.push_back(mother.CreateOffspring(nextId++, sex));
+            if (HasGenetics()) {
+                newborns.back()->SetGenes(InheritGenes(mother.GetGenes(), father.GetGenes(), geneRng));
+            }
             // Sans la soif, personne ne boit : le petit naît désaltéré, sinon il resterait stérile.
             if (!HasThirst()) newborns.back()->Drink();
             stats.RecordBirth(mother.GetKind());
@@ -79,7 +87,7 @@ namespace ecosim {
             if (animal->GetSex() == Sex::Female && partner && partner->IsAlive() && animal->IsAlive()) {
                 std::bernoulli_distribution birth{animal->GetOptions().birthPercent / 100.0};
                 if (birth(rng)) {
-                    GiveBirth(*animal, newborns);
+                    GiveBirth(*animal, *partner, newborns);
                     animal->PayReproductionCost();
                     partner->PayReproductionCost();
                 }

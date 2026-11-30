@@ -37,6 +37,10 @@ namespace ecosim {
         return styles.at(static_cast<std::size_t>(kind));
     }
 
+    double SizeScale(const std::optional<Genes>& genes) {
+        return genes ? static_cast<double>(genes->size) / Genes::Normal : 1.0;
+    }
+
     Color LevelTint(const Color ground, const int elevation) {
         const auto lighter = [elevation](const int channel) { return std::min(255, channel + elevation * 13); };
         return {lighter(ground.red), lighter(ground.green), lighter(ground.blue)};

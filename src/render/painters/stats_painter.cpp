@@ -46,14 +46,22 @@ namespace {
                                          / static_cast<long long>(count - 1));
     }
 
-    /// @brief Position verticale d'une valeur, 0 en bas et maximum en haut.
-    int PointY(const UiRect plot, const double value, const long long maximum) {
-        return plot.y + plot.height - static_cast<int>(value / static_cast<double>(maximum) * plot.height);
+    /// @brief Les bornes de l'axe vertical d'un graphique.
+    struct Axis {
+        /// @brief Valeur du bas.
+        long long minimum;
+        /// @brief Valeur du haut.
+        long long maximum;
+    };
+
+    /// @brief Position verticale d'une valeur, le minimum de l'axe en bas et son maximum en haut.
+    int PointY(const UiRect plot, const double value, const Axis axis) {
+        return plot.y + plot.height - static_cast<int>((value - static_cast<double>(axis.minimum))
+            / static_cast<double>(axis.maximum - axis.minimum) * plot.height);
     }
 
     /// @brief Trace une courbe, interrompue là où la valeur n'existe pas.
-    void DrawCurve(const HDC dc, const UiRect plot, const ecosim::ChartSeries& series,
-                   const long long maximum) {
+    void DrawCurve(const HDC dc, const UiRect plot, const ecosim::ChartSeries& series, const Axis axis) {
         const HPEN pen = CreatePen(PS_SOLID, 2, ToColorRef(ColorOf(series.species)));
         const HGDIOBJ previous = SelectObject(dc, pen);
         bool drawing = false;
@@ -63,7 +71,7 @@ namespace {
                 continue;
             }
             const int x = PointX(plot, i, series.values.size());
-            const int y = PointY(plot, *series.values[i], maximum);
+            const int y = PointY(plot, *series.values[i], axis);
             if (drawing) LineTo(dc, x, y);
             else MoveToEx(dc, x, y, nullptr);
             drawing = true;
@@ -98,7 +106,11 @@ namespace {
         const HDC buffer = static_cast<HDC>(canvas.Context());
         const UiRect plot = ecosim::ChartPlot(panel);
         const std::vector<ecosim::ChartSeries> series = ecosim::BuildSeries(history, metric, selection);
-        const long long maximum = ecosim::AxisMaximum(series);
+        // Un gène varie autour de sa valeur normale : un axe partant de zéro écraserait son évolution.
+        const int span = ecosim::IsGeneMetric(metric) ? ecosim::GeneAxisSpan(series) : 0;
+        const Axis axis = span > 0
+            ? Axis{ecosim::Genes::Normal - span, ecosim::Genes::Normal + span}
+            : Axis{0, ecosim::AxisMaximum(series)};
         canvas.Fill(panel, ChartColor);
         canvas.Write(panel.x + 12, panel.y + 6, ecosim::ChartTitle(metric, selection.cumulative),
                      ecosim::WhiteText);
@@ -126,7 +138,8 @@ namespace {
             canvas.Fill({plot.x, y, plot.width, 1}, {57, 66, 80});
             // Sur un petit graphique, une graduation sur deux évite les chevauchements.
             if (plot.height < 100 && tick % 2 != 0) continue;
-            const std::string label = std::to_string(maximum * (4 - tick) / 4);
+            const std::string label =
+                std::to_string(axis.minimum + (axis.maximum - axis.minimum) * (4 - tick) / 4);
             canvas.Write(plot.x - 8 - canvas.Measure(label).cx, y - 9, label, MutedInk);
         }
         const std::string first = std::to_string(history.front().generation);
@@ -135,7 +148,7 @@ namespace {
         canvas.Write(plot.x + plot.width - canvas.Measure(last).cx, plot.y + plot.height + 5, last,
                      MutedInk);
 
-        for (const ecosim::ChartSeries& one : series) DrawCurve(buffer, plot, one, maximum);
+        for (const ecosim::ChartSeries& one : series) DrawCurve(buffer, plot, one, axis);
         if (hovered) {
             const int x = PointX(plot, shown, history.size());
             canvas.Fill({x, plot.y, 1, plot.height}, ecosim::HighlightColor);
@@ -143,7 +156,7 @@ namespace {
         for (const ecosim::ChartSeries& one : series) {
             if (!one.values[shown]) continue;
             DrawPoint(buffer, PointX(plot, shown, history.size()),
-                      PointY(plot, *one.values[shown], maximum), ColorOf(one.species));
+                      PointY(plot, *one.values[shown], axis), ColorOf(one.species));
         }
     }
 }
@@ -190,7 +203,7 @@ namespace ecosim {
         canvas.Write(20, 78, std::format("{}    {}", counts, status), WhiteText);
 
         canvas.SetFont(17);
-        for (std::size_t i = 0; i < MetricCount; ++i) {
+        for (std::size_t i = 0; !selection.genes && i < MetricCount; ++i) {
             toggle(MetricChip(windowWidth, static_cast<int>(i)), MetricNames()[i],
                    selection.metrics[i], HighlightColor);
         }
@@ -198,8 +211,13 @@ namespace ecosim {
             toggle(SpeciesChip(static_cast<int>(species.kind)), species.pluralName,
                    !selection.hidden[species.kind], ColorOf(species.kind));
         }
-        button(CumulativeButton(), selection.cumulative ? "Événements : total"
-                                                        : "Événements : par génération");
+        if (!selection.genes) {
+            button(CumulativeButton(), selection.cumulative ? "Événements : total"
+                                                            : "Événements : par génération");
+        } else {
+            canvas.Write(20, 118, "Moyenne des gènes de chaque espèce : 100 % est la valeur normale.", MutedInk);
+        }
+        button(GeneButton(), selection.genes ? "Populations" : "Gènes");
 
         const std::vector<ChartMetric> visible = selection.VisibleMetrics();
         const int count = static_cast<int>(visible.size());

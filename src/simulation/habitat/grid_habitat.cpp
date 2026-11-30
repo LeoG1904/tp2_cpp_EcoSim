@@ -30,11 +30,11 @@ namespace ecosim {
 
     Point GridHabitat::PushOn(const Animal& animal) const {
         const Point here = animal.GetLocation();
-        const double radius = animal.GetTraits().bodyRadius;
+        const double radius = animal.GetBodyRadius();
         Point push{0.0, 0.0};
         ForEachNear(here, radius + MaxBodyRadius, [&](const Animal& other, const double distance) {
             if (&other == &animal) return;
-            const double otherRadius = other.GetTraits().bodyRadius;
+            const double otherRadius = other.GetBodyRadius();
             const double overlap = radius + otherRadius - distance;
             if (overlap <= 0.0) return;
             // Chacun recule d'autant plus que l'autre est gros, selon les surfaces des deux corps.
@@ -184,7 +184,8 @@ namespace ecosim {
         if (!prey) return std::nullopt;
         prey->Die();
         stats.RecordDeath(prey->GetKind(), DeathCause::Predation);
-        return prey->GetTraits().mealPercent;
+        // Une grande proie offre un plus gros repas.
+        return prey->GetTraits().mealPercent * prey->GetGenes().size / Genes::Normal;
     }
 
     int GridHabitat::ShareMeal(const Animal& hunter, const int energy) {

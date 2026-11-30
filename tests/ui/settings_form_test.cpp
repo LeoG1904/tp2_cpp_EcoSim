@@ -69,11 +69,11 @@ TEST_CASE("La taille de la carte a un minimum de 10 et accepte de grandes valeur
         for (const char digit : digits) editor.Type(digit - '0');
         editor.Commit(settings);
     };
-    // Les champs 5 et 6 du terrain : largeur puis hauteur.
-    REQUIRE(SettingFields()[5].label == "Largeur (X)");
-    REQUIRE(SettingFields()[6].label == "Hauteur (Y)");
-    type(5, "5");
-    type(6, "2000");
+    // Les champs 6 et 7 du terrain : largeur puis hauteur.
+    REQUIRE(SettingFields()[6].label == "Largeur (X)");
+    REQUIRE(SettingFields()[7].label == "Hauteur (Y)");
+    type(6, "5");
+    type(7, "2000");
     REQUIRE(settings.mapWidth == MinMapSize);
     REQUIRE(settings.mapHeight == 2000);
     REQUIRE(settings.species[AnimalKind::Deer].initialCount == MinMapSize * 2000 / 15);
@@ -106,6 +106,17 @@ TEST_CASE("La soif s'active et se coupe a l'accueil", "[settings]") {
     editor.Type(7);
     editor.Commit(settings);
     REQUIRE(settings.thirstEnabled == 1);
+}
+
+TEST_CASE("La genetique s'active et se coupe a l'accueil", "[settings]") {
+    SimulationSettings settings;
+    REQUIRE(settings.geneticsEnabled == 1);
+    REQUIRE(SettingFields()[5].label == "Génétique (0 ou 1)");
+    SettingEditor editor;
+    editor.Begin(5, settings);
+    editor.Type(0);
+    editor.Commit(settings);
+    REQUIRE(settings.geneticsEnabled == 0);
 }
 
 TEST_CASE("Seule une grande carte declenche un avertissement", "[settings]") {

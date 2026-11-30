@@ -47,16 +47,23 @@ namespace ecosim {
                 : std::string{"Inaccessible aux animaux"},
             counts,
         };
-        for (std::size_t i = 0; i < std::min(present.size(), MaxListedAnimals); ++i) {
+        // Avec la génétique, chaque animal prend deux lignes : on en liste moins.
+        const bool genetics = !present.empty() && present.front().genes.has_value();
+        const std::size_t listed = std::min(present.size(), genetics ? MaxListedWithGenes : MaxListedAnimals);
+        for (std::size_t i = 0; i < listed; ++i) {
             const AnimalSnapshot& animal = present[i];
             lines.push_back(std::format("{} {}{} n°{} : âge {}, énergie {}", SpeciesOf(animal.kind).name,
                                         animal.age < Animal::AdultAge ? "jeune " : "",
                                         animal.sex == Sex::Female ? "femelle" : "mâle", animal.id,
                                         animal.age, animal.energy));
             if (animal.hydration) lines.back() += std::format(", eau {}", *animal.hydration);
+            if (animal.genes) {
+                lines.push_back(std::format("      vitesse {} %, vue {} %, taille {} %", animal.genes->speed,
+                                            animal.genes->vision, animal.genes->size));
+            }
         }
-        if (present.size() > MaxListedAnimals) {
-            lines.push_back(std::format("Autres animaux : {}", present.size() - MaxListedAnimals));
+        if (present.size() > listed) {
+            lines.push_back(std::format("Autres animaux : {}", present.size() - listed));
         }
         return lines;
     }

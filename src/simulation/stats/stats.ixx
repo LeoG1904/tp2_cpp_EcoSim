@@ -35,6 +35,12 @@ export namespace ecosim {
         double energy{0.0};
         /// @brief Événements de cette génération.
         LifeEvents events{};
+        /// @brief Gène de vitesse moyen, en % ; 0 sans animal.
+        double speedGene{0.0};
+        /// @brief Gène de vue moyen, en % ; 0 sans animal.
+        double visionGene{0.0};
+        /// @brief Gène de taille moyen, en % ; 0 sans animal.
+        double sizeGene{0.0};
     };
 
     /// @brief L'état mesuré à la fin d'une génération.

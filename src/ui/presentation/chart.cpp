@@ -53,6 +53,15 @@ namespace {
              nullptr},
             {"Végétation", "Végétation des prairies", false, false, nullptr,
              [](const PopulationSample& s) { return Reading{static_cast<double>(s.vegetation)}; }},
+            {"Vitesse", "Gène de vitesse moyen (%)", false, false,
+             [](const SpeciesSample& s) { return s.population == 0 ? Reading{} : Reading{s.speedGene}; },
+             nullptr},
+            {"Vue", "Gène de vue moyen (%)", false, false,
+             [](const SpeciesSample& s) { return s.population == 0 ? Reading{} : Reading{s.visionGene}; },
+             nullptr},
+            {"Taille", "Gène de taille moyen (%)", false, false,
+             [](const SpeciesSample& s) { return s.population == 0 ? Reading{} : Reading{s.sizeGene}; },
+             nullptr},
         };
         return metrics.at(static_cast<std::size_t>(metric));
     }
@@ -70,7 +79,22 @@ namespace ecosim {
         return names;
     }
 
+    bool IsGeneMetric(const ChartMetric metric) { return metric >= ChartMetric::SpeedGene; }
+
+    int GeneAxisSpan(const std::vector<ChartSeries>& series) {
+        double widest = 0.0;
+        for (const ChartSeries& one : series) {
+            for (const auto& value : one.values) {
+                if (value) widest = std::max(widest, std::abs(*value - Genes::Normal));
+            }
+        }
+        // Un axe serré montre une évolution de quelques points, qu'un axe de 70 à 130 écraserait.
+        if (widest <= 10.0) return 10;
+        return widest <= 20.0 ? 20 : Genes::Maximum - Genes::Normal;
+    }
+
     std::vector<ChartMetric> ChartSelection::VisibleMetrics() const {
+        if (genes) return {ChartMetric::SpeedGene, ChartMetric::VisionGene, ChartMetric::SizeGene};
         std::vector<ChartMetric> visible;
         for (std::size_t i = 0; i < MetricCount; ++i) {
             if (metrics[i]) visible.push_back(static_cast<ChartMetric>(i));
@@ -144,7 +168,7 @@ namespace ecosim {
 
     std::string FormatValue(const ChartMetric metric, const std::optional<double> value) {
         if (!value) return "-";
-        if (metric == ChartMetric::Energy) return std::format("{:.1f}", *value);
+        if (metric == ChartMetric::Energy || IsGeneMetric(metric)) return std::format("{:.1f}", *value);
         return std::to_string(std::llround(*value));
     }
 

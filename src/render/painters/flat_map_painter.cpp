@@ -252,7 +252,7 @@ namespace ecosim {
                     || y > canvas.Height() + cellSize) {
                     continue;
                 }
-                const double radius = adultRadius * (IsYoung(animal.age) ? YoungScale : 1.0);
+                const double radius = adultRadius * (IsYoung(animal.age) ? YoungScale : 1.0) * SizeScale(animal.genes);
                 // Vu de très loin, un animal reste un point de deux pixels.
                 if (radius < 1.5) {
                     canvas.Fill({static_cast<int>(x), static_cast<int>(y), 2, 2},
