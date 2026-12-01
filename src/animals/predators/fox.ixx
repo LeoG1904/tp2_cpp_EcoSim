@@ -13,8 +13,8 @@ export namespace ecosim {
     class Fox final : public Predator {
     public:
         /// @brief Les caractéristiques fixes du renard.
-        static constexpr SpeciesTraits Traits{.energyLoss = 2, .maxAge = 140, .foodEnergy = 35,
-                                              .reproductionEnergy = 70, .speed = 90,
+        static constexpr SpeciesTraits Traits{.energyLoss = 2, .maxAge = 200, .foodEnergy = 35,
+                                              .reproductionEnergy = 70, .speed = 110,
                                               .bodyRadius = 0.16, .litterMin = 1, .litterMax = 3,
                                               .breedingRest = 10, .waterLoss = 2};
         /// @brief Chance de naissance, en %, proposée au départ.

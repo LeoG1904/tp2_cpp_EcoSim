@@ -78,7 +78,7 @@ TEST_CASE("La vitesse allonge le trajet", "[genetics]") {
 TEST_CASE("La vue porte plus ou moins loin", "[genetics]") {
     SimulationStats stats;
     DecisionRng rng{1};
-    // Un loup avec un point de flair voit une proie a 4 cases, droit au sud.
+    // Un loup avec un point de flair voit une proie a 3 cases, droit au sud.
     const auto chases = [&](const int vision, const int distance) {
         World world{20, 20};
         std::vector<std::unique_ptr<Animal>> animals;
@@ -88,11 +88,11 @@ TEST_CASE("La vue porte plus ou moins loin", "[genetics]") {
         const GridHabitat habitat{world, animals, stats};
         return animals.front()->Steer(habitat, rng).pace == 1.0;
     };
-    // Vue 3 plus flair 1 : 4 cases au naturel, 2,8 a 70 %, 5,2 a 130 %.
-    REQUIRE(chases(100, 4));
-    REQUIRE_FALSE(chases(70, 4));
-    REQUIRE_FALSE(chases(100, 5));
-    REQUIRE(chases(130, 5));
+    // Vue 2,5 plus flair 1 : 3,5 cases au naturel, 2,45 a 70 %, 4,55 a 130 %.
+    REQUIRE(chases(100, 3));
+    REQUIRE_FALSE(chases(70, 3));
+    REQUIRE_FALSE(chases(100, 4));
+    REQUIRE(chases(130, 4));
 }
 
 TEST_CASE("Chaque avantage coute de l'energie, fractions comprises", "[genetics]") {
@@ -109,9 +109,9 @@ TEST_CASE("Chaque avantage coute de l'energie, fractions comprises", "[genetics]
         return 60 - animal->GetEnergy();
     };
     REQUIRE(spent({100, 100, 100}, 10) == 10 * Deer::Traits.energyLoss);
-    // 2 points a 110 % : 2,2 par generation, soit 22 en dix generations, sans rien perdre en arrondis.
-    REQUIRE(spent({110, 100, 100}, 10) == 22);
-    REQUIRE(spent({90, 100, 100}, 10) == 18);
+    // 1 point a 110 % : 1,1 par generation, soit 11 en dix generations, sans rien perdre en arrondis.
+    REQUIRE(spent({110, 100, 100}, 10) == 11);
+    REQUIRE(spent({90, 100, 100}, 10) == 9);
 }
 
 TEST_CASE("La taille change les reserves, le corps et le seuil de reproduction", "[genetics]") {

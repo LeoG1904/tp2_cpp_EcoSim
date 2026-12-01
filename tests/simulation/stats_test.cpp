@@ -36,7 +36,10 @@ TEST_CASE("Une proie capturee est comptee comme mangee", "[stats]") {
 }
 
 TEST_CASE("La faim et la vieillesse sont distinguees", "[stats]") {
-    Simulation hungry{World{1, 1}, std::mt19937{3}};
+    // Sans genetique, la derniere energie du cerf est depensee des la premiere generation.
+    SimulationSettings exact;
+    exact.geneticsEnabled = 0;
+    Simulation hungry{World{1, 1}, std::mt19937{3}, exact};
     hungry.AddAnimal(AnimalKind::Deer, {0, 0}, 1);
     hungry.Step();
     REQUIRE(hungry.Stats().Total(AnimalKind::Deer).starved == 1);

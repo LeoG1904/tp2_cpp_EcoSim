@@ -50,9 +50,11 @@ namespace ecosim {
         SpeciesSettings& foxes = settings.species[AnimalKind::Fox];
         switch (preset) {
             case Preset::Balance:
-                // Des proies souvent sur leurs gardes, face à des chasseurs sans bonus de vue ni meute.
+                // Une herbe qui repousse plus vite et des proies souvent sur leurs gardes, les lapins surtout,
+                // face à des chasseurs sans bonus de vue ni meute.
+                settings.vegetationGrowth = 2;
                 deer.options.instinct = 50;
-                rabbits.options.instinct = 50;
+                rabbits.options.instinct = 75;
                 wolves.options.instinct = 0;
                 foxes.options.instinct = 0;
                 break;

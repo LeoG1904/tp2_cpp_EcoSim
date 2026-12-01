@@ -21,13 +21,14 @@ TEST_CASE("Les proportions de terrain sont respectees", "[settings]") {
 TEST_CASE("La simulation applique la repousse et les caracteristiques de l'espece", "[settings]") {
     SimulationSettings settings;
     settings.vegetationGrowth = 20;
+    settings.geneticsEnabled = 0;
     Simulation simulation{World{1, 1}, std::mt19937{2}, settings};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
 
     simulation.Step();
 
-    // 50 au départ, 12 mangés, 2 perdus.
-    REQUIRE(simulation.Animals().front().energy == 60);
+    // 50 au départ, 12 mangés, 1 perdu.
+    REQUIRE(simulation.Animals().front().energy == 61);
     REQUIRE(simulation.GetWorld().GetCell({0, 0}).GetVegetation() == 8);
 }
 

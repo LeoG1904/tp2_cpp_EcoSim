@@ -137,10 +137,10 @@ Les deux espèces d'herbivores partagent ces règles, mais pas leurs atouts.
 | Reste brouter si l'herbe sous lui atteint | 30 | 5 : il se contente d'une herbe rase |
 | Herbe qu'il ne peut pas brouter | les 5 derniers points | aucune |
 | Herbe mangée au maximum par génération | 12 | 5 |
-| Vitesse (% de case par génération) | 130 | 100 |
-| Énergie perdue par génération | 2 | 1 |
+| Vitesse (% de case par génération) | 140 | 100 |
+| Énergie perdue par génération | 1 | 1 |
 | Eau perdue par génération | 3 | 2 |
-| Âge maximum | 80 | 70 |
+| Âge maximum | 140 | 70 |
 | Énergie pour se reproduire | 80 | 50 |
 | Repas offert au chasseur | entier | la moitié |
 
@@ -161,12 +161,12 @@ l'espèce. Les chasseurs ont aussi les leurs.
 | Caractéristique fixe | Loup (ecosim::Wolf) | Renard (ecosim::Fox) |
 | --- | --- | --- |
 | Proies | cerfs et lapins | lapins seulement |
-| Distance de vue, avant l'instinct | 3 cases | 1,5 case |
-| Vitesse (% de case par génération) | 80 | 90 |
+| Distance de vue, avant l'instinct | 2,5 cases | 1,5 case |
+| Vitesse (% de case par génération) | 80 | 110 |
 | Énergie par proie entière | 25 | 35 |
 | Énergie perdue par génération | 2 | 2 |
 | Eau perdue par génération | 2 | 2 |
-| Âge maximum | 80 | 140 |
+| Âge maximum | 200 | 200 |
 | Énergie pour se reproduire | 80 | 70 |
 | En groupe | peut chasser en meute | toujours seul |
 
@@ -217,10 +217,10 @@ départ. La génétique coupée, tous les gènes valent 100.
 | Gènes du petit | chacun vient d'un des deux parents, puis mute |
 | Âge minimal pour se reproduire | 5 générations |
 | Énergie minimale pour se reproduire | fixée par l'espèce |
-| Distance pour repérer un partenaire | 6 cases |
+| Distance pour repérer un partenaire | 8 cases |
 | Distance pour former un couple | 0,6 case |
-| Petits par portée | cerf 1 à 2, lapin 2 à 5, loup 2 à 4, renard 1 à 3 |
-| Repos après une portée | cerf 8, lapin 5, loup 12, renard 10 générations |
+| Petits par portée | cerf 1 à 2, lapin 2 à 5, loup 2, renard 1 à 3 |
+| Repos après une portée | cerf 8, lapin 5, loup 45, renard 10 générations |
 | Coût d'une portée pour chaque parent | 20 |
 | Énergie du nouveau-né | 30 |
 | Eau du nouveau-né | 50 (ecosim::Animal::NewbornHydration) : il naît assoiffé |

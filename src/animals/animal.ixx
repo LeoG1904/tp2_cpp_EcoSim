@@ -229,7 +229,7 @@ export namespace ecosim {
         /// @brief Âge à partir duquel un animal peut se reproduire.
         static constexpr int AdultAge{5};
         /// @brief Distance, en cases, à laquelle un animal prêt repère un partenaire.
-        static constexpr double MateSight{6.0};
+        static constexpr double MateSight{8.0};
         /// @brief Distance à laquelle deux partenaires forment un couple.
         static constexpr double MatingDistance{0.6};
         /// @brief Énergie que chaque parent dépense pour une portée.

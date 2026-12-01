@@ -6,10 +6,19 @@ import ecosim.grid_habitat;
 
 using namespace ecosim;
 
+namespace {
+    // Sans genetique, la depense d'une generation est exactement celle de l'espece.
+    SimulationSettings WithoutGenetics() {
+        SimulationSettings settings;
+        settings.geneticsEnabled = 0;
+        return settings;
+    }
+}
+
 TEST_CASE("Deux herbivores partagent une case et mangent la végétation disponible", "[herbivore]") {
     World world{1, 1};
     world.GetCell({0, 0}).SetVegetation(20);
-    Simulation simulation{std::move(world), std::mt19937{1}};
+    Simulation simulation{std::move(world), std::mt19937{1}, WithoutGenetics()};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
 
@@ -20,7 +29,7 @@ TEST_CASE("Deux herbivores partagent une case et mangent la végétation disponi
     // 21 points d'herbe : un cerf en mange 12, l'autre 4, et les 5 derniers restent au sol.
     REQUIRE(simulation.GetWorld().GetCell({0, 0}).GetVegetation() == 5);
     const auto animals = simulation.Animals();
-    REQUIRE(animals[0].energy + animals[1].energy == 60 + 52);
+    REQUIRE(animals[0].energy + animals[1].energy == 62 + 54 - 2 * Deer::Traits.energyLoss);
     for (const auto& animal : animals) {
         REQUIRE(animal.position == Position{0, 0});
         REQUIRE(animal.age == 1);
@@ -41,7 +50,7 @@ TEST_CASE("Un herbivore rejoint une prairie voisine plus riche", "[herbivore]") 
 }
 
 TEST_CASE("Un herbivore meurt quand son énergie est épuisée", "[herbivore]") {
-    Simulation simulation{World{1, 1}, std::mt19937{3}};
+    Simulation simulation{World{1, 1}, std::mt19937{3}, WithoutGenetics()};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0}, 1);
 
     simulation.Step();

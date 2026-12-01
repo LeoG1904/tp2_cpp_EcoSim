@@ -30,26 +30,26 @@ Les boutons situés sous les colonnes remplacent tous les réglages. Chaque vale
 
 | Préréglage | Ce qui change par rapport aux valeurs par défaut | Comportement observé (carte 42 × 26) |
 | --- | --- | --- |
-| **Équilibre** | Fuite des cerfs et des lapins 50 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations dans 93 % des cas (400 cartes, de 91 à 96 % selon la série de 100), et à 1000 générations dans 88 % (200 cartes) |
-| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 150 générations (la moitié des extinctions avant la génération 80 environ). La faim cause 94 % des morts chez les cerfs et 78 % chez les lapins |
-| **Invasion** | Beaucoup plus de loups au départ (une case sur onze), aucune fuite, meute 3 | Sur 100 cartes, la moitié des extinctions a lieu avant la génération 13 environ pour les cerfs et 11 pour les lapins, par capture. À la génération 100, des lapins restent dans 1 simulation et aucun cerf |
+| **Équilibre** | Repousse de la végétation 2, fuite des cerfs 50 % et des lapins 75 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations **environ 7 fois sur 10** : 66 % sur 400 cartes (de 62 à 69 % selon la série de 100) et 74 % sur 400 autres. À 1000 générations, elles ne sont plus toutes là que dans 24 % des cas (200 cartes) |
+| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 250 générations. La moitié des extinctions a lieu avant la génération 104 environ pour les lapins et 164 pour les cerfs, qui dépensent peu d'énergie. La faim cause 85 % des morts chez les cerfs et 73 % chez les lapins |
+| **Invasion** | Beaucoup plus de loups au départ (une case sur onze), aucune fuite, meute 3 | Sur 100 cartes, la moitié des extinctions a lieu avant la génération 12 environ pour les cerfs comme pour les lapins, par capture. À la génération 100, il ne reste ni cerf ni lapin |
 
-Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces.
+Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces, sauf les 400 cartes à 74 % de l'Équilibre, qui ont ensuite servi à départager deux versions du réglage.
 
-> **Ces résultats ne sont plus valables.** Ils ont été mesurés avant la [reproduction à deux](#reproduction), le [relief](#relief) et la [soif](#soif), tout comme ceux du tableau des tailles ci-dessous. L'équilibre reste à refaire : avec les valeurs actuelles, sur 100 cartes de 42 × 26 et 400 générations d'« Équilibre », et avec la [génétique](#génétique) activée, les cerfs ont survécu dans 9 cas, les lapins dans 98 et les renards dans 48 ; les loups ont disparu à chaque fois. Sur ces cartes, « Famine » et « Invasion » ne laissent aucune espèce.
+**Les limites de l'Équilibre.** Les espèces qui manquent le plus souvent sont les renards : sur les 400 premières cartes ci-dessus, ils sont encore là à 400 générations dans 76 % des cas, les loups dans 91 %, les cerfs dans 92 % et les lapins dans 99,5 %. Sur 100 autres cartes, les quatre espèces sont là à 400 générations dans 63 % des cas sans [génétique](#génétique) et dans 81 % sans [soif](#soif). Au-delà de 400 générations, l'équilibre se défait peu à peu : à 1000 générations, sur 200 cartes, il reste des cerfs sur 91, des lapins sur 192, des loups sur 146 et des renards sur 103.
 
 **Les préréglages dépendent de la taille.** « Équilibre » a été réglé pour une carte d'environ 42 × 26 :
 
 | Taille | Les quatre espèces à 400 générations | Plus aucun cerf ni lapin |
 | --- | --- | --- |
-| 10 × 10 | 0 % (200 cartes) | 83 % |
-| 20 × 14 | 12 % (200 cartes) | 3 % |
-| 30 × 20 | 67 % (200 cartes) | 0 % |
-| 42 × 26 | 93 % (400 cartes) | 0 % |
-| 48 × 27 | 96 % (200 cartes) | 0 % |
+| 10 × 10 | 0 % (200 cartes) | 79 % |
+| 20 × 14 | 6 % (200 cartes) | 9 % |
+| 30 × 20 | 38 % (200 cartes) | 0 % |
+| 42 × 26 | 66 % (400 cartes) | 0 % |
+| 48 × 27 | 80 % (200 cartes) | 0 % |
 | 80 × 45 | 100 % (40 cartes) | 0 % |
 
-« Famine » et « Invasion » gardent leur effet aux tailles mesurées (10 × 10, 20 × 14, 48 × 27 et 80 × 45) : à la fin de l'observation, il ne reste ni cerf ni lapin dans presque toutes les simulations (au moins 39 sur 40). Au-delà de 80 × 45, aucun préréglage n'a été mesuré.
+« Famine » et « Invasion » gardent leur effet aux tailles mesurées (10 × 10, 20 × 14, 48 × 27 et 80 × 45) : à la fin de l'observation (250 générations pour « Famine », 100 pour « Invasion »), il ne reste ni cerf ni lapin dans aucune des 40 simulations de chaque taille. Au-delà de 80 × 45, aucun préréglage n'a été mesuré.
 
 | Colonne | Réglages |
 | --- | --- |
@@ -116,7 +116,7 @@ La largeur (X) et la hauteur (Y) se saisissent à l'accueil, dans la colonne **T
 
 ### Réactivité
 
-> Les deux tableaux qui suivent datent d'avant la soif, la génétique et les [workers](#workers).
+> Les deux tableaux qui suivent datent d'avant la soif, la génétique, les [workers](#workers) et le dernier réglage des espèces.
 
 Mesures en version `Release`, **sans le dessin**, à partir du démarrage et pendant 6 secondes :
 
@@ -151,7 +151,7 @@ Elles datent aussi d'avant le relief. Comparé à une carte plate, de 42 × 26 �
 
 En 2D, le **fond** (sol, quadrillage et ombres du relief) est **gardé d'une image à l'autre**, et les animaux sont dessinés par-dessus. Sans changement, il est seulement recopié. Quand l'herbe change, **seules les cases dont la couleur a changé sont repeintes**. Il est redessiné en entier après un zoom, un déplacement ou un changement de carte, et à chaque changement quand les cases font moins de 4 pixels. Les rectangles sont aussi remplis avec un seul pinceau Windows réutilisé. La mémoire et le pinceau donnent la même image qu'avant, au pixel près (40 images comparées à l'ancien dessin) ; les paliers de couleur, ajoutés ensuite, changent légèrement les teintes.
 
-Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), à la 5ᵉ génération, trois séries en alternance avec l'ancienne version. La dernière colonne a été mesurée quand le fond était encore redessiné en entier :
+Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), à la 5ᵉ génération, trois séries en alternance avec l'ancienne version. La dernière colonne a été mesurée quand le fond était encore redessiné en entier. Les populations et les temps de cette partie datent d'avant le dernier réglage des espèces :
 
 | Carte | Animaux | Fond inchangé : avant | après | Fond à redessiner : avant | après |
 | --- | --- | --- | --- | --- | --- |
@@ -232,7 +232,7 @@ Au survol d'une courbe, les valeurs de la génération visée s'affichent. Si to
 
 Le temps affiché ne compte que le calcul des générations : ni la copie envoyée à l'écran, ni le dessin. Ajouter des animaux à la main change la partie.
 
-**Mesures** en version `Release`, sur un ordinateur à 24 cœurs logiques (22 workers), réglages de départ, sur les mêmes graines. Les fourchettes réunissent des séries faites à des moments différents : les temps changent beaucoup d'un moment à l'autre, même sans modifier le programme. Les deux dernières colonnes donnent le gain par rapport à un seul thread. La dernière est la version précédente, où les déplacements restaient sur un seul thread, mesurée à chaque fois en alternance avec l'actuelle. Les parties comparées étaient identiques avec et sans workers.
+**Mesures** en version `Release`, sur un ordinateur à 24 cœurs logiques (22 workers), réglages de départ, sur les mêmes graines. Les fourchettes réunissent des séries faites à des moments différents : les temps changent beaucoup d'un moment à l'autre, même sans modifier le programme. Les deux dernières colonnes donnent le gain par rapport à un seul thread. La dernière est la version précédente, où les déplacements restaient sur un seul thread, mesurée à chaque fois en alternance avec l'actuelle. Les parties comparées étaient identiques avec et sans workers. Ces mesures datent d'avant le dernier réglage des espèces : les populations ne sont plus tout à fait les mêmes.
 
 | Carte | Animaux en moyenne | Avec les workers, par génération | Gain | Gain sans les déplacements répartis |
 | --- | --- | --- | --- | --- |
@@ -294,7 +294,7 @@ Une génération est découpée en **10 petits pas**. À chacun, les herbivores 
 | Espèce | Comportement |
 | --- | --- |
 | **Cerfs et lapins** | Sur une herbe suffisante (30 ou plus pour un cerf, 5 ou plus pour un lapin), ils flânent à petite allure. Sinon, ils cherchent l'herbe la plus riche jusqu'à 2 cases, en préférant ce qui est proche et devant eux, avec un peu d'hésitation. Ils mangent une fois par génération, là où ils se trouvent à la fin. Un cerf ne peut pas brouter les 5 derniers points d'herbe d'une case : ils restent aux lapins. |
-| **Loups et renards** | Les loups voient à 3 cases, les renards à 1,5. Ils foncent sur la proie la plus proche parmi celles qu'ils mangent : cerfs et lapins pour un loup, lapins seulement pour un renard. Sans proie, ils errent. Une proie à moins de 0,45 case est capturée, au plus une fois par génération ; ils flânent ensuite. |
+| **Loups et renards** | Les loups voient à 2,5 cases, les renards à 1,5. Ils foncent sur la proie la plus proche parmi celles qu'ils mangent : cerfs et lapins pour un loup, lapins seulement pour un renard. Sans proie, ils errent. Une proie à moins de 0,45 case est capturée, au plus une fois par génération ; ils flânent ensuite. |
 
 Le vieillissement, la perte d'énergie, les naissances et la repousse ont toujours lieu une fois par génération. Le trajet de la dernière génération est enregistré : l'affichage le rejoue sans recalculer la simulation. La **vitesse d'une espèce ne coûte pas d'énergie** ; seul l'écart dû au [gène de vitesse](#génétique) en coûte.
 
@@ -302,16 +302,16 @@ Le vieillissement, la perte d'énergie, les naissances et la repousse ont toujou
 
 | Caractéristique fixe | Cerf | Lapin | Loup | Renard |
 | --- | --- | --- | --- | --- |
-| Vitesse (% de case par génération) | 130 | 100 | 80 | 90 |
-| Énergie perdue par génération | 2 | 1 | 2 | 2 |
-| Âge maximum | 80 | 70 | 80 | 140 |
+| Vitesse (% de case par génération) | 140 | 100 | 80 | 110 |
+| Énergie perdue par génération | 1 | 1 | 2 | 2 |
+| Âge maximum | 140 | 70 | 200 | 200 |
 | Herbe mangée au maximum, ou énergie par proie | 12 | 5 | 25 | 35 |
 | Énergie pour se reproduire | 80 | 50 | 80 | 70 |
 | Reste brouter sur une herbe d'au moins | 30 | 5 | | |
 | Herbe qu'il ne peut pas brouter | 5 | 0 | | |
 | Eau perdue par génération (sur 100) | 3 | 2 | 2 | 2 |
 | Repas offert au chasseur | 100 % | 50 % | | |
-| Distance de vue avant l'instinct (cases) | | | 3 | 1,5 |
+| Distance de vue avant l'instinct (cases) | | | 2,5 | 1,5 |
 | Proies | | | cerfs et lapins | lapins |
 | Rayon du corps (cases) | 0,18 | 0,12 | 0,20 | 0,16 |
 
@@ -341,24 +341,24 @@ Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies
 
 | Espèce encore présente | Sans soif | Avec soif |
 | --- | --- | --- |
-| Cerfs | 4 | 31 |
-| Lapins | 92 | 81 |
-| Loups | 4 | 2 |
-| Renards | 47 | 23 |
+| Cerfs | 85 | 74 |
+| Lapins | 52 | 45 |
+| Loups | 94 | 61 |
+| Renards | 26 | 7 |
 
 ## Reproduction
 
 Il faut **une femelle et un mâle** de la même espèce. Les deux doivent être adultes (5 générations au moins), avoir assez d'énergie pour leur espèce, avoir fini leur repos et ne pas avoir [soif](#soif). Un animal seul ne se reproduit jamais.
 
-1. **Se chercher :** un animal prêt repère à 6 cases un partenaire prêt et encore sans couple, et se dirige vers lui. La fuite d'un herbivore passe avant ; la recherche de nourriture et la chasse viennent après.
+1. **Se chercher :** un animal prêt repère à 8 cases un partenaire prêt et encore sans couple, et se dirige vers lui. La fuite d'un herbivore passe avant ; la recherche de nourriture et la chasse viennent après.
 2. **Former un couple :** après chaque petit pas, une femelle prête prend le mâle libre le plus proche, à 0,6 case au plus. Un couple vaut pour la génération en cours.
 3. **La portée :** à la fin de la génération, si les deux sont encore en vie, la **chance de naissance** réglée à l'accueil décide s'il y a une portée. Les petits apparaissent près de leur mère.
 4. **Après :** chaque parent dépense 20 points d'énergie et se repose.
 
 | | Cerf | Lapin | Loup | Renard |
 | --- | --- | --- | --- | --- |
-| Petits par portée | 1 à 2 | 2 à 5 | 2 à 4 | 1 à 3 |
-| Repos après une portée (générations) | 8 | 5 | 12 | 10 |
+| Petits par portée | 1 à 2 | 2 à 5 | 2 | 1 à 3 |
+| Repos après une portée (générations) | 8 | 5 | 45 | 10 |
 
 Les animaux placés au départ alternent femelle et mâle, pour que chaque espèce ait les deux. Le sexe d'un nouveau-né est tiré au sort.
 
@@ -388,16 +388,16 @@ Sur 100 cartes de 42 × 26, réglages de départ, moyenne des gènes à 400 gén
 
 | Espèce (cartes retenues) | Vitesse | Vue | Taille |
 | --- | --- | --- | --- |
-| Lapins (83) | **104,5 %** (69) | **95,1 %** (15) | **87,8 %** (4) |
-| Cerfs (31) | **104,5 %** (24) | **97,6 %** (11) | **94,4 %** (6) |
-| Renards (19) | 98,1 % (8) | 100,1 % (8) | 101,7 % (11) |
-| Loups (3) | trop peu de cartes | | |
+| Lapins (51) | **105,6 %** (41) | **97,5 %** (15) | **89,6 %** (8) |
+| Cerfs (69) | **103,7 %** (56) | **98,9 %** (25) | **95,9 %** (12) |
+| Loups (33) | 100,8 % (19) | 98,4 % (17) | 100,5 % (20) |
+| Renards (6) | trop peu de cartes | | |
 
-- **Les herbivores évoluent** : ils deviennent plus rapides, plus petits, et voient un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,8 % à 100 générations, 96,7 % à 200 et 87,8 % à 400.
-- **Les renards** ne montrent pas de tendance nette, et les **loups** survivent trop rarement pour conclure.
+- **Les herbivores évoluent** : ils deviennent plus rapides, plus petits, et voient un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,9 % à 100 générations, 95,4 % à 200 et 89,6 % à 400.
+- **Les loups** ne montrent pas de tendance nette, et les **renards** survivent trop rarement pour conclure.
 - **Pourquoi la petite taille ?** Elle coûte moins d'énergie et permet de se reproduire avec moins, ce qui l'avantage probablement ; la part de chaque cause n'a pas été mesurée.
 - **Une partie peut s'écarter de la tendance :** sur une seule carte, le hasard compte beaucoup, surtout pour une petite population.
-- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 31 et 32, lapins 81 et 84, loups 2 et 5, renards 23 et 28).
+- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 74 et 75, lapins 45 et 52, loups 61 et 60, renards 7 et 10).
 
 ## Mâles et femelles à l'écran
 
@@ -435,7 +435,7 @@ Chaque animal a un **corps rond**, dont le rayon est fixé par son espèce. Apr�
 - Deux animaux exactement au même point, comme un nouveau-né sur son parent, partent en sens opposés, sans tirage au sort.
 - Les captures ont lieu **avant** l'écartement. Les corps d'un chasseur et de sa proie se touchent à moins de 0,45 case : ils ne l'empêchent pas de l'attraper.
 
-Un chevauchement partiel peut subsister dans une foule ou contre un obstacle. Sur 10 simulations de 42 × 26 avec « Équilibre », la part des animaux couverts à plus de moitié par un autre est passée de **29 % sans collisions à 7 %**. Le calcul d'une génération en est nettement plus long.
+Un chevauchement partiel peut subsister dans une foule ou contre un obstacle. Sur 10 simulations de 42 × 26 avec « Équilibre », la part des animaux couverts à plus de moitié par un autre est passée de **29 % sans collisions à 7 %**. Le calcul d'une génération en est nettement plus long. Cette mesure date d'avant le dernier réglage des espèces.
 
 ## Fuite et meutes
 

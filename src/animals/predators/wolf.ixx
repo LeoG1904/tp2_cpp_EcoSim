@@ -13,14 +13,14 @@ export namespace ecosim {
     class Wolf final : public Predator {
     public:
         /// @brief Les caractéristiques fixes du loup.
-        static constexpr SpeciesTraits Traits{.energyLoss = 2, .maxAge = 80, .foodEnergy = 25,
+        static constexpr SpeciesTraits Traits{.energyLoss = 2, .maxAge = 200, .foodEnergy = 25,
                                               .reproductionEnergy = 80, .speed = 80,
-                                              .bodyRadius = 0.20, .litterMin = 2, .litterMax = 4,
-                                              .breedingRest = 12, .waterLoss = 2};
+                                              .bodyRadius = 0.20, .litterMin = 2, .litterMax = 2,
+                                              .breedingRest = 45, .waterLoss = 2};
         /// @brief Chance de naissance, en %, proposée au départ.
         static constexpr int DefaultBirthPercent{4};
         /// @brief Distance de vue, en cases, avant le bonus de meute.
-        static constexpr double Sight{3.0};
+        static constexpr double Sight{2.5};
         /// @brief Distance dans laquelle les loups partagent le repas.
         static constexpr double SharingDistance{1.5};
 

@@ -13,8 +13,8 @@ export namespace ecosim {
     class Deer final : public Herbivore {
     public:
         /// @brief Les caractéristiques fixes du cerf.
-        static constexpr SpeciesTraits Traits{.energyLoss = 2, .maxAge = 80, .foodEnergy = 12,
-                                              .reproductionEnergy = 80, .speed = 130,
+        static constexpr SpeciesTraits Traits{.energyLoss = 1, .maxAge = 140, .foodEnergy = 12,
+                                              .reproductionEnergy = 80, .speed = 140,
                                               .bodyRadius = 0.18, .litterMin = 1, .litterMax = 2,
                                               .breedingRest = 8, .waterLoss = 3};
         /// @brief Chance de naissance, en %, proposée au départ.
