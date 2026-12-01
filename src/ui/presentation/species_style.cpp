@@ -41,6 +41,11 @@ namespace ecosim {
         return genes ? static_cast<double>(genes->size) / Genes::Normal : 1.0;
     }
 
+    int ShownVegetation(const int vegetation) {
+        constexpr int step{Cell::MaxVegetation / GrassShades};
+        return std::clamp((vegetation + step / 2) / step * step, 0, Cell::MaxVegetation);
+    }
+
     Color LevelTint(const Color ground, const int elevation) {
         const auto lighter = [elevation](const int channel) { return std::min(255, channel + elevation * 13); };
         return {lighter(ground.red), lighter(ground.green), lighter(ground.blue)};

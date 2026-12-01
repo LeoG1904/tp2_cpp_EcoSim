@@ -147,6 +147,45 @@ Les images sont mesurées avec la population de départ, avant que les animaux s
 
 Elles datent aussi d'avant le relief. Comparé à une carte plate, de 42 × 26 à 200 × 120, un relief de 3 ou 4 paliers a allongé une image 3D de 5 à 20 % et une image 2D de 20 à 35 % (mesures en version `Debug`, utiles pour la comparaison seulement).
 
+### Fond de la carte 2D
+
+En 2D, le **fond** (sol, quadrillage et ombres du relief) est **gardé d'une image à l'autre**, et les animaux sont dessinés par-dessus. Sans changement, il est seulement recopié. Quand l'herbe change, **seules les cases dont la couleur a changé sont repeintes**. Il est redessiné en entier après un zoom, un déplacement ou un changement de carte, et à chaque changement quand les cases font moins de 4 pixels. Les rectangles sont aussi remplis avec un seul pinceau Windows réutilisé. La mémoire et le pinceau donnent la même image qu'avant, au pixel près (40 images comparées à l'ancien dessin) ; les paliers de couleur, ajoutés ensuite, changent légèrement les teintes.
+
+Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), à la 5ᵉ génération, trois séries en alternance avec l'ancienne version. La dernière colonne a été mesurée quand le fond était encore redessiné en entier :
+
+| Carte | Animaux | Fond inchangé : avant | après | Fond à redessiner : avant | après |
+| --- | --- | --- | --- | --- | --- |
+| 48 × 27 | 170 | 6 à 7 ms | **2 à 3 ms** | 6 à 7 ms | 5 à 6 ms |
+| 100 × 100 | 1 300 | 29 à 30 ms | **3 à 4 ms** | 30 à 31 ms | **23 à 24 ms** |
+| 200 × 200 | 5 200 | 109 à 110 ms | **7 à 8 ms** | 107 à 112 ms | **83 à 85 ms** |
+| 600 × 600 | 46 600 | 114 à 122 ms | **66 à 87 ms** | 127 à 132 ms | 99 à 126 ms |
+
+- **Fond inchangé :** les images affichées entre deux générations, pendant la pause comprise. C'est là que le gain est grand.
+- **Fond à redessiner :** la première image après un zoom ou un déplacement, et, avec des cases de moins de 4 pixels, après chaque changement.
+- La vue **3D** n'est pas concernée.
+
+**Repeindre seulement les cases modifiées** compte surtout en x10, où une nouvelle génération arrive très souvent. Sur 30 générations successives, **48 à 74 % des cases visibles changent d'herbe** à chaque fois : le travail évité reste donc limité. Première image de chaque génération, animaux compris, valeur du milieu de trois séries en alternance (générations 5 à 35, puis 80 à 110) :
+
+| Carte | Fond redessiné en entier | Cases modifiées seulement |
+| --- | --- | --- |
+| 100 × 100 | 30 à 40 ms | 25 à 26 ms |
+| 200 × 200 | 114 à 126 ms | 77 à 91 ms |
+| 200 × 200, zoomée | 34 à 42 ms | 25 à 30 ms |
+| 600 × 600 (cases de moins de 4 pixels) | environ 216 à 340 ms | pas de changement |
+
+Les temps varient beaucoup d'une série à l'autre : ces chiffres donnent un ordre de grandeur. Les images comparées pendant ces générations à un fond entièrement redessiné étaient identiques.
+
+**Paliers de couleur.** En 2D, la couleur d'une prairie montre la quantité d'herbe **arrondie à la dizaine** : de 0 à 100, cela fait **11 teintes**. Une case n'est ainsi repeinte que lorsqu'elle change de teinte. La simulation garde la quantité exacte, tout comme le panneau d'une case ; la vue 3D n'a pas changé. À l'œil, la différence est très faible. Sur les mêmes générations, la part des cases à repeindre passe de **48 à 74 %** à **5 à 11 %**. Valeur du milieu de trois séries en alternance :
+
+| Carte | Une teinte par point d'herbe | Par paliers |
+| --- | --- | --- |
+| 48 × 27 | 8 à 10 ms | 6 à 8 ms |
+| 100 × 100 | 24 à 27 ms | **10 à 15 ms** |
+| 200 × 200 | 85 à 89 ms | **28 à 36 ms** |
+| 200 × 200, zoomée | 25 à 30 ms | **13 à 19 ms** |
+
+Le nombre de paliers est `GrassShades`, dans `src/ui/presentation/species_style.ixx`.
+
 ### Workers
 
 Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouton **Workers**, en haut à droite de l'accueil, les active (au départ) ou les coupe.

@@ -25,7 +25,8 @@ namespace {
             case ecosim::Terrain::Obstacle: return {90, 90, 90};
             case ecosim::Terrain::Prairie: break;
         }
-        const double ratio = static_cast<double>(cell.GetVegetation()) / ecosim::Cell::MaxVegetation;
+        const double ratio = static_cast<double>(ecosim::ShownVegetation(cell.GetVegetation()))
+                             / ecosim::Cell::MaxVegetation;
         return {static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
     }
 
@@ -175,21 +176,29 @@ namespace {
     /// @brief En dessous de cette taille de case, en pixels, le sol est dessiné pixel par pixel.
     constexpr double SmallestDrawnCell{4.0};
 
+    /// @brief Le rectangle d'une case à l'écran, avec un pixel de retrait qui dessine le quadrillage.
+    ecosim::UiRect CellArea(const ecosim::FlatView& view, const ecosim::Position cell) {
+        const auto edge = [](const double value) { return static_cast<int>(std::floor(value)); };
+        const int left = edge(view.ScreenX(cell.x));
+        const int top = edge(view.ScreenY(cell.y));
+        return {left, top, edge(view.ScreenX(cell.x + 1)) - left - 1, edge(view.ScreenY(cell.y + 1)) - top - 1};
+    }
+
+    /// @brief Dessine une case : sa couleur, puis les ombres de ses voisines plus hautes. Rien ne dépasse de son rectangle.
+    void DrawCell(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view,
+                  const ecosim::Position cell) {
+        const ecosim::UiRect area = CellArea(view, cell);
+        canvas.Fill(area, ColorOf(world.GetCell(cell)));
+        DrawSlopeShadows(canvas, world, cell, area);
+    }
+
     /// @brief Dessine les cases visibles.
     void DrawGround(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view) {
         const ecosim::CellRange visible = view.VisibleCells();
         const auto edge = [](const double value) { return static_cast<int>(std::floor(value)); };
         if (view.CellSize() >= SmallestDrawnCell) {
             for (int y = visible.top; y < visible.bottom; ++y) {
-                const int top = edge(view.ScreenY(y));
-                const int tall = edge(view.ScreenY(y + 1)) - top;
-                for (int x = visible.left; x < visible.right; ++x) {
-                    const int left = edge(view.ScreenX(x));
-                    // Un pixel de retrait dessine le quadrillage.
-                    const ecosim::UiRect area{left, top, edge(view.ScreenX(x + 1)) - left - 1, tall - 1};
-                    canvas.Fill(area, ColorOf(world.GetCell(ecosim::Position{x, y})));
-                    DrawSlopeShadows(canvas, world, {x, y}, area);
-                }
+                for (int x = visible.left; x < visible.right; ++x) DrawCell(canvas, world, view, {x, y});
             }
             return;
         }
@@ -225,15 +234,59 @@ namespace {
 }
 
 namespace ecosim {
+    void GroundCache::Draw(Canvas& canvas, const World& world, const FlatView& view) {
+        const std::array<double, 3> placed{view.CellSize(), view.ScreenX(0.0), view.ScreenY(0.0)};
+        const std::array<int, 2> size{world.GetWidth(), world.GetHeight()};
+        // Comparer les cases coûte bien moins que les dessiner. Une case de plus tout autour : ses voisines font des ombres.
+        const CellRange visible = view.VisibleCells();
+        const CellRange read{std::max(0, visible.left - 1), std::max(0, visible.top - 1),
+                             std::min(size[0], visible.right + 1), std::min(size[1], visible.bottom + 1)};
+        current.clear();
+        for (int y = read.top; y < read.bottom; ++y) {
+            for (int x = read.left; x < read.right; ++x) {
+                const Cell& cell = world.GetCell(Position{x, y});
+                const Color color = ColorOf(cell);
+                current.push_back(static_cast<std::uint32_t>(color.red << 24 | color.green << 16
+                                                             | color.blue << 8 | cell.GetElevation()));
+            }
+        }
+        const bool resized = !image || image->Width() != canvas.Width() || image->Height() != canvas.Height();
+        bool redrawAll = resized || placed != placement || size != mapSize || current.size() != cells.size();
+        // De loin, le sol est une image calculée pixel par pixel : elle se refait en entier.
+        const bool farAway = view.CellSize() < SmallestDrawnCell;
+        // Les ombres suivent les paliers des voisines : un palier différent, donc une autre carte, redessine tout.
+        for (std::size_t i = 0; !redrawAll && i < current.size(); ++i) {
+            if (current[i] != cells[i] && (farAway || (current[i] & 0xFF) != (cells[i] & 0xFF))) redrawAll = true;
+        }
+        if (redrawAll) {
+            if (resized) image = std::make_unique<Canvas>(nullptr, canvas.Width(), canvas.Height());
+            image->Fill({0, 0, canvas.Width(), canvas.Height()}, {30, 30, 30});
+            DrawGround(*image, world, view);
+            placement = placed;
+            mapSize = size;
+        } else if (current != cells) {
+            // Seules les cases dont la couleur a changé sont repeintes, par-dessus l'ancien fond.
+            const int wide = read.right - read.left;
+            for (int y = visible.top; y < visible.bottom; ++y) {
+                for (int x = visible.left; x < visible.right; ++x) {
+                    const std::size_t i = static_cast<std::size_t>(y - read.top) * wide + (x - read.left);
+                    if (current[i] != cells[i]) DrawCell(*image, world, view, {x, y});
+                }
+            }
+        }
+        cells.swap(current);
+        BitBlt(static_cast<HDC>(canvas.Context()), 0, 0, canvas.Width(), canvas.Height(),
+               static_cast<HDC>(image->Context()), 0, 0, SRCCOPY);
+    }
+
     void DrawFlatMap(Canvas& canvas, const SimulationSnapshot& simulation, const double progress,
-                     const std::optional<Position> selected, const FlatView& view) {
+                     const std::optional<Position> selected, const FlatView& view, GroundCache& ground) {
         const World& world = simulation.world;
         // Copie modifiable : les nouveau-nés sont rattachés au trajet de leur parent.
         std::vector<AnimalSnapshot> animals = simulation.animals;
         AttachNewbornsToParents(animals);
         const HDC buffer = static_cast<HDC>(canvas.Context());
-        canvas.Fill({0, 0, canvas.Width(), canvas.Height()}, {30, 30, 30});
-        DrawGround(canvas, world, view);
+        ground.Draw(canvas, world, view);
 
         // Chaque animal est dessiné là où il se trouve. L'ordre des espèces garde les chasseurs au-dessus.
         const double cellSize = view.CellSize();

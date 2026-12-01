@@ -38,7 +38,7 @@ namespace ecosim {
                              controller.Camera());
             } else {
                 DrawFlatMap(canvas, simulation, playback.progress, controller.SelectedCell(),
-                            controller.Flat());
+                            controller.Flat(), ground);
             }
             DrawHud(canvas, simulation, playback, controller.IsShowing3D(), controller.PlacingKind());
             DrawCellPanel(canvas, simulation, controller.SelectedCell(), controller.IsCellPanelOnLeft());

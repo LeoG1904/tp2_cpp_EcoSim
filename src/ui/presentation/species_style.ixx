@@ -64,6 +64,16 @@ export namespace ecosim {
     /// @ingroup interface
     double SizeScale(const std::optional<Genes>& genes);
 
+    /// @brief Nombre de paliers de couleur de l'herbe en 2D, entre une case nue et une case pleine.
+    /// @ingroup interface
+    inline constexpr int GrassShades{10};
+    /// @brief La quantité d'herbe que la couleur d'une case montre en 2D : arrondie au palier le plus proche.
+    ///
+    /// La simulation garde la quantité exacte. Moins de couleurs différentes, ce sont moins de cases à repeindre quand l'herbe pousse.
+    /// @param vegetation Quantité d'herbe de la case, de 0 à Cell::MaxVegetation.
+    /// @ingroup interface
+    int ShownVegetation(int vegetation);
+
     /// @brief La couleur d'un sol, d'autant plus claire que son palier est haut.
     /// @ingroup interface
     Color LevelTint(Color ground, int elevation);

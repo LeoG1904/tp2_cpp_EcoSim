@@ -48,6 +48,19 @@ simplement dix fois plus de générations par seconde.
 La fenêtre répond ainsi pendant le calcul. Ce thread ne calcule pas une génération plus vite à
 lui seul : c'est le rôle des workers.
 
+## Le fond de la carte 2D
+
+ecosim::GroundCache, propriété de ecosim::Win32Renderer, garde dans sa propre image le sol de la
+vue 2D. À chaque image, il relève la couleur et le palier des cases visibles, et de leurs voisines
+à cause des ombres. Avec le même zoom, la même position et les mêmes tailles, seules les cases
+dont la couleur a changé sont repeintes dans l'image gardée, qui est ensuite recopiée : rien ne
+dépasse du rectangle d'une case. Tout est redessiné si un palier diffère, car les ombres en
+dépendent, ou quand le sol est calculé pixel par pixel (cases de moins de 4 pixels). Pour que peu
+de cases changent à la fois, la couleur d'une prairie ne suit l'herbe que par paliers
+(ecosim::ShownVegetation) ; la simulation, elle, garde la quantité exacte. Comparer les cases elles-mêmes
+évite de dépendre d'un numéro de génération : un ajout d'animal ou une nouvelle partie ne posent
+aucune question particulière.
+
 ## Le test avec et sans workers
 
 ecosim::Benchmark décrit le test : sa durée, sa graine commune et la partie en cours. Il ne

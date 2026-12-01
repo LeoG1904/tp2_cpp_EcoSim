@@ -57,9 +57,9 @@ namespace ecosim {
 
     void Canvas::Fill(const UiRect area, const Color color) {
         const RECT rect{area.x, area.y, area.x + area.width, area.y + area.height};
-        const HBRUSH brush = CreateSolidBrush(ToColorRef(color));
-        FillRect(static_cast<HDC>(buffer), &rect, brush);
-        DeleteObject(brush);
+        // Le pinceau système change de couleur : en créer un par rectangle ralentirait les cartes de milliers de cases.
+        SetDCBrushColor(static_cast<HDC>(buffer), ToColorRef(color));
+        FillRect(static_cast<HDC>(buffer), &rect, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
     }
 
     void Canvas::SetFont(const int size, const bool bold) {

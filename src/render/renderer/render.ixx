@@ -105,6 +105,31 @@ namespace ecosim {
         std::vector<void*> fonts;
     };
 
+    /// @brief Le fond de la carte 2D gardé d'une image à l'autre : le sol, le quadrillage et les ombres du relief.
+    ///
+    /// Quand seules des couleurs changent, seules les cases concernées sont repeintes. Il est redessiné en entier si le zoom, la position, la taille ou un palier change, et à chaque changement quand les cases font moins de 4 pixels. Sans changement, il est seulement recopié.
+    /// @ingroup affichage
+    class GroundCache {
+    public:
+        /// @brief Pose le fond sur l'image, après l'avoir mis à jour si besoin. Il couvre toute l'image.
+        /// @param canvas Image à couvrir.
+        /// @param world Carte à montrer.
+        /// @param view Zoom et position de la carte.
+        void Draw(Canvas& canvas, const World& world, const FlatView& view);
+
+    private:
+        /// @brief Le fond dessiné ; vide avant la première image.
+        std::unique_ptr<Canvas> image;
+        /// @brief Côté d'une case et position à l'écran du coin de la carte, au moment du dessin.
+        std::array<double, 3> placement{};
+        /// @brief Largeur et hauteur de la carte, en cases, au moment du dessin.
+        std::array<int, 2> mapSize{};
+        /// @brief Couleur et palier de chaque case montrée, et de ses voisines pour les ombres.
+        std::vector<std::uint32_t> cells;
+        /// @brief Les mêmes valeurs pour l'image en cours ; gardé pour ne pas réserver de mémoire à chaque image.
+        std::vector<std::uint32_t> current;
+    };
+
     /// @brief Dessine l'accueil et ses réglages.
     /// @param canvas Image à compléter.
     /// @param current Réglages à afficher.
@@ -128,9 +153,15 @@ namespace ecosim {
     void DrawStatsScreen(Canvas& canvas, const SimulationSnapshot& simulation, const PlaybackState& playback,
                          const ChartSelection& selection, std::optional<PointerPosition> pointer);
     /// @brief Dessine la carte vue de dessus.
+    /// @param canvas Image à compléter.
+    /// @param simulation Photo de la simulation.
+    /// @param progress Part écoulée de la génération, de 0 à 1.
+    /// @param selected Case choisie, le cas échéant.
+    /// @param view Zoom et position de la carte.
+    /// @param ground Fond gardé d'une image à l'autre.
     /// @ingroup affichage
     void DrawFlatMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
-                     std::optional<Position> selected, const FlatView& view);
+                     std::optional<Position> selected, const FlatView& view, GroundCache& ground);
     /// @brief Dessine la carte en 3D.
     /// @ingroup affichage
     void DrawOrbitMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
@@ -171,6 +202,8 @@ export namespace ecosim {
         /// @brief Affiche l'image, puis attend un court instant avant la suivante.
         static void Finish(const Canvas& canvas);
 
+        /// @brief Fond de la carte 2D, gardé d'une image à l'autre.
+        GroundCache ground;
         /// @brief Navigation à afficher.
         const UiController& controller;
         /// @brief Identifiant de la fenêtre.

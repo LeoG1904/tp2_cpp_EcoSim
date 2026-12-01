@@ -107,6 +107,8 @@ d.box("Win32Window", 350, 55, 220, ["ProcessEvents()", "TakeKeys(), TakeWheel()"
 d.box("Win32Renderer", 780, 55, 220, ["DrawHome()", "DrawSimulation()"])
 d.box("Canvas", 1070, 55, 130, ["Fill(), Write()", "Button(), Present()"])
 
+d.box("GroundCache", 1240, 55, 140, ["fond 2D gardé", "Draw()"])
+
 d.box("InputSource", 60, 232, 220, ["Read()"], "interface", "interface")
 d.box("UiController", 450, 232, 240, ["Handle() : UiAction", "écran affiché, case choisie"])
 d.box("View", 900, 232, 220, ["DrawHome()", "DrawSimulation()"], "interface", "interface")
@@ -134,6 +136,8 @@ d.edge("assoc", [(830, 131), (830, 160), (660, 160), (660, 232)], "lit l'état",
 d.edge("depend", [(780, 80), (570, 80)], "prend sa taille et son identifiant", (675, 72), "middle")
 d.edge("depend", [(1000, 80), (1070, 80)], "crée", (1035, 72), "middle")
 d.edge("depend", [(60, 95), (18, 95), (18, 778), (150, 778)], "lit les vitesses", (46, 770))
+d.edge("compose", [(990, 131), (990, 150), (1310, 150), (1310, 131)], "1", (1318, 146))
+d.edge("compose", [(1240, 100), (1200, 100)], "0..1", (1220, 92), "middle")
 # parties du contrôleur
 d.edge("compose", [(510, 308), (510, 340), (390, 340), (390, 370)])
 d.edge("compose", [(570, 308), (570, 370)])
