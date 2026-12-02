@@ -27,6 +27,14 @@ export namespace ecosim {
             bool repeated;
         };
 
+        /// @brief Un appui sur le bouton gauche, à l'endroit où il a eu lieu.
+        struct Click {
+            /// @brief Abscisse dans la fenêtre, en pixels.
+            int x;
+            /// @brief Ordonnée dans la fenêtre, en pixels.
+            int y;
+        };
+
         /// @brief Largeur, en pixels.
         int Width() const;
         /// @brief Hauteur, en pixels.
@@ -38,6 +46,8 @@ export namespace ecosim {
         bool HasFocus() const;
         /// @brief Les touches enfoncées depuis le dernier appel, reçues seulement quand la fenêtre a le focus.
         std::vector<KeyPress> TakeKeys();
+        /// @brief Le plus ancien clic pas encore lu, le cas échéant. Les suivants attendent les appels d'après.
+        std::optional<Click> TakeClick();
         /// @brief Les crans de molette depuis le dernier appel.
         int TakeWheel();
         /// @brief Identifiant Windows de la fenêtre.
@@ -47,6 +57,8 @@ export namespace ecosim {
         struct Events {
             /// @brief Messages de touche, dans l'ordre d'arrivée.
             std::vector<KeyPress> keys;
+            /// @brief Clics gauches pas encore lus, du plus ancien au plus récent.
+            std::deque<Click> clicks;
             /// @brief Mouvement de molette accumulé.
             int wheelDelta{0};
         };

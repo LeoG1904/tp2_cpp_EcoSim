@@ -41,6 +41,10 @@ Une tâche n'est terminée que si ces deux règles sont respectées.
   `docs/generate_diagrams.py` : les modifier dès qu'une classe ou interface est ajoutée,
   supprimée ou renommée, ou qu'un héritage, une possession, une référence, une dépendance
   (y compris dans le corps d'une fonction) ou une méthode affichée change.
+- Le schéma **« qui fait quoi »** (`docs/images/fils_et_workers.svg`, page Architecture) est
+  décrit à la main dans `docs/flow_diagram.py` : le modifier dès que la boucle principale, le
+  thread de calcul, le partage entre workers ou les étapes d'une génération changent, ou
+  qu'une fonction qu'il nomme est renommée.
 - Contrôler les images à l'écran : texte non coupé, traits lisibles, flèches reliées.
   Si ce contrôle n'est pas possible, le dire.
 

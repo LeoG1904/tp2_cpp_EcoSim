@@ -62,10 +62,10 @@ namespace ecosim {
         }
         const int wheel = window.TakeWheel();
 
-        // La souris est suivie même sans le focus, pour ne pas prendre un bouton maintenu pour un clic.
-        const bool leftDown = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
-        const bool click = leftDown && !leftMouseDown;
-        leftMouseDown = leftDown;
+        // Un clic par image : l'écran a pu changer avant le suivant.
+        if (const std::optional<Win32Window::Click> click = window.TakeClick()) {
+            input.click = PointerPosition{click->x, click->y};
+        }
         if (!window.HasFocus()) return input;
 
         input.wheel = wheel;
@@ -73,7 +73,6 @@ namespace ecosim {
         POINT mouse{};
         if (GetCursorPos(&mouse) && ScreenToClient(static_cast<HWND>(window.Handle()), &mouse)) {
             input.pointer = PointerPosition{mouse.x, mouse.y};
-            if (click) input.click = input.pointer;
         }
         return input;
     }

@@ -98,6 +98,32 @@ TEST_CASE("Un animal seul ne se reproduit jamais", "[breeding]") {
     REQUIRE(simulation.Stats().Total(AnimalKind::Rabbit).births == 0);
 }
 
+TEST_CASE("Le male et la femelle se reposent le meme nombre de generations", "[breeding]") {
+    SimulationSettings settings;
+    // Sans eau sur la carte, les petits naissent assoiffes : seuls les animaux places peuvent se reproduire.
+    // Les lapins places, eux, n'ont soif qu'apres 20 generations, plus tard que la fin du test.
+    settings.geneticsEnabled = 0;
+    settings.species[AnimalKind::Rabbit].options.birthPercent = 100;
+    Simulation simulation{World{1, 1}, std::mt19937{7}, settings};
+    // Femelle, male, femelle : le male ne prend qu'une femelle, la premiere, placee avant lui dans la liste.
+    // L'autre est prete et n'attend plus que lui. L'ordre de la liste ne doit pas raccourcir son repos.
+    for (int i = 0; i < 3; ++i) simulation.AddAnimal(AnimalKind::Rabbit, {0, 0}, 100);
+    const auto births = [&simulation] { return simulation.Stats().Total(AnimalKind::Rabbit).births; };
+    for (int i = 0; i < 20 && births() == 0; ++i) simulation.Step();
+    const std::size_t first = births();
+    // Une seule portee : le male n'a qu'une partenaire par generation.
+    REQUIRE(first > 0);
+    REQUIRE(first <= static_cast<std::size_t>(Rabbit::Traits.litterMax));
+
+    for (int i = 0; i < Rabbit::Traits.breedingRest; ++i) {
+        simulation.Step();
+        CAPTURE(i);
+        REQUIRE(births() == first);
+    }
+    simulation.Step();
+    REQUIRE(births() > first);
+}
+
 TEST_CASE("La taille d'une portee depend de l'espece", "[breeding]") {
     for (const AnimalKind kind : {AnimalKind::Deer, AnimalKind::Rabbit}) {
         const SpeciesTraits traits = SpeciesOf(kind).create(1, {0, 0}, 50, {})->GetTraits();

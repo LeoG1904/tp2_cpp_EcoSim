@@ -111,12 +111,18 @@ namespace ecosim {
     }
 
     void Simulation::LiveAndReproduce() {
-        std::vector<std::unique_ptr<Animal>> newborns;
+        // Les proies capturées sont déjà comptées parmi les morts.
+        std::vector<Animal*> living;
         for (auto& animal : animals) {
-            // Les proies capturées sont déjà comptées parmi les morts.
-            if (!animal->IsAlive()) continue;
+            if (animal->IsAlive()) living.push_back(animal.get());
+        }
+        // Tous vieillissent avant la première naissance : sinon la place d'un parent dans la liste changerait son repos.
+        for (Animal* animal : living) {
             animal->SpendGeneration();
             if (HasThirst()) animal->LoseWater();
+        }
+        std::vector<std::unique_ptr<Animal>> newborns;
+        for (Animal* animal : living) {
             // La femelle d'un couple met la portée au monde, si son partenaire a survécu.
             Animal* const partner = animal->GetPartner();
             if (animal->GetSex() == Sex::Female && partner && partner->IsAlive() && animal->IsAlive()) {
@@ -127,6 +133,9 @@ namespace ecosim {
                     partner->PayReproductionCost();
                 }
             }
+        }
+        // Les morts sont comptées à la fin, une fois toutes les portées payées.
+        for (const Animal* animal : living) {
             if (!animal->IsAlive()) {
                 // Une seule cause est comptée : la faim, puis la soif, puis la vieillesse.
                 stats.RecordDeath(animal->GetKind(), animal->GetEnergy() <= 0 ? DeathCause::Starvation

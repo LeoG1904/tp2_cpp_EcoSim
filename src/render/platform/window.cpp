@@ -13,7 +13,7 @@ module ecosim.window;
 import std;
 
 namespace {
-    /// @brief Reçoit les messages de Windows : touches, molette et fermeture.
+    /// @brief Reçoit les messages de Windows : touches, clics, molette et fermeture.
     LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
         // La fenêtre range les messages dans l'objet qui la possède.
         auto* events = reinterpret_cast<ecosim::Win32Window::Events*>(
@@ -21,6 +21,12 @@ namespace {
         if (message == WM_KEYDOWN) {
             // Le bit 30 indique que la touche était déjà enfoncée.
             if (events) events->keys.push_back({static_cast<int>(wp), (lp & (1 << 30)) != 0});
+            return 0;
+        }
+        // Chaque appui arrive par un message : aucun n'est perdu, même quand une image est longue à dessiner.
+        if (message == WM_LBUTTONDOWN) {
+            // Les coordonnées sont signées.
+            if (events) events->clicks.push_back({static_cast<short>(LOWORD(lp)), static_cast<short>(HIWORD(lp))});
             return 0;
         }
         if (message == WM_MOUSEWHEEL) {
@@ -81,6 +87,13 @@ namespace ecosim {
 
     std::vector<Win32Window::KeyPress> Win32Window::TakeKeys() {
         return std::exchange(events.keys, {});
+    }
+
+    std::optional<Win32Window::Click> Win32Window::TakeClick() {
+        if (events.clicks.empty()) return std::nullopt;
+        const Click click = events.clicks.front();
+        events.clicks.pop_front();
+        return click;
     }
 
     int Win32Window::TakeWheel() {

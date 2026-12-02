@@ -237,5 +237,7 @@ renardeau à queue courte). Seul le dessin change : son corps compte autant dans
 ## Pourquoi les résultats changent-ils ?
 
 La carte, les positions et certaines décisions sont tirées au hasard avec `std::mt19937`.
-**Une même graine redonne exactement la même simulation** : c'est ce qui rend les tests
-reproductibles. L'application choisit une nouvelle graine à chaque démarrage.
+**Avec le même programme compilé, une même graine redonne exactement la même simulation** :
+c'est ce qui rend les tests reproductibles. Un autre compilateur, ou la version de débogage au
+lieu de la version optimisée, peut arrondir les calculs autrement : la partie finit alors par
+s'écarter. L'application choisit une nouvelle graine à chaque démarrage.

@@ -150,7 +150,7 @@ export namespace ecosim {
         /// @brief Ajoute aux nouveau-nés la portée d'un couple, de sexes tirés au sort, et compte les naissances ; avec la génétique, chaque petit hérite des deux parents. Quand la soif est coupée, les petits naissent désaltérés.
         void GiveBirth(const Animal& mother, const Animal& father,
                        std::vector<std::unique_ptr<Animal>>& newborns);
-        /// @brief Fait vieillir les animaux, gère les naissances, puis retire les morts.
+        /// @brief Fait vieillir tous les animaux, puis gère les naissances, compte les morts et les retire.
         void LiveAndReproduce();
         /// @brief Mesure les effectifs, l'énergie moyenne et l'herbe à cet instant.
         PopulationSample Measure() const;

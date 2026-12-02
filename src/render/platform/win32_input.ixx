@@ -23,7 +23,7 @@ export namespace ecosim {
         void ShowBenchmarkResults() override;
 
     private:
-        /// @brief Lit les touches reçues, puis la souris si la fenêtre a le focus.
+        /// @brief Lit les touches et le clic reçus, puis la souris si la fenêtre a le focus.
         /// @param speed Reçoit la vitesse demandée par les touches 1 à 4, le cas échéant.
         RawInput ReadRawInput(std::optional<int>& speed);
 
@@ -31,7 +31,5 @@ export namespace ecosim {
         Win32Window& window;
         /// @brief Contrôleur qui interprète les entrées.
         UiController& controller;
-        /// @brief Bouton gauche enfoncé à l'image précédente.
-        bool leftMouseDown{false};
     };
 }

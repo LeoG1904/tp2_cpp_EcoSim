@@ -102,6 +102,29 @@ train de bouger. Les paquets ne sont pas des zones de la carte : chaque thread v
 animaux, il ne se pose donc aucun problème de frontière. Comme l'ordre d'application ne dépend pas du thread le plus rapide, la partie est
 identique avec ou sans workers. Une erreur dans un paquet est rapportée au thread de calcul.
 
+## Qui fait quoi : les threads et les workers
+
+Ce schéma réunit les trois parties précédentes. Chaque colonne correspond à un thread :
+
+- le **thread principal**, celui de `main()`, à gauche ;
+- le **thread de calcul**, au centre ;
+- les **workers**, à droite.
+
+Chaque étape donne son nom, la fonction du code qui la réalise et ce qu'elle fait. Une étape
+qui s'étend sur deux colonnes est partagée en paquets entre le thread de calcul et les
+workers. Les cadres en pointillés regroupent les étapes répétées, et les flèches rouges
+montrent les seuls échanges entre les deux threads : les demandes et les photos.
+
+@image html fils_et_workers.svg "Qui fait quoi : le thread principal, le thread de calcul et les workers" width=100%
+
+<a href="fils_et_workers.svg" target="_blank">Ouvrir ce schéma en grand</a>
+
+Le thread principal ne fait jamais avancer la simulation : il demande des générations et dessine
+la dernière photo publiée, sans attendre la suivante. Seules trois étapes sont confiées aux
+workers : décider, avancer et calculer les poussées. Dans ces étapes, chaque animal ne modifie
+que lui-même. Tout ce qui modifie plusieurs animaux ou la carte reste sur le thread de calcul,
+dans un ordre fixe.
+
 ## Les liens entre les classes
 
 Les diagrammes suivent la notation UML ; leur légende est en bas de chaque image. Les deux

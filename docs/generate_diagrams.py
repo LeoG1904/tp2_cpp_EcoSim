@@ -2,7 +2,8 @@
 
 Les deux vues d'ensemble sont décrites à la main à la fin de ce fichier : les modifier dès que
 les classes ou leurs liens changent. Les diagrammes détaillés, des données et des modules sont
-lus dans le code par uml_details.py. Dans tous les cas, lancer depuis la racine du projet :
+lus dans le code par uml_details.py. Le schéma « qui fait quoi » des threads et des workers est
+décrit à la main dans flow_diagram.py. Dans tous les cas, lancer depuis la racine du projet :
 python docs/generate_diagrams.py
 """
 import io, os, sys
@@ -103,7 +104,7 @@ d.band(192, 510, "INTERFACE (C++ pur)", "#f0f6ff", "#2b5f99")
 d.band(714, 180, "MOTEUR (C++ pur)", "#eefaf0", "#2c7a3f")
 
 d.box("Win32Input", 60, 55, 220, ["Read()"])
-d.box("Win32Window", 350, 55, 220, ["ProcessEvents()", "TakeKeys(), TakeWheel()"])
+d.box("Win32Window", 350, 55, 220, ["ProcessEvents()", "TakeKeys(), TakeClick()", "TakeWheel()"])
 d.box("Win32Renderer", 780, 55, 220, ["DrawHome()", "DrawSimulation()"])
 d.box("Canvas", 1070, 55, 130, ["Fill(), Write()", "Button(), Present()"])
 
@@ -241,4 +242,8 @@ d.save("classes_moteur.svg")
 # ====================================================== 3. détail, données et modules, lus dans le code
 import uml_details
 uml_details.generate(Diagram, ROOT)
+
+# ====================================================== 4. qui fait quoi, décrit à la main dans flow_diagram.py
+import flow_diagram
+flow_diagram.generate(OUT)
 print("OK")

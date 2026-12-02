@@ -30,23 +30,23 @@ Les boutons situés sous les colonnes remplacent tous les réglages. Chaque vale
 
 | Préréglage | Ce qui change par rapport aux valeurs par défaut | Comportement observé (carte 42 × 26) |
 | --- | --- | --- |
-| **Équilibre** | Repousse de la végétation 2, fuite des cerfs 50 % et des lapins 75 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations **environ 7 fois sur 10** : 66 % sur 400 cartes (de 62 à 69 % selon la série de 100) et 74 % sur 400 autres. À 1000 générations, elles ne sont plus toutes là que dans 24 % des cas (200 cartes) |
-| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 250 générations. La moitié des extinctions a lieu avant la génération 104 environ pour les lapins et 164 pour les cerfs, qui dépensent peu d'énergie. La faim cause 85 % des morts chez les cerfs et 73 % chez les lapins |
+| **Équilibre** | Repousse de la végétation 2, fuite des cerfs 50 % et des lapins 75 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations dans **69 %** des cas (400 cartes, de 67 à 73 % selon la série de 100). À 1000 générations, elles ne sont plus toutes là que dans 22 % des cas (200 cartes) |
+| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 250 générations. La moitié des extinctions a lieu avant la génération 105 environ pour les lapins et 162 pour les cerfs, qui dépensent peu d'énergie. La faim cause 85 % des morts chez les cerfs et 73 % chez les lapins |
 | **Invasion** | Beaucoup plus de loups au départ (une case sur onze), aucune fuite, meute 3 | Sur 100 cartes, la moitié des extinctions a lieu avant la génération 12 environ pour les cerfs comme pour les lapins, par capture. À la génération 100, il ne reste ni cerf ni lapin |
 
-Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces, sauf les 400 cartes à 74 % de l'Équilibre, qui ont ensuite servi à départager deux versions du réglage.
+Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces.
 
-**Les limites de l'Équilibre.** Les espèces qui manquent le plus souvent sont les renards : sur les 400 premières cartes ci-dessus, ils sont encore là à 400 générations dans 76 % des cas, les loups dans 91 %, les cerfs dans 92 % et les lapins dans 99,5 %. Sur 100 autres cartes, les quatre espèces sont là à 400 générations dans 63 % des cas sans [génétique](#génétique) et dans 81 % sans [soif](#soif). Au-delà de 400 générations, l'équilibre se défait peu à peu : à 1000 générations, sur 200 cartes, il reste des cerfs sur 91, des lapins sur 192, des loups sur 146 et des renards sur 103.
+**Les limites de l'Équilibre.** Les espèces qui manquent le plus souvent sont les renards : sur les 400 cartes ci-dessus, ils sont encore là à 400 générations dans 78 % des cas, les cerfs dans 91 %, les loups dans 92 % et les lapins dans 99,5 %. Sur 100 autres cartes, les quatre espèces sont là à 400 générations dans 66 % des cas sans [génétique](#génétique) et dans 90 % sans [soif](#soif). Au-delà de 400 générations, l'équilibre se défait peu à peu : à 1000 générations, sur 200 cartes, il reste des cerfs sur 85, des lapins sur 194, des loups sur 147 et des renards sur 103.
 
 **Les préréglages dépendent de la taille.** « Équilibre » a été réglé pour une carte d'environ 42 × 26 :
 
 | Taille | Les quatre espèces à 400 générations | Plus aucun cerf ni lapin |
 | --- | --- | --- |
-| 10 × 10 | 0 % (200 cartes) | 79 % |
-| 20 × 14 | 6 % (200 cartes) | 9 % |
-| 30 × 20 | 38 % (200 cartes) | 0 % |
-| 42 × 26 | 66 % (400 cartes) | 0 % |
-| 48 × 27 | 80 % (200 cartes) | 0 % |
+| 10 × 10 | 0 % (200 cartes) | 76 % |
+| 20 × 14 | 4,5 % (200 cartes) | 9 % |
+| 30 × 20 | 30 % (200 cartes) | 0,5 % |
+| 42 × 26 | 69 % (400 cartes) | 0 % |
+| 48 × 27 | 75 % (200 cartes) | 0 % |
 | 80 × 45 | 100 % (40 cartes) | 0 % |
 
 « Famine » et « Invasion » gardent leur effet aux tailles mesurées (10 × 10, 20 × 14, 48 × 27 et 80 × 45) : à la fin de l'observation (250 générations pour « Famine », 100 pour « Invasion »), il ne reste ni cerf ni lapin dans aucune des 40 simulations de chaque taille. Au-delà de 80 × 45, aucun préréglage n'a été mesuré.
@@ -341,10 +341,10 @@ Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies
 
 | Espèce encore présente | Sans soif | Avec soif |
 | --- | --- | --- |
-| Cerfs | 85 | 74 |
-| Lapins | 52 | 45 |
-| Loups | 94 | 61 |
-| Renards | 26 | 7 |
+| Cerfs | 81 | 65 |
+| Lapins | 61 | 43 |
+| Loups | 90 | 61 |
+| Renards | 27 | 7 |
 
 ## Reproduction
 
@@ -388,16 +388,16 @@ Sur 100 cartes de 42 × 26, réglages de départ, moyenne des gènes à 400 gén
 
 | Espèce (cartes retenues) | Vitesse | Vue | Taille |
 | --- | --- | --- | --- |
-| Lapins (51) | **105,6 %** (41) | **97,5 %** (15) | **89,6 %** (8) |
-| Cerfs (69) | **103,7 %** (56) | **98,9 %** (25) | **95,9 %** (12) |
-| Loups (33) | 100,8 % (19) | 98,4 % (17) | 100,5 % (20) |
-| Renards (6) | trop peu de cartes | | |
+| Lapins (48) | **105,2 %** (39) | **95,9 %** (9) | **87,1 %** (2) |
+| Cerfs (65) | **102,9 %** (52) | 100,1 % (35) | **97,5 %** (15) |
+| Loups (35) | 99,7 % (16) | 101,0 % (22) | 100,7 % (16) |
+| Renards (0) | trop peu de cartes | | |
 
-- **Les herbivores évoluent** : ils deviennent plus rapides, plus petits, et voient un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,9 % à 100 générations, 95,4 % à 200 et 89,6 % à 400.
+- **Les herbivores évoluent** : ils deviennent plus rapides et plus petits, et les lapins voient aussi un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,5 % à 100 générations, 95,9 % à 200 et 87,1 % à 400.
 - **Les loups** ne montrent pas de tendance nette, et les **renards** survivent trop rarement pour conclure.
 - **Pourquoi la petite taille ?** Elle coûte moins d'énergie et permet de se reproduire avec moins, ce qui l'avantage probablement ; la part de chaque cause n'a pas été mesurée.
 - **Une partie peut s'écarter de la tendance :** sur une seule carte, le hasard compte beaucoup, surtout pour une petite population.
-- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 74 et 75, lapins 45 et 52, loups 61 et 60, renards 7 et 10).
+- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 65 et 75, lapins 43 et 48, loups 61 et 58, renards 7 et 6).
 
 ## Mâles et femelles à l'écran
 
@@ -476,7 +476,7 @@ Limites de cette première version : le rendu est calculé par le processeur et 
 
 Ce modèle s'écarte du sujet, qui prévoit le choix d'une cellule voisine à chaque génération.
 
-La carte et les populations initiales sont générées au démarrage d'une simulation et à chaque redémarrage. Des graines fixes peuvent être utilisées dans les tests pour reproduire un scénario.
+La carte et les populations initiales sont générées au démarrage d'une simulation et à chaque redémarrage. Des graines fixes peuvent être utilisées dans les tests pour reproduire un scénario. La reproduction est exacte **avec le même programme compilé** ; un autre compilateur, ou la version `Debug` au lieu de `Release`, peut arrondir les calculs autrement, et la partie finit alors par s'écarter.
 
 ## Organisation du code
 
