@@ -3,7 +3,8 @@
 Les deux vues d'ensemble sont décrites à la main à la fin de ce fichier : les modifier dès que
 les classes ou leurs liens changent. Les diagrammes détaillés, des données et des modules sont
 lus dans le code par uml_details.py. Le schéma « qui fait quoi » des threads et des workers est
-décrit à la main dans flow_diagram.py. Dans tous les cas, lancer depuis la racine du projet :
+décrit à la main dans flow_diagram.py, et les graphiques de performance sont tracés par
+perf_charts.py d'après les mesures de perf_data.json. Dans tous les cas, lancer depuis la racine du projet :
 python docs/generate_diagrams.py
 """
 import io, os, sys
@@ -109,6 +110,7 @@ d.box("Win32Renderer", 780, 55, 220, ["DrawHome()", "DrawSimulation()"])
 d.box("Canvas", 1070, 55, 130, ["Fill(), Write()", "Button(), Present()"])
 
 d.box("GroundCache", 1240, 55, 140, ["fond 2D gardé", "Draw()"])
+d.box("GpuScene", 590, 95, 155, ["Draw() : Direct3D 11"])
 
 d.box("InputSource", 60, 232, 220, ["Read()"], "interface", "interface")
 d.box("UiController", 450, 232, 240, ["Handle() : UiAction", "écran affiché, case choisie"])
@@ -133,12 +135,13 @@ d.edge("implement", [(210, 113), (210, 232)])
 d.edge("implement", [(960, 131), (960, 232)])
 d.edge("assoc", [(280, 80), (350, 80)])
 d.edge("assoc", [(250, 113), (250, 160), (480, 160), (480, 232)], "commande", (292, 153))
-d.edge("assoc", [(830, 131), (830, 160), (660, 160), (660, 232)], "lit l'état", (720, 153))
+d.edge("assoc", [(830, 131), (830, 160), (660, 160), (660, 232)], "lit l'état", (700, 172))
 d.edge("depend", [(780, 80), (570, 80)], "prend sa taille et son identifiant", (675, 72), "middle")
 d.edge("depend", [(1000, 80), (1070, 80)], "crée", (1035, 72), "middle")
 d.edge("depend", [(60, 95), (18, 95), (18, 778), (150, 778)], "lit les vitesses", (46, 770))
 d.edge("compose", [(990, 131), (990, 150), (1310, 150), (1310, 131)], "1", (1318, 146))
 d.edge("compose", [(1240, 100), (1200, 100)], "0..1", (1220, 92), "middle")
+d.edge("compose", [(780, 124), (745, 124)], "0..1", (763, 116), "middle")
 # parties du contrôleur
 d.edge("compose", [(510, 308), (510, 340), (390, 340), (390, 370)])
 d.edge("compose", [(570, 308), (570, 370)])
@@ -246,4 +249,8 @@ uml_details.generate(Diagram, ROOT)
 # ====================================================== 4. qui fait quoi, décrit à la main dans flow_diagram.py
 import flow_diagram
 flow_diagram.generate(OUT)
+
+# ====================================================== 5. graphiques de performance, d'après perf_data.json
+import perf_charts
+perf_charts.generate(OUT)
 print("OK")

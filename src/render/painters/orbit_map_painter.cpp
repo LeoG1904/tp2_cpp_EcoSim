@@ -17,13 +17,16 @@ import ecosim.layout;
 
 namespace ecosim {
     void DrawOrbitMap(Canvas& canvas, const SimulationSnapshot& simulation, const double progress,
-                      const std::optional<Position> selected, const OrbitCamera& camera) {
+                      const std::optional<Position> selected, const OrbitCamera& camera, GpuScene* gpu) {
         std::vector<AnimalSnapshot> animals = simulation.animals;
         AttachNewbornsToParents(animals);
         const std::vector<Face> faces = BuildScene(simulation.world, animals, progress, camera,
                                                    {canvas.Width(), canvas.Height()}, selected);
+        constexpr Color Background{22, 30, 42};
+        // La carte graphique dessine tout l'écran, fond compris ; en cas d'échec, GDI reprend.
+        if (gpu && gpu->Draw(canvas.Context(), faces, canvas.Width(), canvas.Height(), Background)) return;
         const HDC buffer = static_cast<HDC>(canvas.Context());
-        canvas.Fill({0, 0, canvas.Width(), canvas.Height()}, {22, 30, 42});
+        canvas.Fill({0, 0, canvas.Width(), canvas.Height()}, Background);
 
         // Le pinceau système change de couleur sans créer un objet par face.
         const HGDIOBJ previousBrush = SelectObject(buffer, GetStockObject(DC_BRUSH));

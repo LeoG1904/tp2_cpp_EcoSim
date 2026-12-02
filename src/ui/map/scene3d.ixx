@@ -40,6 +40,23 @@ export namespace ecosim {
         std::optional<AnimalKind> species;
     };
 
+    /// @brief Un polygone découpé en triangles, pour une carte graphique qui ne remplit que des triangles.
+    /// @ingroup interface
+    struct FaceTriangles {
+        /// @brief Rangs des trois sommets de chaque triangle, dans Face::points ; seuls les count premiers servent.
+        std::array<std::array<std::uint8_t, 3>, MaxFacePoints - 2> corners;
+        /// @brief Nombre de triangles : le nombre de sommets moins deux.
+        std::size_t count;
+    };
+
+    /// @brief Découpe un polygone en triangles qui le couvrent exactement, même s'il n'est pas convexe (une touffe d'herbe).
+    ///
+    /// Les sommets doivent former un contour simple, dans un sens ou dans l'autre. Un polygone aplati ou dont le contour se croise est tout de même découpé, en éventail, sans erreur.
+    /// @ingroup interface
+    /// @param face Polygone à découper.
+    /// @return Les triangles, vides si le polygone a moins de trois sommets.
+    FaceTriangles Triangulate(const Face& face);
+
     /// @brief Nombre maximal de touffes d'herbe par case.
     /// @ingroup interface
     inline constexpr int MaxGrassTufts{5};

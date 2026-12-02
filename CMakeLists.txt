@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.29)
 project(EcoSim)
 
 if(NOT WIN32)
-    message(FATAL_ERROR "EcoSim requires Windows for its Win32/GDI renderer")
+    message(FATAL_ERROR "EcoSim requires Windows for its Win32/GDI and Direct3D renderer")
 endif()
 
 if(NOT CMAKE_BUILD_TYPE)
@@ -67,7 +67,7 @@ target_link_libraries(ecosim_ui ecosim_core)
 add_executable(${PROJECT_NAME} ${APP_SOURCES})
 target_sources(${PROJECT_NAME} PRIVATE FILE_SET CXX_MODULES FILES ${APP_MODULES})
 compile_options(${PROJECT_NAME})
-target_link_libraries(${PROJECT_NAME} ecosim_ui user32 gdi32)
+target_link_libraries(${PROJECT_NAME} ecosim_ui user32 gdi32 d3d11 d3dcompiler)
 
 # Tests unitaires : ils n'embarquent pas le rendu Windows
 if(ECOSIM_BUILD_TESTS)

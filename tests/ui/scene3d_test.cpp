@@ -218,3 +218,92 @@ TEST_CASE("L'herbe ne pousse en 3D que sur les prairies, et suit la repousse", "
     world.GetCell({1, 1}).SetVegetation(0);
     REQUIRE(tufts(world) == 0);
 }
+
+namespace {
+    // Un polygone d'ecran a partir de ses sommets.
+    Face Polygon(const std::vector<ScreenPoint>& points) {
+        Face face{{}, points.size(), {10, 20, 30}, FaceKind::Grass, std::nullopt};
+        std::ranges::copy(points, face.points.begin());
+        return face;
+    }
+
+    // Aire d'un contour, deux fois, en valeur absolue.
+    std::int64_t DoubleArea(const std::vector<ScreenPoint>& points) {
+        std::int64_t area = 0;
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            const ScreenPoint p = points[i];
+            const ScreenPoint q = points[(i + 1) % points.size()];
+            area += static_cast<std::int64_t>(p.x) * q.y - static_cast<std::int64_t>(q.x) * p.y;
+        }
+        return std::abs(area);
+    }
+
+    // Somme des aires des triangles, deux fois, et nombre de triangles tournes a l'envers.
+    std::pair<std::int64_t, int> TrianglesArea(const Face& face, const FaceTriangles& triangles) {
+        std::int64_t total = 0;
+        int wrong = 0;
+        std::int64_t first = 0;
+        for (std::size_t t = 0; t < triangles.count; ++t) {
+            const auto& c = triangles.corners[t];
+            const ScreenPoint a = face.points[c[0]];
+            const ScreenPoint b = face.points[c[1]];
+            const ScreenPoint d = face.points[c[2]];
+            const std::int64_t signedArea = static_cast<std::int64_t>(b.x - a.x) * (d.y - a.y)
+                                          - static_cast<std::int64_t>(b.y - a.y) * (d.x - a.x);
+            if (t == 0) first = signedArea;
+            if ((signedArea > 0) != (first > 0)) ++wrong;
+            total += std::abs(signedArea);
+        }
+        return {total, wrong};
+    }
+}
+
+TEST_CASE("Un polygone est decoupe en triangles qui le couvrent exactement", "[scene3d]") {
+    const std::vector<std::vector<ScreenPoint>> shapes{
+        {{0, 0}, {10, 0}, {10, 10}},
+        {{0, 0}, {10, 0}, {10, 10}, {0, 10}},
+        // Une fleche : un sommet est rentrant.
+        {{0, 0}, {10, 5}, {0, 10}, {3, 5}},
+        // Une touffe d'herbe a trois pointes, comme celles de la scene.
+        {{-9, 0}, {-11, 75}, {-3, 30}, {0, 100}, {3, 30}, {11, 65}, {9, 0}}};
+    for (const auto& shape : shapes) {
+        for (const bool reversed : {false, true}) {
+            std::vector<ScreenPoint> points = shape;
+            if (reversed) std::ranges::reverse(points);
+            const Face face = Polygon(points);
+            const FaceTriangles triangles = Triangulate(face);
+            REQUIRE(triangles.count == points.size() - 2);
+            const auto [area, wrong] = TrianglesArea(face, triangles);
+            REQUIRE(area == DoubleArea(points));
+            REQUIRE(wrong == 0);
+        }
+    }
+}
+
+TEST_CASE("Un polygone aplati ou trop petit est decoupe sans erreur", "[scene3d]") {
+    REQUIRE(Triangulate(Polygon({{0, 0}, {5, 5}})).count == 0);
+    // Trois points alignes : le triangle est plat, mais il existe.
+    REQUIRE(Triangulate(Polygon({{0, 0}, {5, 5}, {10, 10}})).count == 1);
+    const FaceTriangles line = Triangulate(Polygon({{0, 0}, {5, 5}, {10, 10}, {15, 15}}));
+    REQUIRE(line.count == 2);
+    for (std::size_t t = 0; t < line.count; ++t) {
+        for (const std::uint8_t corner : line.corners[t]) REQUIRE(corner < 4);
+    }
+}
+
+TEST_CASE("Toutes les faces de la scene se decoupent en triangles exacts", "[scene3d]") {
+    World world{8, 6};
+    world.GetCell({3, 2}) = Cell{Terrain::Obstacle};
+    world.GetCell({4, 3}).SetElevation(2);
+    for (int y = 0; y < 6; ++y) {
+        for (int x = 0; x < 8; ++x) {
+            if (world.GetCell({x, y}).GetTerrain() == Terrain::Prairie) world.GetCell({x, y}).SetVegetation(90);
+        }
+    }
+    for (const Face& face : BuildScene(world, {}, 1.0, OrbitCamera{8, 6}, Screen, std::nullopt)) {
+        const FaceTriangles triangles = Triangulate(face);
+        std::vector<ScreenPoint> outline(face.points.begin(), face.points.begin() + face.pointCount);
+        REQUIRE(triangles.count == face.pointCount - 2);
+        REQUIRE(TrianglesArea(face, triangles).first == DoubleArea(outline));
+    }
+}

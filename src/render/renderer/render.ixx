@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Le rendu Win32/GDI : il dessine l'état sans le modifier.
+ * @brief Le rendu Win32/GDI et Direct3D 11 : il dessine l'état sans le modifier.
  */
 export module ecosim.render;
 
@@ -10,6 +10,7 @@ export import ecosim.window;
 import ecosim.benchmark;
 import ecosim.camera;
 import ecosim.chart;
+import ecosim.gpu_scene;
 import ecosim.settings_form;
 import ecosim.layout;
 
@@ -163,9 +164,17 @@ namespace ecosim {
     void DrawFlatMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
                      std::optional<Position> selected, const FlatView& view, GroundCache& ground);
     /// @brief Dessine la carte en 3D.
+    ///
+    /// Les polygones sont remplis par la carte graphique quand elle est utilisable, sinon par GDI.
+    /// @param canvas Image à compléter.
+    /// @param simulation Photo de la simulation.
+    /// @param progress Part écoulée de la génération, de 0 à 1.
+    /// @param selected Case choisie, le cas échéant.
+    /// @param camera Point de vue.
+    /// @param gpu Carte graphique à utiliser ; nul pour dessiner avec GDI.
     /// @ingroup affichage
     void DrawOrbitMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
-                      std::optional<Position> selected, const OrbitCamera& camera);
+                      std::optional<Position> selected, const OrbitCamera& camera, GpuScene* gpu = nullptr);
     /// @brief Dessine les compteurs, l'aide et les boutons par-dessus la carte.
     /// @param canvas Image à compléter.
     /// @param simulation Photo de la simulation.
@@ -204,6 +213,8 @@ export namespace ecosim {
 
         /// @brief Fond de la carte 2D, gardé d'une image à l'autre.
         GroundCache ground;
+        /// @brief Carte graphique qui remplit la 3D ; créée à la première image en 3D, et vide si Direct3D n'est pas utilisable.
+        std::unique_ptr<GpuScene> gpu;
         /// @brief Navigation à afficher.
         const UiController& controller;
         /// @brief Identifiant de la fenêtre.

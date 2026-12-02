@@ -41,6 +41,9 @@ Une tâche n'est terminée que si ces deux règles sont respectées.
   `docs/generate_diagrams.py` : les modifier dès qu'une classe ou interface est ajoutée,
   supprimée ou renommée, ou qu'un héritage, une possession, une référence, une dépendance
   (y compris dans le corps d'une fonction) ou une méthode affichée change.
+- Les **graphiques de performance** (`docs/images/perf_*.svg`) sont tracés par
+  `docs/perf_charts.py` d'après les mesures de `docs/perf_data.json` : pour de nouvelles mesures,
+  mettre à jour ce fichier (avec ses conditions de mesure), jamais les SVG.
 - Le schéma **« qui fait quoi »** (`docs/images/fils_et_workers.svg`, page Architecture) est
   décrit à la main dans `docs/flow_diagram.py` : le modifier dès que la boucle principale, le
   thread de calcul, le partage entre workers ou les étapes d'une génération changent, ou
@@ -97,7 +100,7 @@ La première configuration télécharge Catch2. `EcoSim.exe` ouvre une fenêtre 
 - La **simplicité** prime sur un découpage SOLID poussé : ne pas redécouper `UiController`
   ni recréer des hiérarchies pour les dessinateurs.
 - Dans `src/ui`, pas de dossier par module.
-- Écarts avec le sujet : Win32/GDI au lieu de Raylib, C++23 au lieu de C++20, déplacement
+- Écarts avec le sujet : Win32/GDI et Direct3D 11 (pour la 3D) au lieu de Raylib, C++23 au lieu de C++20, déplacement
   libre au lieu du choix d'une cellule voisine.
 
 ## Avant de dire que c'est terminé

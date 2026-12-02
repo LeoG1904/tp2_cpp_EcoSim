@@ -34,8 +34,9 @@ namespace ecosim {
             DrawStatsScreen(canvas, simulation, playback, controller.Charts(), controller.Pointer());
         } else {
             if (controller.IsShowing3D()) {
+                if (!gpu) gpu = std::make_unique<GpuScene>();
                 DrawOrbitMap(canvas, simulation, playback.progress, controller.SelectedCell(),
-                             controller.Camera());
+                             controller.Camera(), gpu.get());
             } else {
                 DrawFlatMap(canvas, simulation, playback.progress, controller.SelectedCell(),
                             controller.Flat(), ground);

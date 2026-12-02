@@ -215,9 +215,10 @@ La même vue sert au dessin et aux clics, qui restent ainsi toujours d'accord.
 
 ## La 3D
 
-La 3D n'utilise pas la carte graphique. ecosim::OrbitCamera projette chaque point de l'espace
-sur l'écran, ecosim::BuildScene produit une liste de polygones, et ceux-ci sont dessinés **du
-plus loin au plus proche** (algorithme du peintre) : les objets proches recouvrent les autres.
+La 3D se fait en deux temps. Le **processeur** construit la scène : ecosim::OrbitCamera projette
+chaque point de l'espace sur l'écran, et ecosim::BuildScene produit une liste de polygones, rangés
+**du plus loin au plus proche** (algorithme du peintre) : les objets proches recouvrent les autres.
+La **carte graphique** remplit ensuite ces polygones, avec Direct3D 11 (ecosim::GpuScene).
 
 Sur une carte plate, le sol ne cache rien : il est dessiné en premier, puis les volumes. Avec du
 relief, les cases sont rangées de la plus lointaine à la plus proche, et chacune est dessinée
@@ -228,9 +229,64 @@ un ordre sûr : une case n'en cache jamais une qui est dessinée après elle. Un
 Pour viser une case, ecosim::OrbitCamera::PickCell descend le rayon de la souris palier par
 palier : ecosim::InputSource lui transmet donc la carte affichée.
 
+### Le remplissage par la carte graphique
+
+ecosim::GpuScene est dans `src/render`, comme tout ce qui touche à Windows. Elle ne change pas la
+construction de la scène, qui reste en C++ pur dans `src/ui` et se teste sans fenêtre.
+
+1. Chaque polygone est découpé en triangles (ecosim::Triangulate). Une touffe d'herbe n'est pas
+   convexe : un simple éventail ne la couvrirait pas.
+2. Les sommets, en pixels, sont écrits par lots dans la mémoire de la carte graphique. Un petit
+   programme de sommets les place sur l'image, un petit programme de pixels leur garde leur couleur.
+3. La carte graphique remplit les triangles **dans l'ordre de la liste**, sans tampon de profondeur :
+   c'est l'ordre du peintre qui décide de ce qui est recouvert.
+4. L'image est lue puis copiée dans celle de ecosim::Canvas, où GDI dessine les textes, les
+   boutons et les panneaux par-dessus.
+
+La carte graphique utilisée est celle que Windows choisit par défaut. Si elle est absente, ou si
+une étape échoue, ecosim::GpuScene::IsAvailable devient faux : la 3D est alors dessinée avec GDI,
+comme avant. Le dessin logiciel de Direct3D n'est jamais utilisé, car il serait plus lent que GDI.
+Les deux méthodes remplissent les mêmes polygones, mais pas exactement les mêmes pixels au bord :
+environ 2 % des pixels diffèrent sur une carte de 48 × 27.
+
+## Les performances
+
+Les graphiques sont tracés d'après les mesures de `docs/perf_data.json`, qui garde aussi leurs
+conditions : version `Release`, image de 1920 × 1080 dessinée hors écran, médianes de plusieurs
+exécutions. Les durées servent à comparer les méthodes entre elles.
+
+### L'image 3D, avec GDI et avec Direct3D
+
+@image html perf_3d.svg "Durée d'une image 3D selon la taille de la carte" width=100%
+
+<a href="perf_3d.svg" target="_blank">Ouvrir ce graphique en grand</a>
+
+Direct3D est de 2 à 4 fois plus rapide, et l'écart grandit avec la carte. Il reste un coût fixe
+de copie de l'image, d'environ 1 ms.
+
+### Où passe le temps avec Direct3D
+
+@image html perf_3d_repartition.svg "Répartition du temps d'une image 3D avec Direct3D" width=100%
+
+<a href="perf_3d_repartition.svg" target="_blank">Ouvrir ce graphique en grand</a>
+
+Sur une grande carte, la construction de la scène par le processeur représente presque tout le
+temps : la carte graphique ne coûte plus que quelques pourcents. Pour aller plus loin, il faudrait
+projeter les points sur la carte graphique.
+
+### Le calcul d'une génération
+
+@image html perf_generation.svg "Durée d'une génération, sans et avec les workers" width=100%
+
+<a href="perf_generation.svg" target="_blank">Ouvrir ce graphique en grand</a>
+
+Les workers (voir la partie « Les workers ») répartissent les décisions, les déplacements et le calcul
+des poussées. Le gain croît avec le nombre d'animaux, car un partage ne se fait qu'au-delà de 64
+animaux et coûte un peu de synchronisation.
+
 ## Limites techniques
 
-- Le rendu utilise Win32/GDI : il ne fonctionne que sous Windows.
+- Le rendu utilise Win32/GDI et Direct3D 11 : il ne fonctionne que sous Windows.
 - La vitesse d'une espèce ne coûte pas d'énergie ; seul l'écart dû au gène de vitesse en coûte.
 - Les obstacles ne bloquent pas la vue des animaux.
 - La 3D n'a ni textures ni éclairage dynamique.
@@ -245,7 +301,7 @@ CMake construit trois cibles qui correspondent aux couches.
 | --- | --- | --- |
 | `ecosim_core` | moteur | bibliothèque standard |
 | `ecosim_ui` | interface | `ecosim_core` |
-| `EcoSim` | affichage Windows | `ecosim_ui`, `user32`, `gdi32` |
+| `EcoSim` | affichage Windows | `ecosim_ui`, `user32`, `gdi32`, `d3d11`, `d3dcompiler` |
 
 Les tests ne compilent aucun code Windows. Ils sont dans le dossier `tests/`, organisé comme
 `src/`.

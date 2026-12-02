@@ -345,6 +345,63 @@ namespace {
 }
 
 namespace ecosim {
+    FaceTriangles Triangulate(const Face& face) {
+        FaceTriangles result{};
+        const std::size_t count = face.pointCount;
+        if (count < 3) return result;
+        const auto add = [&result](const std::size_t a, const std::size_t b, const std::size_t c) {
+            result.corners[result.count++] = {static_cast<std::uint8_t>(a), static_cast<std::uint8_t>(b),
+                                              static_cast<std::uint8_t>(c)};
+        };
+        // Produit vectoriel de (a, b) et (a, c) : son signe donne le sens du virage en a.
+        const auto cross = [&face](const std::size_t a, const std::size_t b, const std::size_t c) {
+            const ScreenPoint& p = face.points[a];
+            const ScreenPoint& q = face.points[b];
+            const ScreenPoint& r = face.points[c];
+            return static_cast<std::int64_t>(q.x - p.x) * (r.y - p.y) - static_cast<std::int64_t>(q.y - p.y) * (r.x - p.x);
+        };
+        std::int64_t area = 0;
+        for (std::size_t i = 0; i < count; ++i) {
+            const ScreenPoint& p = face.points[i];
+            const ScreenPoint& q = face.points[(i + 1) % count];
+            area += static_cast<std::int64_t>(p.x) * q.y - static_cast<std::int64_t>(q.x) * p.y;
+        }
+        const std::int64_t turn = area >= 0 ? 1 : -1;
+        std::array<std::size_t, MaxFacePoints> rest{};
+        std::iota(rest.begin(), rest.begin() + count, std::size_t{0});
+        std::size_t left = count;
+        while (left > 3) {
+            bool clipped = false;
+            for (std::size_t i = 0; i < left && !clipped; ++i) {
+                const std::size_t before = rest[(i + left - 1) % left];
+                const std::size_t tip = rest[i];
+                const std::size_t after = rest[(i + 1) % left];
+                // Une oreille est un sommet convexe dont le triangle ne contient aucun autre sommet.
+                if (cross(before, tip, after) * turn <= 0) continue;
+                bool empty = true;
+                for (std::size_t j = 0; j < left && empty; ++j) {
+                    const std::size_t other = rest[j];
+                    if (other == before || other == tip || other == after) continue;
+                    empty = !(cross(before, tip, other) * turn >= 0 && cross(tip, after, other) * turn >= 0
+                              && cross(after, before, other) * turn >= 0);
+                }
+                if (!empty) continue;
+                add(before, tip, after);
+                std::copy(rest.begin() + static_cast<std::ptrdiff_t>(i) + 1, rest.begin() + left,
+                          rest.begin() + static_cast<std::ptrdiff_t>(i));
+                --left;
+                clipped = true;
+            }
+            if (!clipped) {
+                // Contour aplati ou croisé : on le couvre au mieux, en éventail.
+                for (std::size_t i = 1; i + 1 < left; ++i) add(rest[0], rest[i], rest[i + 1]);
+                return result;
+            }
+        }
+        add(rest[0], rest[1], rest[2]);
+        return result;
+    }
+
     // En dessous de 5, la case est considérée comme rase.
     int GrassTuftCount(const int vegetation) {
         if (vegetation < 5) return 0;

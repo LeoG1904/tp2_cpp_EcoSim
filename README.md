@@ -18,7 +18,7 @@ Le premier lancement de CMake avec les tests activés récupère **Catch2** depu
 
 Si `cmake-build-debug` est déjà configuré, la commande `cmake --build cmake-build-debug --parallel` suffit pour reconstruire l'application dans **le même répertoire**.
 
-L'application fonctionne sous Windows et utilise Win32/GDI pour l'affichage. La compilation et les tests ont été vérifiés avec ce rendu.
+L'application fonctionne sous Windows. Elle utilise Win32/GDI pour l'affichage, et **Direct3D 11** pour remplir les polygones de la vue 3D avec la carte graphique ; sans carte graphique utilisable, la 3D est dessinée avec GDI. La compilation et les tests ont été vérifiés avec ce rendu.
 
 ## Réglages de l'accueil
 
@@ -30,23 +30,23 @@ Les boutons situés sous les colonnes remplacent tous les réglages. Chaque vale
 
 | Préréglage | Ce qui change par rapport aux valeurs par défaut | Comportement observé (carte 42 × 26) |
 | --- | --- | --- |
-| **Équilibre** | Repousse de la végétation 2, fuite des cerfs 50 % et des lapins 75 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations dans **69 %** des cas (400 cartes, de 67 à 73 % selon la série de 100). À 1000 générations, elles ne sont plus toutes là que dans 22 % des cas (200 cartes) |
-| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 250 générations. La moitié des extinctions a lieu avant la génération 105 environ pour les lapins et 162 pour les cerfs, qui dépensent peu d'énergie. La faim cause 85 % des morts chez les cerfs et 73 % chez les lapins |
-| **Invasion** | Beaucoup plus de loups au départ (une case sur onze), aucune fuite, meute 3 | Sur 100 cartes, la moitié des extinctions a lieu avant la génération 12 environ pour les cerfs comme pour les lapins, par capture. À la génération 100, il ne reste ni cerf ni lapin |
+| **Équilibre** | Repousse de la végétation 2, fuite des cerfs 50 % et des lapins 75 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations dans **68,5 %** des cas (400 cartes, de 64 à 71 % selon la série de 100). À 1000 générations, elles ne sont plus toutes là que dans 16,5 % des cas (200 cartes) |
+| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 250 générations. La moitié des extinctions a lieu avant la génération 104 environ pour les lapins et 159 pour les cerfs, qui dépensent peu d'énergie. La faim cause 86 % des morts chez les cerfs et 74 % chez les lapins |
+| **Invasion** | Beaucoup plus de loups au départ (une case sur onze), aucune fuite, meute 3 | Sur 100 cartes, la moitié des extinctions a lieu avant la génération 12 environ pour les cerfs comme pour les lapins, par capture. À la génération 100, il ne reste ni cerf ni lapin dans 99 simulations sur 100 |
 
 Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces.
 
-**Les limites de l'Équilibre.** Les espèces qui manquent le plus souvent sont les renards : sur les 400 cartes ci-dessus, ils sont encore là à 400 générations dans 78 % des cas, les cerfs dans 91 %, les loups dans 92 % et les lapins dans 99,5 %. Sur 100 autres cartes, les quatre espèces sont là à 400 générations dans 66 % des cas sans [génétique](#génétique) et dans 90 % sans [soif](#soif). Au-delà de 400 générations, l'équilibre se défait peu à peu : à 1000 générations, sur 200 cartes, il reste des cerfs sur 85, des lapins sur 194, des loups sur 147 et des renards sur 103.
+**Les limites de l'Équilibre.** Les espèces qui manquent le plus souvent sont les renards : sur les 400 cartes ci-dessus, ils sont encore là à 400 générations dans 79 % des cas, les loups dans 90 %, les cerfs dans 93 % et les lapins dans 99 %. Sur 100 autres cartes, les quatre espèces sont là à 400 générations dans 68 % des cas sans [génétique](#génétique) et dans 90 % sans [soif](#soif). Au-delà de 400 générations, l'équilibre se défait peu à peu : à 1000 générations, sur 200 cartes, il reste des cerfs sur 70, des lapins sur 192, des loups sur 145 et des renards sur 93.
 
 **Les préréglages dépendent de la taille.** « Équilibre » a été réglé pour une carte d'environ 42 × 26 :
 
 | Taille | Les quatre espèces à 400 générations | Plus aucun cerf ni lapin |
 | --- | --- | --- |
-| 10 × 10 | 0 % (200 cartes) | 76 % |
-| 20 × 14 | 4,5 % (200 cartes) | 9 % |
-| 30 × 20 | 30 % (200 cartes) | 0,5 % |
-| 42 × 26 | 69 % (400 cartes) | 0 % |
-| 48 × 27 | 75 % (200 cartes) | 0 % |
+| 10 × 10 | 0 % (200 cartes) | 78,5 % |
+| 20 × 14 | 4,5 % (200 cartes) | 8,5 % |
+| 30 × 20 | 30 % (200 cartes) | 1 % |
+| 42 × 26 | 68,5 % (400 cartes) | 0 % |
+| 48 × 27 | 76,5 % (200 cartes) | 0 % |
 | 80 × 45 | 100 % (40 cartes) | 0 % |
 
 « Famine » et « Invasion » gardent leur effet aux tailles mesurées (10 × 10, 20 × 14, 48 × 27 et 80 × 45) : à la fin de l'observation (250 générations pour « Famine », 100 pour « Invasion »), il ne reste ni cerf ni lapin dans aucune des 40 simulations de chaque taille. Au-delà de 80 × 45, aucun préréglage n'a été mesuré.
@@ -146,6 +146,48 @@ Mesures sur un ordinateur de développement, en version **optimisée** (`Release
 Les images sont mesurées avec la population de départ, avant que les animaux se multiplient : elles sont ensuite plus lentes. Elles ont été mesurées avant l'ajout des collisions, qui n'ajoute pas de dessin.
 
 Elles datent aussi d'avant le relief. Comparé à une carte plate, de 42 × 26 à 200 × 120, un relief de 3 ou 4 paliers a allongé une image 3D de 5 à 20 % et une image 2D de 20 à 35 % (mesures en version `Debug`, utiles pour la comparaison seulement).
+
+### Dessin 3D par la carte graphique
+
+La 3D est construite par le processeur : la caméra projette chaque point, puis les polygones sont rangés du plus loin au plus proche (algorithme du peintre). Le **remplissage** de ces polygones, qui coûtait le plus, est confié à la carte graphique avec **Direct3D 11** : elle remplit les mêmes polygones, dans le même ordre, sans tampon de profondeur, puis l'image est copiée dans celle de la fenêtre, où GDI dessine les textes, les boutons et les courbes. Les polygones non convexes, comme une touffe d'herbe, sont d'abord découpés en triangles. Si Direct3D n'est pas utilisable (pas de carte graphique, ou erreur en cours de route), la 3D est dessinée avec GDI comme avant.
+
+Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), après 20 générations avec les réglages par défaut. Chaque valeur est la médiane de 15 images, puis de 3 exécutions :
+
+| Carte | Polygones | Animaux | Image 3D avec GDI | Image 3D avec Direct3D | Gain |
+| --- | --- | --- | --- | --- | --- |
+| 24 × 14 | 2 555 | 106 | 10,7 ms | 5,1 ms | ×2,1 |
+| 48 × 27 | 9 651 | 391 | 25 ms | 9,6 ms | ×2,6 |
+| 100 × 100 | 74 661 | 3 114 | 143,8 ms | 40,7 ms | ×3,5 |
+| 150 × 150 | 161 129 | 6 422 | 305,3 ms | 84,6 ms | ×3,6 |
+| 200 × 200 | 291 465 | 11 867 | 541,3 ms | 145,6 ms | ×3,7 |
+| 300 × 300 | 655 004 | 26 735 | 1 212 ms | 325,3 ms | ×3,7 |
+
+![Durée d'une image 3D avec GDI et avec Direct3D](docs/images/perf_3d.svg)
+
+- **Ce qui reste au processeur :** la construction de la scène (projection, tri et découpe) représente de 60 % de l'image à 48 × 27 à 88 % à 300 × 300. Sur les grandes cartes, la carte graphique ne coûte plus que 5 à 10 % : pour aller plus loin, il faudrait projeter les points sur la carte graphique au lieu de les projeter sur le processeur.
+- **Une image presque identique :** les polygones sont les mêmes, mais les deux méthodes ne remplissent pas exactement les mêmes pixels au bord d'un polygone. Sur la même scène, environ 2 % des pixels diffèrent à 48 × 27 et 5 % à 100 × 100, surtout autour des touffes d'herbe, un peu plus fines avec Direct3D. Ni l'une ni l'autre ne lisse les bords.
+- **Démarrage :** à la première image en 3D, la création de Direct3D et des deux petits programmes de la carte graphique prend environ 86 ms, puis la première image environ 18 ms.
+- **Carte graphique utilisée :** celle que Windows choisit par défaut. Sur l'ordinateur des mesures, c'est le processeur graphique intégré à Intel, et non la carte NVIDIA, qui est aussi présente. Le dessin logiciel de Direct3D (WARP) n'est jamais utilisé : il serait plus lent que GDI.
+- **Tests :** le découpage en triangles (`Triangulate`) est en C++ pur et testé. Le dessin par la carte graphique est dans `src/render`, et n'est pas testé automatiquement.
+
+![Répartition du temps d'une image 3D avec Direct3D](docs/images/perf_3d_repartition.svg)
+
+### Durée d'une génération
+
+Mesures dans les mêmes conditions (médiane de 25 générations après 20 générations d'échauffement, puis de 3 exécutions), sur un processeur de 24 threads : 22 workers et le thread de calcul.
+
+| Carte | Animaux | Sans workers | Avec workers | Gain |
+| --- | --- | --- | --- | --- |
+| 24 × 14 | 290 | 2,5 ms | 1,8 ms | ×1,4 |
+| 48 × 27 | 956 | 10 ms | 3,9 ms | ×2,6 |
+| 100 × 100 | 8 242 | 76,8 ms | 19,7 ms | ×3,9 |
+| 150 × 150 | 14 483 | 160,3 ms | 34,4 ms | ×4,7 |
+| 200 × 200 | 28 704 | 332,4 ms | 67,8 ms | ×4,9 |
+| 300 × 300 | 64 689 | 959,3 ms | 176,7 ms | ×5,4 |
+
+![Durée d'une génération sans et avec les workers](docs/images/perf_generation.svg)
+
+L'écartement des corps un petit pas sur trois (voir les [collisions](#collisions)) ramène le calcul d'une génération de 11,8 à 9,9 ms sur 10 cartes de 42 × 26 avec « Équilibre ».
 
 ### Fond de la carte 2D
 
@@ -341,10 +383,10 @@ Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies
 
 | Espèce encore présente | Sans soif | Avec soif |
 | --- | --- | --- |
-| Cerfs | 81 | 65 |
-| Lapins | 61 | 43 |
-| Loups | 90 | 61 |
-| Renards | 27 | 7 |
+| Cerfs | 81 | 64 |
+| Lapins | 59 | 39 |
+| Loups | 94 | 54 |
+| Renards | 28 | 7 |
 
 ## Reproduction
 
@@ -388,16 +430,16 @@ Sur 100 cartes de 42 × 26, réglages de départ, moyenne des gènes à 400 gén
 
 | Espèce (cartes retenues) | Vitesse | Vue | Taille |
 | --- | --- | --- | --- |
-| Lapins (48) | **105,2 %** (39) | **95,9 %** (9) | **87,1 %** (2) |
-| Cerfs (65) | **102,9 %** (52) | 100,1 % (35) | **97,5 %** (15) |
-| Loups (35) | 99,7 % (16) | 101,0 % (22) | 100,7 % (16) |
-| Renards (0) | trop peu de cartes | | |
+| Lapins (48) | **106,1 %** (43) | **97,7 %** (14) | **90,8 %** (5) |
+| Cerfs (70) | **103,0 %** (54) | 99,6 % (31) | **97,6 %** (19) |
+| Loups (37) | 99,4 % (17) | 100,2 % (17) | 99,7 % (17) |
+| Renards (4) | trop peu de cartes | | |
 
-- **Les herbivores évoluent** : ils deviennent plus rapides et plus petits, et les lapins voient aussi un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,5 % à 100 générations, 95,9 % à 200 et 87,1 % à 400.
+- **Les herbivores évoluent** : ils deviennent plus rapides et plus petits, et les lapins voient aussi un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,7 % à 100 générations, 96,1 % à 200 et 90,8 % à 400.
 - **Les loups** ne montrent pas de tendance nette, et les **renards** survivent trop rarement pour conclure.
 - **Pourquoi la petite taille ?** Elle coûte moins d'énergie et permet de se reproduire avec moins, ce qui l'avantage probablement ; la part de chaque cause n'a pas été mesurée.
 - **Une partie peut s'écarter de la tendance :** sur une seule carte, le hasard compte beaucoup, surtout pour une petite population.
-- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 65 et 75, lapins 43 et 48, loups 61 et 58, renards 7 et 6).
+- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 64 et 77, lapins 39 et 48, loups 54 et 60, renards 7 et 8).
 
 ## Mâles et femelles à l'écran
 
@@ -471,7 +513,7 @@ Sur la carte, le bouton **Vue 3D** change l'affichage sans toucher à la simulat
 
 Les obstacles sont des blocs, les cerfs des modèles jaunes, les lapins de petits modèles clairs, les loups des modèles rouges plus hauts et les renards de petits modèles violets (avec des détails selon le [sexe](#mâles-et-femelles-à-lécran)), orientés dans le sens du déplacement. La couleur des prairies suit la végétation. Des touffes d'herbe y poussent : une case rase (végétation inférieure à 5) n'en a pas, puis leur nombre (jusqu'à cinq) et leur hauteur augmentent avec la végétation. Elles raccourcissent quand un cerf ou un lapin broute et repoussent au fil des générations. Avec la repousse par défaut de 1 par génération, la croissance est progressive ; le réglage **Repousse végétation** l'accélère. La vue choisie est conservée après **Recommencer** et le retour au menu ; la position de la caméra aussi, tant que la taille de la carte ne change pas.
 
-Limites de cette première version : le rendu est calculé par le processeur et dessiné avec Win32/GDI, sans carte graphique, textures ni éclairage dynamique. En 3D, les modèles d'animaux proches peuvent encore se chevaucher ; le panneau d'une case donne les effectifs réels. La caméra vise toujours le centre de la carte. La sélection vise le dessus ou le flanc d'une case, mais ignore les blocs : cliquer sur le haut d'un obstacle peut choisir la case située derrière. Avec du relief, un animal qui touche le bord d'une marche peut paraître légèrement coupé par elle ou passer devant.
+Limites de cette première version : la scène est construite par le processeur, et ses polygones sont remplis par la carte graphique avec Direct3D 11 (ou par GDI si elle n'est pas utilisable), sans textures ni éclairage dynamique. En 3D, les modèles d'animaux proches peuvent encore se chevaucher ; le panneau d'une case donne les effectifs réels. La caméra vise toujours le centre de la carte. La sélection vise le dessus ou le flanc d'une case, mais ignore les blocs : cliquer sur le haut d'un obstacle peut choisir la case située derrière. Avec du relief, un animal qui touche le bord d'une marche peut paraître légèrement coupé par elle ou passer devant.
 
 ## Règles de la simulation
 
@@ -511,6 +553,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/render/renderer/` | Classe `Win32Renderer` : choisit ce qu'il faut dessiner. |
 | `src/render/painters/` | Une fonction de dessin par écran ou élément. |
 | `src/render/gdi/` | Classe `Canvas` : image en mémoire, fonds, textes, boutons et polices. |
+| `src/render/gpu/` | Classe `GpuScene` : Direct3D 11, remplit les polygones de la vue 3D avec la carte graphique. |
 | `src/app/main.cpp` | Assemblage des objets et boucle principale. |
 | `tests/` | Tests du monde, des animaux, de la simulation et de la logique d'interface. |
 
@@ -520,7 +563,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | --- | --- | --- |
 | `ecosim_core` | Moteur : monde, animaux, simulation, horloge | bibliothèque standard |
 | `ecosim_ui` | Logique d'interface en C++ pur | `ecosim_core` |
-| `EcoSim` | Fenêtre, entrées et dessin Win32/GDI | `ecosim_ui`, `user32`, `gdi32` |
+| `EcoSim` | Fenêtre, entrées, dessin Win32/GDI et Direct3D 11 | `ecosim_ui`, `user32`, `gdi32`, `d3d11`, `d3dcompiler` |
 
 Les tests ne compilent aucun code Windows. Le moteur peut être construit seul avec `cmake --build cmake-build-debug --target ecosim_core`. Un autre rendu doit implémenter `View` et `InputSource`.
 
