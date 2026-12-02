@@ -273,6 +273,120 @@ namespace {
         return std::lerp(height(path[step]), height(path[step + 1]), along - static_cast<double>(step));
     }
 
+    /// @brief Les blocs d'un animal, posés par rapport à lui : en avant de son centre, et sur le côté.
+    ///
+    /// Tout suit son sens de marche, son âge et son gène de taille.
+    struct ModelParts {
+        /// @brief Reçoit les blocs.
+        std::vector<Box>& boxes;
+        /// @brief Espèce.
+        ecosim::AnimalKind kind;
+        /// @brief Centre, sur l'axe des colonnes.
+        double x;
+        /// @brief Centre, sur l'axe des lignes.
+        double z;
+        /// @brief Sens de la marche, en radians.
+        double heading;
+        /// @brief Échelle : l'âge et le gène de taille.
+        double scale;
+
+        /// @brief Ajoute un bloc.
+        /// @param forward Position en avant du centre, avant l'échelle.
+        /// @param side Position sur le côté, avant l'échelle.
+        /// @param halfAlong Demi-longueur dans le sens de la marche.
+        /// @param halfAcross Demi-largeur.
+        /// @param bottom Hauteur du dessous.
+        /// @param top Hauteur du dessus.
+        /// @param color Couleur du dessus.
+        void Add(const double forward, const double side, const double halfAlong, const double halfAcross,
+                 const double bottom, const double top, const Color color) const {
+            boxes.push_back({x + (std::cos(heading) * forward - std::sin(heading) * side) * scale,
+                             z + (std::sin(heading) * forward + std::cos(heading) * side) * scale,
+                             halfAlong * scale, halfAcross * scale, bottom * scale, top * scale, heading,
+                             color, FaceKind::Animal, kind});
+        }
+    };
+
+    /// @brief Les mesures du corps d'un animal, partagées par ses détails.
+    struct BodyShape {
+        /// @brief Rayon de la tête.
+        double head;
+        /// @brief Position de la tête, en avant du centre.
+        double headAt;
+        /// @brief Hauteur du dessus de la tête.
+        double headTop;
+    };
+
+    /// @brief Ajoute les détails d'un jeune : taches, courtes oreilles ou queue courte.
+    void AddYoungDetails(const ModelParts& model, const ecosim::SpeciesStyle& style, const ecosim::SexLook& look,
+                         const BodyShape& body) {
+        switch (model.kind) {
+            case ecosim::AnimalKind::Deer:
+                // Le faon a le dos taché de blanc.
+                for (const auto& [forward, side] : {std::pair{-0.07, -0.04}, std::pair{-0.02, 0.045},
+                                                    std::pair{0.05, -0.03}}) {
+                    model.Add(forward, side, 0.022, 0.022, style.height, style.height + 0.012, look.accent);
+                }
+                break;
+            case ecosim::AnimalKind::Rabbit:
+                // Le lapereau n'a que de courtes oreilles.
+                for (const double side : {-1.0, 1.0}) {
+                    model.Add(body.headAt - 0.03, side * 0.036, 0.016, 0.022, body.headTop, body.headTop + 0.05,
+                              look.accent);
+                }
+                break;
+            case ecosim::AnimalKind::Wolf:
+                // Le louveteau a deux petites oreilles rondes.
+                for (const double side : {-1.0, 1.0}) {
+                    model.Add(body.headAt - 0.02, side * 0.07, 0.025, 0.028, body.headTop, body.headTop + 0.06,
+                              look.accent);
+                }
+                break;
+            case ecosim::AnimalKind::Fox:
+                // Le renardeau a une queue courte.
+                model.Add(-style.length / 2.0 - 0.035, 0.0, 0.04, 0.032, 0.08, 0.15, look.body);
+                break;
+        }
+    }
+
+    /// @brief Ajoute les détails d'un adulte, selon son espèce et son sexe : bois, oreilles, crinière, museau ou queue.
+    void AddAdultDetails(const ModelParts& model, const ecosim::SpeciesStyle& style, const ecosim::SexLook& look,
+                         const BodyShape& body, const bool male) {
+        switch (model.kind) {
+            case ecosim::AnimalKind::Deer:
+                // Le cerf porte des bois : une perche et une branche de chaque côté.
+                if (!male) break;
+                for (const double side : {-1.0, 1.0}) {
+                    model.Add(body.headAt, side * 0.05, 0.014, 0.014, body.headTop, body.headTop + 0.17, look.accent);
+                    model.Add(body.headAt, side * 0.095, 0.014, 0.045, body.headTop + 0.09, body.headTop + 0.12,
+                              look.accent);
+                }
+                break;
+            case ecosim::AnimalKind::Rabbit:
+                // Les lapins ont de longues oreilles : bleues pour le mâle, roses pour la femelle.
+                for (const double side : {-1.0, 1.0}) {
+                    model.Add(body.headAt - 0.03, side * 0.032, 0.014, 0.018, body.headTop, body.headTop + 0.13,
+                              look.accent);
+                }
+                break;
+            case ecosim::AnimalKind::Wolf:
+                // Le loup a une crinière sombre, la louve un museau clair.
+                if (male) {
+                    model.Add(body.headAt * 0.55, 0.0, 0.055, style.thickness * 0.68, style.height * 0.55,
+                              style.height + 0.05, look.accent);
+                } else {
+                    model.Add(body.headAt + body.head, 0.0, 0.035, body.head * 0.6, style.height - body.head * 0.6,
+                              style.height + body.head * 0.2, look.accent);
+                }
+                break;
+            case ecosim::AnimalKind::Fox:
+                // Les renards ont une longue queue ; celle du mâle a le bout blanc.
+                model.Add(-style.length / 2.0 - 0.07, 0.0, 0.075, 0.032, 0.08, 0.15, look.body);
+                if (male) model.Add(-style.length / 2.0 - 0.17, 0.0, 0.035, 0.034, 0.08, 0.155, look.accent);
+                break;
+        }
+    }
+
     /// @brief Construit le modèle d'un animal, orienté dans le sens de sa marche, avec les détails de son sexe ou de son jeune âge.
     /// @param boxes Reçoit les blocs du modèle ; son contenu précédent est effacé, mais sa mémoire est réutilisée.
     /// @param kind Espèce.
@@ -288,83 +402,14 @@ namespace {
         const ecosim::SpeciesStyle& style = ecosim::StyleOf(kind);
         const ecosim::SexLook& look = ecosim::LookOf(kind, sex, age);
         const bool young = ecosim::IsYoung(age);
-        const bool male = sex == ecosim::Sex::Male;
-        const double scale = (young ? ecosim::YoungScale : 1.0) * build;
+        const ModelParts model{boxes, kind, x, z, heading, (young ? ecosim::YoungScale : 1.0) * build};
         // Un jeune a la tête grosse pour son corps.
         const double head = std::min(0.08, style.thickness / 2.0) * (young ? 1.25 : 1.0);
-        const double headAt = style.length * 0.55;
-        const double headTop = style.height + head * 1.25;
-        // Un bloc placé par rapport à l'animal : en avant de son centre, et sur le côté. Tout suit son âge et son gène de taille (build).
-        const auto part = [&](const double forward, const double side, const double halfAlong,
-                              const double halfAcross, const double bottom, const double top,
-                              const Color color) {
-            boxes.push_back({x + (std::cos(heading) * forward - std::sin(heading) * side) * scale,
-                             z + (std::sin(heading) * forward + std::cos(heading) * side) * scale,
-                             halfAlong * scale, halfAcross * scale, bottom * scale, top * scale, heading,
-                             color, FaceKind::Animal, kind});
-        };
-        part(0.0, 0.0, style.length / 2.0, style.thickness / 2.0, 0.03, style.height, look.body);
-        part(headAt, 0.0, head, head, style.height - head, headTop, Shade(look.body, 0.88));
-
-        if (young) {
-            switch (kind) {
-                case ecosim::AnimalKind::Deer:
-                    // Le faon a le dos taché de blanc.
-                    for (const auto& [forward, side] : {std::pair{-0.07, -0.04}, std::pair{-0.02, 0.045},
-                                                        std::pair{0.05, -0.03}}) {
-                        part(forward, side, 0.022, 0.022, style.height, style.height + 0.012, look.accent);
-                    }
-                    break;
-                case ecosim::AnimalKind::Rabbit:
-                    // Le lapereau n'a que de courtes oreilles.
-                    for (const double side : {-1.0, 1.0}) {
-                        part(headAt - 0.03, side * 0.036, 0.016, 0.022, headTop, headTop + 0.05, look.accent);
-                    }
-                    break;
-                case ecosim::AnimalKind::Wolf:
-                    // Le louveteau a deux petites oreilles rondes.
-                    for (const double side : {-1.0, 1.0}) {
-                        part(headAt - 0.02, side * 0.07, 0.025, 0.028, headTop, headTop + 0.06, look.accent);
-                    }
-                    break;
-                case ecosim::AnimalKind::Fox:
-                    // Le renardeau a une queue courte.
-                    part(-style.length / 2.0 - 0.035, 0.0, 0.04, 0.032, 0.08, 0.15, look.body);
-                    break;
-            }
-            return;
-        }
-        switch (kind) {
-            case ecosim::AnimalKind::Deer:
-                // Le cerf porte des bois : une perche et une branche de chaque côté.
-                if (!male) break;
-                for (const double side : {-1.0, 1.0}) {
-                    part(headAt, side * 0.05, 0.014, 0.014, headTop, headTop + 0.17, look.accent);
-                    part(headAt, side * 0.095, 0.014, 0.045, headTop + 0.09, headTop + 0.12, look.accent);
-                }
-                break;
-            case ecosim::AnimalKind::Rabbit:
-                // Les lapins ont de longues oreilles : bleues pour le mâle, roses pour la femelle.
-                for (const double side : {-1.0, 1.0}) {
-                    part(headAt - 0.03, side * 0.032, 0.014, 0.018, headTop, headTop + 0.13, look.accent);
-                }
-                break;
-            case ecosim::AnimalKind::Wolf:
-                // Le loup a une crinière sombre, la louve un museau clair.
-                if (male) {
-                    part(headAt * 0.55, 0.0, 0.055, style.thickness * 0.68, style.height * 0.55,
-                         style.height + 0.05, look.accent);
-                } else {
-                    part(headAt + head, 0.0, 0.035, head * 0.6, style.height - head * 0.6,
-                         style.height + head * 0.2, look.accent);
-                }
-                break;
-            case ecosim::AnimalKind::Fox:
-                // Les renards ont une longue queue ; celle du mâle a le bout blanc.
-                part(-style.length / 2.0 - 0.07, 0.0, 0.075, 0.032, 0.08, 0.15, look.body);
-                if (male) part(-style.length / 2.0 - 0.17, 0.0, 0.035, 0.034, 0.08, 0.155, look.accent);
-                break;
-        }
+        const BodyShape body{head, style.length * 0.55, style.height + head * 1.25};
+        model.Add(0.0, 0.0, style.length / 2.0, style.thickness / 2.0, 0.03, style.height, look.body);
+        model.Add(body.headAt, 0.0, head, head, style.height - head, body.headTop, Shade(look.body, 0.88));
+        if (young) AddYoungDetails(model, style, look, body);
+        else AddAdultDetails(model, style, look, body, sex == ecosim::Sex::Male);
     }
 
     /// @brief Écart en colonnes plus lignes entre une case et la caméra : il sert à ranger les cases du plus loin au plus proche.

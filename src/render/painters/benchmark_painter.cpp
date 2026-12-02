@@ -128,23 +128,24 @@ namespace {
         if (hovered) canvas.Fill({PointX(plot, *hovered, length), plot.y, 1, plot.height}, ecosim::HighlightColor);
     }
 
-    /// @brief Dessine tout le bilan d'un test, sauf le fond et les boutons : titre, avancement, conclusion, tableau et courbes.
-    /// @param canvas Image à compléter, dont le fond et les boutons sont déjà dessinés.
+    /// @brief Haut du tableau du bilan, en pixels.
+    constexpr int TableTop{126};
+    /// @brief Hauteur d'une ligne du tableau du bilan, en pixels.
+    constexpr int RowHeight{20};
+
+    /// @brief Le titre, l'avancement du test et, une fois fini, sa conclusion ; sinon la barre de progression.
+    /// @param canvas Image à compléter.
     /// @param benchmark Test, en cours ou fini.
     /// @param generation Génération atteinte par la partie en cours.
     /// @param title Titre de l'écran.
-    /// @param pointer Position de la souris, pour le survol des courbes.
-    void DrawReport(Canvas& canvas, const ecosim::Benchmark& benchmark, const int generation, const std::string_view title,
-                    const std::optional<ecosim::PointerPosition> pointer) {
+    void DrawReportHeader(Canvas& canvas, const ecosim::Benchmark& benchmark, const int generation,
+                          const std::string_view title) {
         using namespace ecosim;
-        const int width = canvas.Width();
-        const int height = canvas.Height();
-        const bool finished = benchmark.phase == BenchmarkPhase::Finished;
         canvas.SetFont(30, true);
         canvas.Write(155, 22, title, WhiteText);
         canvas.SetFont(18);
         canvas.Write(20, 68, BenchmarkStatus(benchmark, generation), WhiteText);
-        if (finished) {
+        if (benchmark.phase == BenchmarkPhase::Finished) {
             canvas.SetFont(20, true);
             canvas.Write(20, 94, BenchmarkVerdict(benchmark), HighlightColor);
         } else {
@@ -154,9 +155,11 @@ namespace {
             canvas.Fill({20, 102, 620, 8}, ButtonColor);
             canvas.Fill({20, 102, static_cast<int>(620LL * std::min(done, total) / total), 8}, ConfirmColor);
         }
+    }
 
-        constexpr int TableTop{126};
-        constexpr int RowHeight{20};
+    /// @brief Le tableau des mesures : une ligne par mesure, avec puis sans workers.
+    void DrawReportTable(Canvas& canvas, const ecosim::Benchmark& benchmark) {
+        using namespace ecosim;
         const std::vector<ReportLine> lines = ReportLines(benchmark);
         canvas.Fill({20, TableTop - 4, 620, RowHeight * (static_cast<int>(lines.size()) + 1) + 8}, Background);
         canvas.SetFont(17, true);
@@ -170,7 +173,10 @@ namespace {
             canvas.Write(340, y, lines[i].with, WhiteText);
             canvas.Write(500, y, lines[i].without, WhiteText);
         }
+    }
 
+    /// @brief Les remarques qui expliquent comment lire les mesures, à droite du tableau.
+    void DrawReportNotes(Canvas& canvas, const ecosim::Benchmark& benchmark) {
         const std::array<std::string, 5> notes{
             std::format("Même carte de {} × {} cases pour les deux parties.", benchmark.settings.mapWidth,
                         benchmark.settings.mapHeight),
@@ -181,9 +187,18 @@ namespace {
         for (std::size_t i = 0; i < notes.size(); ++i) {
             canvas.Write(664, TableTop + RowHeight * static_cast<int>(i), notes[i], Muted);
         }
+    }
 
+    /// @brief Les trois graphiques : latence, temps cumulé et nombre d'animaux.
+    /// @param canvas Image à compléter.
+    /// @param benchmark Test, en cours ou fini.
+    /// @param pointer Position de la souris : la génération survolée est la même sur les trois graphiques.
+    void DrawReportCharts(Canvas& canvas, const ecosim::Benchmark& benchmark,
+                          const std::optional<ecosim::PointerPosition> pointer) {
+        using namespace ecosim;
+        const int width = canvas.Width();
+        const int height = canvas.Height();
         const auto length = static_cast<std::size_t>(benchmark.generations);
-        // La génération survolée est la même sur les trois graphiques.
         std::optional<std::size_t> hovered;
         for (int i = 0; pointer && i < 3; ++i) {
             const UiRect plot = PlotOf(BenchmarkChart(width, height, i));
@@ -211,6 +226,20 @@ namespace {
         const std::array<Curve, 1> animals{
             {{"les deux parties", AnimalsColor, {benchmark.animals.begin(), benchmark.animals.end()}}}};
         DrawChart(canvas, BenchmarkChart(width, height, 2), "Animaux", animals, length, hovered, 0);
+    }
+
+    /// @brief Dessine tout le bilan d'un test, sauf le fond et les boutons : titre, avancement, conclusion, tableau et courbes.
+    /// @param canvas Image à compléter, dont le fond et les boutons sont déjà dessinés.
+    /// @param benchmark Test, en cours ou fini.
+    /// @param generation Génération atteinte par la partie en cours.
+    /// @param title Titre de l'écran.
+    /// @param pointer Position de la souris, pour le survol des courbes.
+    void DrawReport(Canvas& canvas, const ecosim::Benchmark& benchmark, const int generation, const std::string_view title,
+                    const std::optional<ecosim::PointerPosition> pointer) {
+        DrawReportHeader(canvas, benchmark, generation, title);
+        DrawReportTable(canvas, benchmark);
+        DrawReportNotes(canvas, benchmark);
+        DrawReportCharts(canvas, benchmark, pointer);
     }
 }
 

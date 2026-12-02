@@ -145,8 +145,15 @@ export namespace ecosim {
         /// @brief Crée un animal au centre d'une case, sans mesurer les populations.
         /// @throws std::invalid_argument si la case n'est pas une prairie.
         void Spawn(AnimalKind kind, Position position, std::optional<int> energy);
+        /// @brief Ce que garde un tour de jeu d'un petit pas à l'autre, pour ne pas réserver de mémoire à chaque fois ; défini dans le fichier source.
+        struct Turn;
         /// @brief Joue les petits pas d'une génération : se déplacer, manger et chasser.
         void MoveAndInteract();
+        /// @brief Joue le tour d'un groupe pendant un petit pas : tous décident, tous avancent, les cases sont mises à jour, puis chacun agit.
+        /// @param turn Ce que garde le tour d'un petit pas à l'autre.
+        /// @param preyTurn Vrai pour le tour des proies, faux pour celui des chasseurs.
+        /// @param tick Numéro du petit pas, de 0 à TicksPerGeneration - 1.
+        void PlayTurn(Turn& turn, bool preyTurn, int tick);
         /// @brief Ajoute aux nouveau-nés la portée d'un couple, de sexes tirés au sort, et compte les naissances ; avec la génétique, chaque petit hérite des deux parents. Quand la soif est coupée, les petits naissent désaltérés.
         void GiveBirth(const Animal& mother, const Animal& father,
                        std::vector<std::unique_ptr<Animal>>& newborns);

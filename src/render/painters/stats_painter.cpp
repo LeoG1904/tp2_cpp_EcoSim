@@ -159,6 +159,90 @@ namespace {
                       PointY(plot, *one.values[shown], axis), ColorOf(one.species));
         }
     }
+
+    /// @brief Un bouton de la barre du haut, dans la police courante.
+    void DrawBarButton(ecosim::Canvas& canvas, const UiRect area, const std::string_view label) {
+        canvas.SideButton(area, label, 7);
+    }
+
+    /// @brief Case à cocher : pleine et de la couleur de la série quand elle est affichée.
+    void DrawToggle(ecosim::Canvas& canvas, const UiRect area, const std::string_view label, const bool selected,
+                    const Color color) {
+        canvas.Fill(area, selected ? ecosim::ButtonColor : ChartColor);
+        const UiRect box{area.x + 10, area.y + 10, 14, 14};
+        canvas.Fill(box, selected ? color : MutedInk);
+        if (!selected) canvas.Fill({box.x + 2, box.y + 2, 10, 10}, ChartColor);
+        canvas.Write(area.x + 32, area.y + 7, label, selected ? ecosim::WhiteText : MutedInk);
+    }
+
+    /// @brief Le haut de l'écran : les boutons du temps, le titre, la génération, les effectifs et l'état de la lecture.
+    /// @param canvas Image à compléter.
+    /// @param simulation Photo de la simulation.
+    /// @param playback État de la lecture.
+    void DrawStatsHeader(ecosim::Canvas& canvas, const ecosim::SimulationSnapshot& simulation,
+                         const ecosim::PlaybackState& playback) {
+        const int windowWidth = canvas.Width();
+        canvas.SetFont(20);
+        DrawBarButton(canvas, ecosim::BackButton(), "Retour");
+        DrawBarButton(canvas, ecosim::RestartButton(windowWidth), "Recommencer");
+        if (!simulation.IsFinished()) {
+            DrawBarButton(canvas, ecosim::PauseButton(windowWidth, true), playback.paused ? "Reprendre" : "Pause");
+            if (playback.paused) DrawBarButton(canvas, ecosim::NextButton(windowWidth, true), "Génération +1");
+        }
+        canvas.SetFont(30, true);
+        canvas.Write(155, 25, "Statistiques", ecosim::WhiteText);
+        canvas.SetFont(20);
+        std::string status;
+        if (simulation.IsFinished()) status = "Fin de la simulation : plus aucun animal";
+        else if (playback.paused) status = std::format("En pause   Vitesse x{}", playback.speed);
+        else status = std::format("Vitesse x{}", playback.speed);
+        std::string counts = std::format("Génération {}", simulation.generation);
+        for (const ecosim::SpeciesInfo& species : ecosim::SpeciesCatalog()) {
+            counts += std::format("    {} {}", species.pluralName, simulation.Count(species.kind));
+        }
+        canvas.Write(20, 78, std::format("{}    {}", counts, status), ecosim::WhiteText);
+    }
+
+    /// @brief Les cases à cocher des statistiques et des espèces, et les boutons du type de courbes.
+    void DrawStatsChoices(ecosim::Canvas& canvas, const ecosim::ChartSelection& selection) {
+        const int windowWidth = canvas.Width();
+        canvas.SetFont(17);
+        for (std::size_t i = 0; !selection.genes && i < ecosim::MetricCount; ++i) {
+            DrawToggle(canvas, ecosim::MetricChip(windowWidth, static_cast<int>(i)), ecosim::MetricNames()[i],
+                       selection.metrics[i], ecosim::HighlightColor);
+        }
+        for (const ecosim::SpeciesInfo& species : ecosim::SpeciesCatalog()) {
+            DrawToggle(canvas, ecosim::SpeciesChip(static_cast<int>(species.kind)), species.pluralName,
+                       !selection.hidden[species.kind], ColorOf(species.kind));
+        }
+        if (!selection.genes) {
+            DrawBarButton(canvas, ecosim::CumulativeButton(),
+                          selection.cumulative ? "Événements : total" : "Événements : par génération");
+        } else {
+            canvas.Write(20, 118, "Moyenne des gènes de chaque espèce : 100 % est la valeur normale.", MutedInk);
+        }
+        DrawBarButton(canvas, ecosim::GeneButton(), selection.genes ? "Populations" : "Gènes");
+    }
+
+    /// @brief La génération que la souris survole : la même sur tous les graphiques ; vide hors des graphiques.
+    /// @param windowWidth Largeur de l'écran.
+    /// @param windowHeight Hauteur de l'écran.
+    /// @param count Nombre de graphiques affichés.
+    /// @param generations Nombre de mesures de l'historique.
+    /// @param pointer Position de la souris.
+    std::optional<std::size_t> HoveredGeneration(const int windowWidth, const int windowHeight, const int count,
+                                                 const std::size_t generations,
+                                                 const std::optional<ecosim::PointerPosition> pointer) {
+        std::optional<std::size_t> hovered;
+        if (!pointer) return hovered;
+        for (int i = 0; i < count; ++i) {
+            const UiRect plot = ecosim::ChartPlot(ecosim::ChartPanel(windowWidth, windowHeight, i, count));
+            if (plot.Contains(pointer->x, pointer->y)) {
+                hovered = ecosim::IndexAt(pointer->x, plot.x, plot.width, generations);
+            }
+        }
+        return hovered;
+    }
 }
 
 namespace ecosim {
@@ -168,80 +252,24 @@ namespace ecosim {
         const int windowWidth = canvas.Width();
         const int windowHeight = canvas.Height();
         canvas.Fill({0, 0, windowWidth, windowHeight}, {24, 29, 38});
-        canvas.SetFont(20);
-
-        const auto button = [&](const UiRect area, const std::string_view label) {
-            canvas.SideButton(area, label, 7);
-        };
-        // Case à cocher : pleine et de la couleur de la série quand elle est affichée.
-        const auto toggle = [&](const UiRect area, const std::string_view label, const bool selected,
-                                const Color color) {
-            canvas.Fill(area, selected ? ButtonColor : ChartColor);
-            const UiRect box{area.x + 10, area.y + 10, 14, 14};
-            canvas.Fill(box, selected ? color : MutedInk);
-            if (!selected) canvas.Fill({box.x + 2, box.y + 2, 10, 10}, ChartColor);
-            canvas.Write(area.x + 32, area.y + 7, label, selected ? WhiteText : MutedInk);
-        };
-
-        button(BackButton(), "Retour");
-        button(RestartButton(windowWidth), "Recommencer");
-        if (!simulation.IsFinished()) {
-            button(PauseButton(windowWidth, true), playback.paused ? "Reprendre" : "Pause");
-            if (playback.paused) button(NextButton(windowWidth, true), "Génération +1");
-        }
-        canvas.SetFont(30, true);
-        canvas.Write(155, 25, "Statistiques", WhiteText);
-        canvas.SetFont(20);
-        std::string status;
-        if (simulation.IsFinished()) status = "Fin de la simulation : plus aucun animal";
-        else if (playback.paused) status = std::format("En pause   Vitesse x{}", playback.speed);
-        else status = std::format("Vitesse x{}", playback.speed);
-        std::string counts = std::format("Génération {}", simulation.generation);
-        for (const SpeciesInfo& species : SpeciesCatalog()) {
-            counts += std::format("    {} {}", species.pluralName, simulation.Count(species.kind));
-        }
-        canvas.Write(20, 78, std::format("{}    {}", counts, status), WhiteText);
-
-        canvas.SetFont(17);
-        for (std::size_t i = 0; !selection.genes && i < MetricCount; ++i) {
-            toggle(MetricChip(windowWidth, static_cast<int>(i)), MetricNames()[i],
-                   selection.metrics[i], HighlightColor);
-        }
-        for (const SpeciesInfo& species : SpeciesCatalog()) {
-            toggle(SpeciesChip(static_cast<int>(species.kind)), species.pluralName,
-                   !selection.hidden[species.kind], ColorOf(species.kind));
-        }
-        if (!selection.genes) {
-            button(CumulativeButton(), selection.cumulative ? "Événements : total"
-                                                            : "Événements : par génération");
-        } else {
-            canvas.Write(20, 118, "Moyenne des gènes de chaque espèce : 100 % est la valeur normale.", MutedInk);
-        }
-        button(GeneButton(), selection.genes ? "Populations" : "Gènes");
+        DrawStatsHeader(canvas, simulation, playback);
+        DrawStatsChoices(canvas, selection);
 
         const std::vector<ChartMetric> visible = selection.VisibleMetrics();
         const int count = static_cast<int>(visible.size());
         if (count == 0) {
             const UiRect area = ChartArea(windowWidth, windowHeight);
-            canvas.Write(area.x + 20, area.y + 40,
-                         "Aucune statistique sélectionnée : cochez-en une ci-dessus.", MutedInk);
+            canvas.Write(area.x + 20, area.y + 40, "Aucune statistique sélectionnée : cochez-en une ci-dessus.",
+                         MutedInk);
         }
 
         // La génération survolée est la même sur tous les graphiques.
-        std::optional<std::size_t> hovered;
-        if (pointer) {
-            for (int i = 0; i < count; ++i) {
-                const UiRect plot = ChartPlot(ChartPanel(windowWidth, windowHeight, i, count));
-                if (plot.Contains(pointer->x, pointer->y)) {
-                    hovered = IndexAt(pointer->x, plot.x, plot.width, history.size());
-                }
-            }
-        }
+        const std::optional<std::size_t> hovered =
+            HoveredGeneration(windowWidth, windowHeight, count, history.size(), pointer);
         const std::size_t shown = hovered.value_or(history.size() - 1);
         if (hovered) {
             canvas.Write(CumulativeButton().x + CumulativeButton().width + 24, CumulativeButton().y + 7,
-                         std::format("Valeurs à la génération {}", history[shown].generation),
-                         HighlightColor);
+                         std::format("Valeurs à la génération {}", history[shown].generation), HighlightColor);
         }
 
         for (int i = 0; i < count; ++i) {

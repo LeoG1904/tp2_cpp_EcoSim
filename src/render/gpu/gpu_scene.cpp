@@ -351,6 +351,61 @@ namespace ecosim {
             }
         };
 
+        /// @brief Écrit les sommets de tous les polygones dans la mémoire de la carte graphique, par lots, et dessine chaque lot plein.
+        /// @param faces Polygones dans l'ordre de dessin.
+        /// @param workers Groupe de threads qui découpe les polygones et écrit les sommets ; nul pour tout faire sur le thread appelant.
+        /// @return Faux si la mémoire de la carte graphique n'a pas pu être ouverte.
+        bool WriteVertices(const std::span<const Face> faces, WorkerPool* workers) {
+            // Les sommets sont écrits par lots dans la mémoire de la carte graphique, qui dessine chaque lot.
+            // Les polygones sont traités par blocs, dans l'ordre. Dans un bloc, les threads découpent d'abord
+            // chaque polygone en triangles ; puis, la place de chacun dans le lot étant calculée, ils écrivent
+            // les sommets à leur place : jamais deux threads au même endroit.
+            Writer out{*this};
+            triangles.resize(FaceBlock);
+            starts.resize(FaceBlock);
+            for (std::size_t first = 0; first < faces.size() && out.ok; first += FaceBlock) {
+                const std::size_t count = std::min(FaceBlock, faces.size() - first);
+                RunInPackets(workers, count, [&](const std::size_t from, const std::size_t to) {
+                    for (std::size_t i = from; i < to; ++i) triangles[i] = Triangulate(faces[first + i]);
+                });
+                std::size_t done = 0;
+                while (done < count && out.ok) {
+                    // Les polygones qui tiennent encore dans le lot ouvert, et leur place dans ce lot.
+                    UINT fitted = 0;
+                    std::size_t end = done;
+                    while (end < count) {
+                        const UINT needed = static_cast<UINT>(triangles[end].count * 3);
+                        if (fitted + needed > out.Room()) break;
+                        starts[end] = fitted;
+                        fitted += needed;
+                        ++end;
+                    }
+                    if (end == done) {
+                        // Le lot est plein : un polygone tient toujours dans un lot vide.
+                        out.Next();
+                        continue;
+                    }
+                    RunInPackets(workers, end - done, [&](const std::size_t from, const std::size_t to) {
+                        for (std::size_t k = done + from; k < done + to; ++k) {
+                            const Face& face = faces[first + k];
+                            const std::uint32_t color = PackColor(face.color);
+                            GpuVertex* at = out.out + out.used + starts[k];
+                            for (std::size_t t = 0; t < triangles[k].count; ++t) {
+                                for (const std::uint8_t corner : triangles[k].corners[t]) {
+                                    const ScreenPoint& point = face.points[corner];
+                                    *at++ = {static_cast<float>(point.x), static_cast<float>(point.y), color};
+                                }
+                            }
+                        }
+                    });
+                    out.used += fitted;
+                    done = end;
+                }
+            }
+            out.Finish();
+            return out.ok;
+        }
+
         /// @brief Lit l'image dessinée par la carte graphique et la copie dans une surface GDI.
         /// @param surface Surface GDI (HDC) qui reçoit l'image.
         /// @param measured Reçoit la durée du dessin puis celle de la copie.
@@ -404,57 +459,9 @@ namespace ecosim {
         const float clear[4]{background.red / 255.0f, background.green / 255.0f, background.blue / 255.0f, 1.0f};
         gpu.context->ClearRenderTargetView(gpu.view.Get(), clear);
 
-        // Les sommets sont écrits par lots dans la mémoire de la carte graphique, qui dessine chaque lot.
-        // Les polygones sont traités par blocs, dans l'ordre. Dans un bloc, les threads découpent d'abord
-        // chaque polygone en triangles ; puis, la place de chacun dans le lot étant calculée, ils écrivent
-        // les sommets à leur place : jamais deux threads au même endroit.
-        Device::Writer out{gpu};
-        gpu.triangles.resize(FaceBlock);
-        gpu.starts.resize(FaceBlock);
-        std::vector<FaceTriangles>& triangles = gpu.triangles;
-        std::vector<UINT>& starts = gpu.starts;
-        for (std::size_t first = 0; first < faces.size() && out.ok; first += FaceBlock) {
-            const std::size_t count = std::min(FaceBlock, faces.size() - first);
-            RunInPackets(workers, count, [&](const std::size_t from, const std::size_t to) {
-                for (std::size_t i = from; i < to; ++i) triangles[i] = Triangulate(faces[first + i]);
-            });
-            std::size_t done = 0;
-            while (done < count && out.ok) {
-                // Les polygones qui tiennent encore dans le lot ouvert, et leur place dans ce lot.
-                UINT vertices = 0;
-                std::size_t end = done;
-                while (end < count) {
-                    const UINT needed = static_cast<UINT>(triangles[end].count * 3);
-                    if (vertices + needed > out.Room()) break;
-                    starts[end] = vertices;
-                    vertices += needed;
-                    ++end;
-                }
-                if (end == done) {
-                    // Le lot est plein : un polygone tient toujours dans un lot vide.
-                    out.Next();
-                    continue;
-                }
-                RunInPackets(workers, end - done, [&](const std::size_t from, const std::size_t to) {
-                    for (std::size_t k = done + from; k < done + to; ++k) {
-                        const Face& face = faces[first + k];
-                        const std::uint32_t color = PackColor(face.color);
-                        GpuVertex* at = out.out + out.used + starts[k];
-                        for (std::size_t t = 0; t < triangles[k].count; ++t) {
-                            for (const std::uint8_t corner : triangles[k].corners[t]) {
-                                const ScreenPoint& point = face.points[corner];
-                                *at++ = {static_cast<float>(point.x), static_cast<float>(point.y), color};
-                            }
-                        }
-                    }
-                });
-                out.used += vertices;
-                done = end;
-            }
-        }
-        out.Finish();
+        const bool written = gpu.WriteVertices(faces, workers);
         timings.fillMs = SinceMs(start);
-        if (!out.ok || !gpu.Present(surface, timings)) {
+        if (!written || !gpu.Present(surface, timings)) {
             device.reset();
             return false;
         }
