@@ -38,7 +38,7 @@ TEST_CASE("Une proie capturee est comptee comme mangee", "[stats]") {
 TEST_CASE("La faim et la vieillesse sont distinguees", "[stats]") {
     // Sans genetique, la derniere energie du cerf est depensee des la premiere generation.
     SimulationSettings exact;
-    exact.geneticsEnabled = 0;
+    exact.geneticsEnabled = false;
     Simulation hungry{World{1, 1}, std::mt19937{3}, exact};
     hungry.AddAnimal(AnimalKind::Deer, {0, 0}, 1);
     hungry.Step();
@@ -49,7 +49,7 @@ TEST_CASE("La faim et la vieillesse sont distinguees", "[stats]") {
     SimulationSettings settings;
     settings.vegetationGrowth = 20;
     // Sans eau sur cette carte : la soif le tuerait avant la vieillesse.
-    settings.thirstEnabled = 0;
+    settings.thirstEnabled = false;
     settings.species[AnimalKind::Rabbit].options.birthPercent = 0;
     Simulation old{World{1, 1}, std::mt19937{4}, settings};
     old.AddAnimal(AnimalKind::Rabbit, {0, 0});

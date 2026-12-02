@@ -10,7 +10,7 @@ namespace {
     // Sans genetique, la depense d'une generation est exactement celle de l'espece.
     SimulationSettings WithoutGenetics() {
         SimulationSettings settings;
-        settings.geneticsEnabled = 0;
+        settings.geneticsEnabled = false;
         return settings;
     }
 }

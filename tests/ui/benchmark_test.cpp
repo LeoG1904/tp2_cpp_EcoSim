@@ -95,9 +95,9 @@ TEST_CASE("Le resume d'une partie : total, moyenne, mediane, 95 %, extremes", "[
 
 TEST_CASE("Le test joue la partie avec les workers, puis sans, puis conclut", "[benchmark]") {
     Benchmark benchmark{DefaultSettings(30, 20), 1u, 2};
-    benchmark.settings.workersEnabled = 0;
+    benchmark.settings.workersEnabled = false;
     // L'etat du bouton Workers de l'accueil n'a pas d'effet sur le test.
-    REQUIRE(benchmark.PhaseSettings().workersEnabled == 1);
+    REQUIRE(benchmark.PhaseSettings().workersEnabled);
     REQUIRE(ReportLines(benchmark).front().with == "-");
     REQUIRE(BenchmarkVerdict(benchmark).empty());
 
@@ -111,7 +111,7 @@ TEST_CASE("Le test joue la partie avec les workers, puis sans, puis conclut", "[
     REQUIRE(benchmark.animals.size() == 2);
     benchmark.EndRun(end);
     REQUIRE(benchmark.phase == BenchmarkPhase::WithoutWorkers);
-    REQUIRE(benchmark.PhaseSettings().workersEnabled == 0);
+    REQUIRE_FALSE(benchmark.PhaseSettings().workersEnabled);
 
     benchmark.Record(Samples({30.0, 30.0}), *end);
     benchmark.EndRun(end);

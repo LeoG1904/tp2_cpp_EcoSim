@@ -21,7 +21,7 @@ TEST_CASE("Les proportions de terrain sont respectees", "[settings]") {
 TEST_CASE("La simulation applique la repousse et les caracteristiques de l'espece", "[settings]") {
     SimulationSettings settings;
     settings.vegetationGrowth = 20;
-    settings.geneticsEnabled = 0;
+    settings.geneticsEnabled = false;
     Simulation simulation{World{1, 1}, std::mt19937{2}, settings};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
 

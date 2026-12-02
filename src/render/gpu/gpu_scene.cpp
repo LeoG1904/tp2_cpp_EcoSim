@@ -353,15 +353,15 @@ namespace ecosim {
 
         /// @brief Lit l'image dessinée par la carte graphique et la copie dans une surface GDI.
         /// @param surface Surface GDI (HDC) qui reçoit l'image.
-        /// @param timings Reçoit la durée du dessin puis celle de la copie.
+        /// @param measured Reçoit la durée du dessin puis celle de la copie.
         /// @return Vrai si l'image est copiée.
-        bool Present(void* surface, GpuTimings& timings) {
+        bool Present(void* surface, GpuTimings& measured) {
             auto start = std::chrono::steady_clock::now();
             context->CopyResource(staging.Get(), target.Get());
             D3D11_MAPPED_SUBRESOURCE image{};
             // La lecture attend la fin du dessin de la carte graphique.
             if (FAILED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &image))) return false;
-            timings.drawMs = SinceMs(start);
+            measured.drawMs = SinceMs(start);
 
             start = std::chrono::steady_clock::now();
             BITMAPINFO info{};
@@ -376,7 +376,7 @@ namespace ecosim {
             SetDIBitsToDevice(static_cast<HDC>(surface), 0, 0, static_cast<DWORD>(width), static_cast<DWORD>(height), 0, 0,
                               0, static_cast<UINT>(height), image.pData, &info, DIB_RGB_COLORS);
             context->Unmap(staging.Get(), 0);
-            timings.copyMs = SinceMs(start);
+            measured.copyMs = SinceMs(start);
             return true;
         }
     };

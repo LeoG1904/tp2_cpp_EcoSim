@@ -10,39 +10,51 @@ namespace {
     using ecosim::SettingField;
     using ecosim::SimulationSettings;
 
+    /// @brief Un réglage qui est simplement un membre des réglages : un entier, ou un booléen saisi comme 0 ou 1.
+    /// @tparam T Type du membre : int ou bool.
+    /// @param column Colonne du formulaire.
+    /// @param label Nom affiché.
+    /// @param minimum Plus petite valeur autorisée.
+    /// @param maximum Plus grande valeur autorisée.
+    /// @param member Membre des réglages qui porte la valeur.
+    template <typename T>
+        requires std::is_same_v<T, int> || std::is_same_v<T, bool>
+    SettingField Member(const std::size_t column, std::string label, const int minimum, const int maximum,
+                        T SimulationSettings::* const member) {
+        return {column, std::move(label), minimum, maximum,
+                [member](const SimulationSettings& s) { return static_cast<int>(s.*member); },
+                [member](SimulationSettings& s, const int value) { s.*member = static_cast<T>(value); }};
+    }
+
     /// @brief Construit la liste des réglages : le terrain, puis les mêmes lignes pour chaque espèce.
     std::vector<SettingField> BuildFields() {
-        std::vector<SettingField> fields{
-            {0, "Eau (%)", 0, 50, [](SimulationSettings& s) -> int& { return s.waterPercent; }},
-            {0, "Obstacles (%)", 0, 40,
-             [](SimulationSettings& s) -> int& { return s.obstaclePercent; }},
-            {0, "Relief (paliers)", 0, ecosim::Cell::MaxElevation,
-             [](SimulationSettings& s) -> int& { return s.reliefLevels; }},
-            {0, "Repousse végétation", 0, 20,
-             [](SimulationSettings& s) -> int& { return s.vegetationGrowth; }},
-            {0, "Soif (0 ou 1)", 0, 1,
-             [](SimulationSettings& s) -> int& { return s.thirstEnabled; }},
-            {0, "Génétique (0 ou 1)", 0, 1,
-             [](SimulationSettings& s) -> int& { return s.geneticsEnabled; }},
-            {0, "Largeur (X)", ecosim::MinMapSize, ecosim::InputLimit,
-             [](SimulationSettings& s) -> int& { return s.mapWidth; },
-             [](SimulationSettings& s, const int width) { ecosim::ResizeMap(s, width, s.mapHeight); }},
-            {0, "Hauteur (Y)", ecosim::MinMapSize, ecosim::InputLimit,
-             [](SimulationSettings& s) -> int& { return s.mapHeight; },
-             [](SimulationSettings& s, const int height) { ecosim::ResizeMap(s, s.mapWidth, height); }},
-        };
+        std::vector<SettingField> fields;
+        fields.push_back(Member(0, "Eau (%)", 0, 50, &SimulationSettings::waterPercent));
+        fields.push_back(Member(0, "Obstacles (%)", 0, 40, &SimulationSettings::obstaclePercent));
+        fields.push_back(Member(0, "Relief (paliers)", 0, ecosim::Cell::MaxElevation, &SimulationSettings::reliefLevels));
+        fields.push_back(Member(0, "Repousse végétation", 0, 20, &SimulationSettings::vegetationGrowth));
+        fields.push_back(Member(0, "Soif (0 ou 1)", 0, 1, &SimulationSettings::thirstEnabled));
+        fields.push_back(Member(0, "Génétique (0 ou 1)", 0, 1, &SimulationSettings::geneticsEnabled));
+        // Changer une dimension adapte aussi les populations de départ.
+        fields.push_back({0, "Largeur (X)", ecosim::MinMapSize, ecosim::InputLimit,
+                          [](const SimulationSettings& s) { return s.mapWidth; },
+                          [](SimulationSettings& s, const int width) { ecosim::ResizeMap(s, width, s.mapHeight); }});
+        fields.push_back({0, "Hauteur (Y)", ecosim::MinMapSize, ecosim::InputLimit,
+                          [](const SimulationSettings& s) { return s.mapHeight; },
+                          [](SimulationSettings& s, const int height) { ecosim::ResizeMap(s, s.mapWidth, height); }});
         for (const ecosim::SpeciesInfo& info : ecosim::SpeciesCatalog()) {
             const ecosim::AnimalKind kind = info.kind;
             const ecosim::SpeciesStyle& style = ecosim::StyleOf(kind);
             const std::size_t column = 1 + static_cast<std::size_t>(kind);
             fields.push_back({column, "Nombre au départ", 0, ecosim::InputLimit,
-                [kind](SimulationSettings& s) -> int& { return s.species[kind].initialCount; }});
+                [kind](const SimulationSettings& s) { return s.species[kind].initialCount; },
+                [kind](SimulationSettings& s, const int value) { s.species[kind].initialCount = value; }});
             fields.push_back({column, "Chance de naissance (%)", 0, 100,
-                [kind](SimulationSettings& s) -> int& {
-                    return s.species[kind].options.birthPercent;
-                }});
+                [kind](const SimulationSettings& s) { return s.species[kind].options.birthPercent; },
+                [kind](SimulationSettings& s, const int value) { s.species[kind].options.birthPercent = value; }});
             fields.push_back({column, style.instinctLabel, 0, style.instinctMaximum,
-                [kind](SimulationSettings& s) -> int& { return s.species[kind].options.instinct; }});
+                [kind](const SimulationSettings& s) { return s.species[kind].options.instinct; },
+                [kind](SimulationSettings& s, const int value) { s.species[kind].options.instinct = value; }});
         }
         return fields;
     }
@@ -89,7 +101,7 @@ namespace ecosim {
     }
 
     void SettingEditor::Begin(const std::size_t index, SimulationSettings& settings) {
-        text = std::to_string(SettingFields()[index].value(settings));
+        text = std::to_string(SettingFields()[index].read(settings));
         field = index;
         selected = true;
     }
@@ -114,8 +126,7 @@ namespace ecosim {
         if (field && !text.empty()) {
             const SettingField& target = SettingFields()[*field];
             const int value = std::clamp(std::stoi(text), target.minimum, target.maximum);
-            if (target.apply) target.apply(settings, value);
-            else target.value(settings) = value;
+            target.write(settings, value);
         }
         Cancel();
     }

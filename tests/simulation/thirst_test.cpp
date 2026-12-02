@@ -136,7 +136,7 @@ TEST_CASE("Un animal assoiffe ne se reproduit pas", "[thirst]") {
 }
 
 TEST_CASE("Les petits naissent desalteres quand la soif est coupee", "[thirst]") {
-    for (const int thirst : {0, 1}) {
+    for (const bool thirst : {false, true}) {
         SimulationSettings settings;
         settings.thirstEnabled = thirst;
         settings.vegetationGrowth = 20;
@@ -234,7 +234,7 @@ TEST_CASE("En simulation, un animal rejoint la berge pour boire ; couper la soif
     REQUIRE(lowest > 0);
     REQUIRE(thirsty.Stats().Total(AnimalKind::Deer).parched == 0);
 
-    settings.thirstEnabled = 0;
+    settings.thirstEnabled = false;
     Simulation quiet{Strip(16), std::mt19937{4}, settings};
     REQUIRE_FALSE(quiet.HasThirst());
 }

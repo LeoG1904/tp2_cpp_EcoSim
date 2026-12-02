@@ -31,6 +31,12 @@ function(compile_options TARGET_NAME )
         endif()
     else()
         target_compile_options(${TARGET_NAME} PRIVATE
+                -Wall
+                -Wextra
+                -Wpedantic
+                -Wshadow
+                -Wnon-virtual-dtor
+                -Woverloaded-virtual
                 -Wno-deprecated-declarations
                 -Wno-nullability-completeness
                 -Werror

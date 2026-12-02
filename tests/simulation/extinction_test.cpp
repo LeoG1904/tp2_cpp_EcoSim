@@ -8,7 +8,7 @@ using namespace ecosim;
 TEST_CASE("La simulation s'arrete a la generation ou le dernier animal meurt", "[simulation]") {
     // Sans genetique, la derniere energie du cerf est depensee des la premiere generation.
     SimulationSettings settings;
-    settings.geneticsEnabled = 0;
+    settings.geneticsEnabled = false;
     Simulation simulation{World{1, 1}, std::mt19937{3}, settings};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0}, 1);
     REQUIRE_FALSE(simulation.IsFinished());

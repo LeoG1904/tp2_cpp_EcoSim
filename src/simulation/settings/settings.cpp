@@ -85,7 +85,7 @@ namespace ecosim {
         if (settings.mapWidth == width && settings.mapHeight == height) return;
         for (const Preset preset : Presets) {
             if (SameScenario(settings, PresetSettings(preset, settings.mapWidth, settings.mapHeight))) {
-                const int workers = settings.workersEnabled;
+                const bool workers = settings.workersEnabled;
                 settings = PresetSettings(preset, width, height);
                 settings.workersEnabled = workers;
                 return;

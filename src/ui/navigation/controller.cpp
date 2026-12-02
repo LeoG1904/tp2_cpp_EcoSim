@@ -178,14 +178,14 @@ namespace ecosim {
         for (std::size_t i = 0; i < Presets.size(); ++i) {
             if (PresetButton(width, height, static_cast<int>(i)).Contains(mouse.x, mouse.y)) {
                 // Un préréglage décrit une partie : le choix des workers, lui, est conservé.
-                const int workers = settings.workersEnabled;
+                const bool workers = settings.workersEnabled;
                 settings = PresetSettings(Presets[i], settings.mapWidth, settings.mapHeight);
                 settings.workersEnabled = workers;
                 return UiAction::None;
             }
         }
         if (WorkersButton(width).Contains(mouse.x, mouse.y)) {
-            settings.workersEnabled = settings.workersEnabled != 0 ? 0 : 1;
+            settings.workersEnabled = !settings.workersEnabled;
             return UiAction::None;
         }
         if (BenchmarkLengthButton().Contains(mouse.x, mouse.y)) {

@@ -676,6 +676,10 @@ Un paramètre en lecture seule ne dit pas comment l'appelant range ses données 
 
 Deux précautions. Une `std::string_view` ne survit pas à l'appel : elle n'est jamais gardée dans un membre, et une fonction Windows qui attend un texte terminé par un zéro reçoit une `std::string` copiée (voir `Win32Window`). Un `std::span` ne se construit pas depuis une liste entre accolades : l'appelant nomme alors un `std::array`.
 
+Les réglages vrai ou faux (`thirstEnabled`, `geneticsEnabled`, `workersEnabled`) sont des `bool` ; le formulaire de l'accueil les saisit comme 0 ou 1 grâce à une lecture et une écriture par réglage (`SettingField::read` et `write`).
+
+Avec Clang, le code est compilé avec `-Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Woverloaded-virtual` et `-Werror` ; les tests, sans `-Wpedantic` (les macros de Catch2 l'enfreignent). Sous MSVC, la configuration reste `/W2 /WX`, non vérifiée.
+
 Les textes sont en UTF-8. Seule exception : les fonctions Windows attendent des caractères larges. La conversion en `std::wstring` est faite uniquement dans `src/render/gdi/canvas.cpp` ; les noms de police et de classe de fenêtre, passés directement à Windows, restent des littéraux `L"…"`.
 
 ## Lancer les tests

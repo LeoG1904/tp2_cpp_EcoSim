@@ -28,13 +28,13 @@ namespace ecosim {
         stats.RecordSample(Measure());
     }
 
-    bool Simulation::HasThirst() const { return settings.thirstEnabled != 0; }
+    bool Simulation::HasThirst() const { return settings.thirstEnabled; }
 
     std::size_t Simulation::WorkerCount() const { return workers ? workers->Size() : 0; }
 
     std::size_t Simulation::ThreadsUsed() const { return threadsUsed; }
 
-    bool Simulation::HasGenetics() const { return settings.geneticsEnabled != 0; }
+    bool Simulation::HasGenetics() const { return settings.geneticsEnabled; }
 
     void Simulation::MoveAndInteract() {
         const bool thirst = HasThirst();
@@ -44,7 +44,7 @@ namespace ecosim {
             animal->BeginGeneration(rng);
         }
         // Les threads ne sont créés que s'il y a assez d'animaux pour plusieurs paquets.
-        if (settings.workersEnabled != 0 && !workers && animals.size() > MinAnimalsPerPacket) {
+        if (settings.workersEnabled && !workers && animals.size() > MinAnimalsPerPacket) {
             workers = std::make_unique<WorkerPool>(WorkerPool::RecommendedWorkers());
         }
         threadsUsed = 0;

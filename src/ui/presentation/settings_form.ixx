@@ -20,10 +20,10 @@ export namespace ecosim {
         int minimum;
         /// @brief Plus grande valeur autorisée.
         int maximum;
-        /// @brief Donne accès à la valeur dans les réglages.
-        std::function<int&(SimulationSettings&)> value;
-        /// @brief Applique une nouvelle valeur quand elle entraîne d'autres changements ; vide sinon.
-        std::function<void(SimulationSettings&, int)> apply{};
+        /// @brief Lit la valeur dans les réglages, en entier : un réglage vrai ou faux vaut 1 ou 0.
+        std::function<int(const SimulationSettings&)> read;
+        /// @brief Écrit une nouvelle valeur dans les réglages, avec les changements qu'elle entraîne.
+        std::function<void(SimulationSettings&, int)> write;
     };
 
     /// @brief Titre d'une colonne.

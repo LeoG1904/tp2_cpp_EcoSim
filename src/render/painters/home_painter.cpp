@@ -11,8 +11,6 @@ namespace ecosim {
     void DrawHomeScreen(Canvas& canvas, const SimulationSettings& current, const SettingEditor& editor,
                         const int cellSize, const std::string_view notice, const int benchmarkGenerations,
                         const std::size_t savedTests) {
-        // Copie : les accesseurs des champs demandent un objet modifiable.
-        SimulationSettings settings = current;
         const int windowWidth = canvas.Width();
         const int windowHeight = canvas.Height();
         // Le fond quadrillé rappelle la carte.
@@ -56,7 +54,7 @@ namespace ecosim {
                 canvas.Fill({box.x - 2, box.y - 2, box.width + 4, box.height + 4}, HighlightColor);
             }
             // Fond bleu : la valeur entière est sélectionnée ; trait : saisie en cours.
-            std::string value = editing ? editor.Text() : std::to_string(field.value(settings));
+            std::string value = editing ? editor.Text() : std::to_string(field.read(current));
             if (editing && !editor.IsSelected()) value += "|";
             canvas.Button(box, value, editing && editor.IsSelected() ? ActiveColor : ButtonColor);
         }
@@ -73,7 +71,7 @@ namespace ecosim {
         const UiRect firstPreset = PresetButton(windowWidth, windowHeight, 0);
         canvas.WriteCentered(centerX, firstPreset.y + firstPreset.height + 10, description, SoftText);
 
-        const bool workers = current.workersEnabled != 0;
+        const bool workers = current.workersEnabled;
         const UiRect workersButton = WorkersButton(windowWidth);
         canvas.Button(workersButton, workers ? "Workers : activés" : "Workers : désactivés",
                       workers ? ActiveColor : ButtonColor);

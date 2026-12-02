@@ -158,7 +158,7 @@ TEST_CASE("Meme tres grands, les corps restent cherches et les proies capturable
 
 TEST_CASE("La genetique ne change ni la carte ni les places de depart", "[genetics]") {
     SimulationSettings off = DefaultSettings(42, 26);
-    off.geneticsEnabled = 0;
+    off.geneticsEnabled = false;
     const SimulationSnapshot plain = CreateRandomSimulation(42, 26, off, 9).Snapshot();
     const SimulationSnapshot varied = CreateRandomSimulation(42, 26, DefaultSettings(42, 26), 9).Snapshot();
 
@@ -175,7 +175,7 @@ TEST_CASE("La genetique ne change ni la carte ni les places de depart", "[geneti
 
 TEST_CASE("Les petits heritent en simulation, et les moyennes sont mesurees", "[genetics]") {
     SimulationSettings settings;
-    settings.thirstEnabled = 0;
+    settings.thirstEnabled = false;
     settings.vegetationGrowth = 20;
     settings.species[AnimalKind::Rabbit].options.birthPercent = 100;
     Simulation simulation{World{1, 1}, std::mt19937{3}, settings};

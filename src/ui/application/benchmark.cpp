@@ -86,7 +86,7 @@ namespace ecosim {
 
     SimulationSettings Benchmark::PhaseSettings() const {
         SimulationSettings result = settings;
-        result.workersEnabled = phase == BenchmarkPhase::WithWorkers ? 1 : 0;
+        result.workersEnabled = phase == BenchmarkPhase::WithWorkers;
         return result;
     }
 

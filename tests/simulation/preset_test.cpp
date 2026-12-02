@@ -12,7 +12,7 @@ namespace {
         constexpr int width{42};
         constexpr int height{26};
         SimulationSettings settings = PresetSettings(preset, width, height);
-        settings.workersEnabled = workers ? 1 : 0;
+        settings.workersEnabled = workers;
         Simulation simulation = CreateRandomSimulation(width, height, settings, seed);
         while (!simulation.IsFinished() && simulation.GetGeneration() < generations) simulation.Step();
         return simulation;

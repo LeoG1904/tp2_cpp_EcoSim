@@ -225,7 +225,7 @@ TEST_CASE("Avec ou sans workers, la partie est identique", "[workers]") {
     for (const std::uint32_t seed : {1u, 2u}) {
         SimulationSettings with = DefaultSettings(70, 45);
         SimulationSettings without = with;
-        without.workersEnabled = 0;
+        without.workersEnabled = false;
         Simulation parallel = CreateRandomSimulation(70, 45, with, seed);
         Simulation single = CreateRandomSimulation(70, 45, without, seed);
         std::size_t most = 0;
@@ -258,7 +258,7 @@ TEST_CASE("Une petite partie ne cree aucun thread", "[workers]") {
 TEST_CASE("Les threads sollicites suivent la population", "[workers]") {
     // Des lapins ajoutes un a un sur une meme case, sans mort possible en une generation.
     SimulationSettings settings;
-    settings.thirstEnabled = 0;
+    settings.thirstEnabled = false;
     World world{30, 30};
     Simulation simulation{std::move(world), std::mt19937{7}, settings};
     const auto fill = [&simulation](const std::size_t animals) {

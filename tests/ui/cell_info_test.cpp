@@ -11,7 +11,7 @@ TEST_CASE("Le panneau decrit le terrain et les animaux de la case", "[cell_info]
     world.GetCell({0, 0}).SetVegetation(42);
     world.GetCell({1, 0}) = Cell{Terrain::Eau};
     SimulationSettings plain;
-    plain.geneticsEnabled = 0;
+    plain.geneticsEnabled = false;
     Simulation simulation{std::move(world), std::mt19937{1}, plain};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0}, 60);
     simulation.AddAnimal(AnimalKind::Wolf, {0, 0}, 70);
@@ -36,7 +36,7 @@ TEST_CASE("Le panneau decrit le terrain et les animaux de la case", "[cell_info]
 
 TEST_CASE("Soif coupee, le panneau ne parle pas d'eau", "[cell_info]") {
     SimulationSettings settings;
-    settings.thirstEnabled = 0;
+    settings.thirstEnabled = false;
     Simulation simulation{World{1, 1}, std::mt19937{1}, settings};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0}, 60);
     REQUIRE(DescribeCell(simulation.Snapshot(), {0, 0})[4].ends_with("énergie 60"));
@@ -66,7 +66,7 @@ TEST_CASE("Avec la genetique, le panneau donne les genes et liste moins d'animau
 
 TEST_CASE("Une case tres peuplee limite la liste", "[cell_info]") {
     SimulationSettings plain;
-    plain.geneticsEnabled = 0;
+    plain.geneticsEnabled = false;
     Simulation simulation{World{1, 1}, std::mt19937{2}, plain};
     for (std::size_t i = 0; i < MaxListedAnimals + 3; ++i) simulation.AddAnimal(AnimalKind::Deer, {0, 0});
 

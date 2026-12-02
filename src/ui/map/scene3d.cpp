@@ -623,7 +623,7 @@ namespace ecosim {
                 }
                 if (cell.GetTerrain() == Terrain::Obstacle) {
                     const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, ground + 0.55, 0.0,
-                                   {132, 132, 126}, FaceKind::Obstacle};
+                                   {132, 132, 126}, FaceKind::Obstacle, std::nullopt};
                     slots[0].distance = SquaredDistance(context.eye, {rock.x, ground + 0.27, rock.z});
                     slots[0].boxes.assign(1, rock);
                     slots[0].tuft.reset();

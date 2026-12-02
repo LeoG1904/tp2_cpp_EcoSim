@@ -102,7 +102,7 @@ TEST_CASE("Le male et la femelle se reposent le meme nombre de generations", "[b
     SimulationSettings settings;
     // Sans eau sur la carte, les petits naissent assoiffes : seuls les animaux places peuvent se reproduire.
     // Les lapins places, eux, n'ont soif qu'apres 20 generations, plus tard que la fin du test.
-    settings.geneticsEnabled = 0;
+    settings.geneticsEnabled = false;
     settings.species[AnimalKind::Rabbit].options.birthPercent = 100;
     Simulation simulation{World{1, 1}, std::mt19937{7}, settings};
     // Femelle, male, femelle : le male ne prend qu'une femelle, la premiere, placee avant lui dans la liste.

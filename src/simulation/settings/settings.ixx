@@ -48,12 +48,12 @@ export namespace ecosim {
         int reliefLevels{3};
         /// @brief Herbe gagnée par prairie à chaque génération.
         int vegetationGrowth{1};
-        /// @brief 1 pour que les animaux aient soif, 0 sinon ; sans eau accessible, ils finissent par mourir de soif.
-        int thirstEnabled{1};
-        /// @brief 1 pour que les animaux aient des gènes différents et les transmettent, 0 pour qu'ils soient tous à la valeur de leur espèce.
-        int geneticsEnabled{1};
-        /// @brief 1 pour répartir le calcul entre plusieurs threads, 0 pour un seul. La partie est identique : seule la vitesse change.
-        int workersEnabled{1};
+        /// @brief Vrai pour que les animaux aient soif ; sans eau accessible, ils finissent par mourir de soif.
+        bool thirstEnabled{true};
+        /// @brief Vrai pour que les animaux aient des gènes différents et les transmettent ; faux pour qu'ils soient tous à la valeur de leur espèce.
+        bool geneticsEnabled{true};
+        /// @brief Vrai pour répartir le calcul entre plusieurs threads, faux pour un seul. La partie est identique : seule la vitesse change.
+        bool workersEnabled{true};
         /// @brief Réglages de chaque espèce.
         PerSpecies<SpeciesSettings> species{DefaultSpeciesSettings()};
 

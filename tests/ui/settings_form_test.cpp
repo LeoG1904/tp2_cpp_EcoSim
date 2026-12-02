@@ -32,12 +32,12 @@ TEST_CASE("Une saisie hors limites est ramenee a la limite", "[settings]") {
         for (int digit = 0; digit < 9; ++digit) editor.Type(9);
         REQUIRE(editor.Text() == std::string(std::to_string(field.maximum).size(), '9'));
         editor.Commit(settings);
-        REQUIRE(field.value(settings) == field.maximum);
+        REQUIRE(field.read(settings) == field.maximum);
 
         editor.Begin(i, settings);
         editor.Type(0);
         editor.Commit(settings);
-        REQUIRE(field.value(settings) == field.minimum);
+        REQUIRE(field.read(settings) == field.minimum);
     }
 }
 
@@ -95,28 +95,28 @@ TEST_CASE("Le relief se regle de 0 a son palier le plus haut", "[settings]") {
 
 TEST_CASE("La soif s'active et se coupe a l'accueil", "[settings]") {
     SimulationSettings settings;
-    REQUIRE(settings.thirstEnabled == 1);
+    REQUIRE(settings.thirstEnabled);
     REQUIRE(SettingFields()[4].label == "Soif (0 ou 1)");
     SettingEditor editor;
     editor.Begin(4, settings);
     editor.Type(0);
     editor.Commit(settings);
-    REQUIRE(settings.thirstEnabled == 0);
+    REQUIRE_FALSE(settings.thirstEnabled);
     editor.Begin(4, settings);
     editor.Type(7);
     editor.Commit(settings);
-    REQUIRE(settings.thirstEnabled == 1);
+    REQUIRE(settings.thirstEnabled);
 }
 
 TEST_CASE("La genetique s'active et se coupe a l'accueil", "[settings]") {
     SimulationSettings settings;
-    REQUIRE(settings.geneticsEnabled == 1);
+    REQUIRE(settings.geneticsEnabled);
     REQUIRE(SettingFields()[5].label == "Génétique (0 ou 1)");
     SettingEditor editor;
     editor.Begin(5, settings);
     editor.Type(0);
     editor.Commit(settings);
-    REQUIRE(settings.geneticsEnabled == 0);
+    REQUIRE_FALSE(settings.geneticsEnabled);
 }
 
 TEST_CASE("Seule une grande carte declenche un avertissement", "[settings]") {

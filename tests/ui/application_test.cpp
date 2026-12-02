@@ -188,7 +188,7 @@ TEST_CASE("Changer seulement les workers reprend la meme carte, pour comparer", 
         FrameInput next;
         bool toggle{false};
         FrameInput Read(bool, bool, SimulationSettings& settings, const World*) override {
-            if (std::exchange(toggle, false)) settings.workersEnabled = 1 - settings.workersEnabled;
+            if (std::exchange(toggle, false)) settings.workersEnabled = !settings.workersEnabled;
             return std::exchange(next, {});
         }
     };
@@ -213,7 +213,7 @@ TEST_CASE("Changer seulement les workers reprend la meme carte, pour comparer", 
     const auto first = positions();
     frame(UiAction::ReturnHome);
     frame(UiAction::StartOrRestart, true);
-    REQUIRE(application.Settings().workersEnabled == 0);
+    REQUIRE_FALSE(application.Settings().workersEnabled);
     REQUIRE(positions() == first);
 
     // « Recommencer », sans rien changer, donne toujours une nouvelle carte.
