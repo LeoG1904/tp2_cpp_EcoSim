@@ -8,8 +8,8 @@ import std;
 
 namespace ecosim {
     Application::Application(InputSource& input, View& view, const int mapWidth, const int mapHeight,
-                             const std::uint32_t seed)
-        : input{input}, view{view}, mapWidth{mapWidth}, mapHeight{mapHeight}, seeds{seed},
+                             const std::uint32_t seed, BenchmarkHistory* history)
+        : history{history}, input{input}, view{view}, mapWidth{mapWidth}, mapHeight{mapHeight}, seeds{seed},
           settings{DefaultSettings(mapWidth, mapHeight)} {}
 
     std::shared_ptr<const SimulationSnapshot> Application::CurrentSimulation() const {
@@ -53,6 +53,12 @@ namespace ecosim {
         if (benchmark->phase == BenchmarkPhase::Finished) {
             due = 0;
             clock.SetPaused(true);
+            // Le bilan est gardé pour le retrouver après avoir quitté l'écran du test, et au prochain lancement.
+            if (history) {
+                history->Add(MakeRecord(*benchmark, std::chrono::duration_cast<std::chrono::seconds>(
+                                                        std::chrono::system_clock::now().time_since_epoch()).count()));
+                if (!history->Save()) notice = "Le bilan du test n'a pas pu être enregistré dans son fichier.";
+            }
             input.ShowBenchmarkResults();
         } else {
             LaunchBenchmarkRun();

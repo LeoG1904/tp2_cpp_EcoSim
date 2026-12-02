@@ -151,9 +151,28 @@ namespace ecosim {
     /// @param cellSize Pas du quadrillage décoratif, en pixels.
     /// @param notice Message à signaler ; vide sinon.
     /// @param benchmarkGenerations Durée choisie pour le test des workers.
+    /// @param savedTests Nombre de bilans de tests gardés dans l'historique.
     /// @ingroup affichage
     void DrawHomeScreen(Canvas& canvas, const SimulationSettings& current, const SettingEditor& editor,
-                        int cellSize, const std::string& notice, int benchmarkGenerations);
+                        int cellSize, const std::string& notice, int benchmarkGenerations,
+                        std::size_t savedTests);
+    /// @brief Dessine le bilan d'un test déjà fait, retrouvé dans l'historique : le même écran que celui de la fin du test, avec un seul bouton « Retour ».
+    /// @param canvas Image à compléter.
+    /// @param benchmark Test fini (ecosim::ToBenchmark).
+    /// @param title Titre de l'écran.
+    /// @param pointer Position de la souris, pour le survol des courbes.
+    /// @ingroup affichage
+    void DrawSavedBenchmark(Canvas& canvas, const Benchmark& benchmark, const std::string& title,
+                            std::optional<PointerPosition> pointer);
+    /// @brief Dessine l'historique des tests : la liste des tests faits, ou le bilan de l'un d'eux.
+    /// @param canvas Image à compléter.
+    /// @param history Les bilans gardés.
+    /// @param opened Rang du bilan à montrer en détail ; vide pour la liste.
+    /// @param scroll Nombre de tests récents que la liste a fait défiler.
+    /// @param pointer Position de la souris, pour le survol d'une ligne ou des courbes.
+    /// @ingroup affichage
+    void DrawHistoryScreen(Canvas& canvas, const BenchmarkHistory& history, std::optional<std::size_t> opened,
+                           std::size_t scroll, std::optional<PointerPosition> pointer);
     /// @brief Dessine le bilan du test des workers, complété au fur et à mesure.
     /// @param canvas Image à compléter.
     /// @param benchmark Test en cours ou fini.

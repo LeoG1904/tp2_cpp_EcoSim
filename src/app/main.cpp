@@ -16,11 +16,13 @@ int main() {
 
     // La fenêtre prend la taille de l'écran : on l'ouvre avant de dimensionner la carte
     ecosim::Win32Window window{"EcoSim"};
-    ecosim::UiController controller{window.Width(), window.Height(), CellSize};
+    // Les bilans des tests des workers sont lus au lancement et gardés dans un fichier
+    ecosim::BenchmarkHistory history{ecosim::DefaultHistoryFile()};
+    ecosim::UiController controller{window.Width(), window.Height(), CellSize, &history};
     ecosim::Win32Input input{window, controller};
     ecosim::Win32Renderer renderer{window, controller, CellSize};
     ecosim::Application application{input, renderer, window.Width() / CellSize,
-                                    window.Height() / CellSize, std::random_device{}()};
+                                    window.Height() / CellSize, std::random_device{}(), &history};
 
     auto previousFrame = std::chrono::steady_clock::now();
     while (window.ProcessEvents()) {

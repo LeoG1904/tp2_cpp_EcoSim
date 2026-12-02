@@ -119,6 +119,7 @@ d.box("SettingEditor", 310, 370, 160, ["saisie d'un réglage"])
 d.box("FlatView", 188, 370, 106, ["vue 2D"])
 d.box("OrbitCamera", 490, 370, 160, ["vue 3D", "Frame() : CameraFrame"])
 d.box("SceneBuilder", 1230, 232, 120, ["Build()", "TakeFaces()"])
+d.box("BenchmarkHistory", 1040, 400, 160, ["Records(), Add()", "Save() : fichier"])
 d.box("ChartSelection", 670, 370, 160, ["graphiques choisis"], "structure")
 d.box("Application", 450, 490, 240, ["RunFrame()", "applique les actions"])
 
@@ -144,6 +145,9 @@ d.edge("depend", [(60, 95), (18, 95), (18, 778), (150, 778)], "lit les vitesses"
 d.edge("compose", [(990, 131), (990, 150), (1310, 150), (1310, 131)], "1", (1318, 146))
 d.edge("compose", [(1240, 100), (1200, 100)], "0..1", (1220, 92), "middle")
 d.edge("compose", [(780, 124), (745, 124)], "0..1", (763, 116), "middle")
+# l'historique des tests : l'application y range chaque bilan, le contrôleur y retrouve les lignes cliquées
+d.edge("depend", [(690, 530), (1120, 530), (1120, 458)], "garde le bilan", (1128, 500))
+d.edge("assoc", [(690, 296), (845, 296), (845, 345), (1060, 345), (1060, 400)], "retrouve les lignes", (885, 339))
 # le dessin se fait aider par ses propres workers et garde ses tampons d'une image à l'autre
 d.edge("compose", [(1000, 124), (1034, 124), (1034, 172), (1255, 172), (1255, 232)], "1", (1263, 226))
 d.edge("compose", [(880, 131), (880, 186), (1360, 186), (1360, 750)], "0..1", (1368, 742))

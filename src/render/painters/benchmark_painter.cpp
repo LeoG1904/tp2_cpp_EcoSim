@@ -127,24 +127,23 @@ namespace {
         }
         if (hovered) canvas.Fill({PointX(plot, *hovered, length), plot.y, 1, plot.height}, ecosim::HighlightColor);
     }
-}
 
-namespace ecosim {
-    void DrawBenchmarkScreen(Canvas& canvas, const Benchmark& benchmark, const SimulationSnapshot& simulation,
-                             const std::optional<PointerPosition> pointer) {
+    /// @brief Dessine tout le bilan d'un test, sauf le fond et les boutons : titre, avancement, conclusion, tableau et courbes.
+    /// @param canvas Image à compléter, dont le fond et les boutons sont déjà dessinés.
+    /// @param benchmark Test, en cours ou fini.
+    /// @param generation Génération atteinte par la partie en cours.
+    /// @param title Titre de l'écran.
+    /// @param pointer Position de la souris, pour le survol des courbes.
+    void DrawReport(Canvas& canvas, const ecosim::Benchmark& benchmark, const int generation, const std::string& title,
+                    const std::optional<ecosim::PointerPosition> pointer) {
+        using namespace ecosim;
         const int width = canvas.Width();
         const int height = canvas.Height();
         const bool finished = benchmark.phase == BenchmarkPhase::Finished;
-        canvas.Fill({0, 0, width, height}, {24, 29, 38});
-
-        canvas.SetFont(20);
-        canvas.SideButton(BackButton(), "Carte", 7);
-        canvas.SideButton(RestartButton(width), "Relancer le test", 7);
-        canvas.SideButton(BenchmarkMenuButton(width), "Menu", 7);
         canvas.SetFont(30, true);
-        canvas.Write(155, 22, "Comparaison avec et sans workers", WhiteText);
+        canvas.Write(155, 22, title, WhiteText);
         canvas.SetFont(18);
-        canvas.Write(20, 68, BenchmarkStatus(benchmark, simulation.generation), WhiteText);
+        canvas.Write(20, 68, BenchmarkStatus(benchmark, generation), WhiteText);
         if (finished) {
             canvas.SetFont(20, true);
             canvas.Write(20, 94, BenchmarkVerdict(benchmark), HighlightColor);
@@ -211,5 +210,25 @@ namespace ecosim {
         DrawChart(canvas, BenchmarkChart(width, height, 2), "Animaux",
                   {{"les deux parties", AnimalsColor, {benchmark.animals.begin(), benchmark.animals.end()}}},
                   length, hovered, 0);
+    }
+}
+
+namespace ecosim {
+    void DrawBenchmarkScreen(Canvas& canvas, const Benchmark& benchmark, const SimulationSnapshot& simulation,
+                             const std::optional<PointerPosition> pointer) {
+        canvas.Fill({0, 0, canvas.Width(), canvas.Height()}, {24, 29, 38});
+        canvas.SetFont(20);
+        canvas.SideButton(BackButton(), "Carte", 7);
+        canvas.SideButton(RestartButton(canvas.Width()), "Relancer le test", 7);
+        canvas.SideButton(BenchmarkMenuButton(canvas.Width()), "Menu", 7);
+        DrawReport(canvas, benchmark, simulation.generation, "Comparaison avec et sans workers", pointer);
+    }
+
+    void DrawSavedBenchmark(Canvas& canvas, const Benchmark& benchmark, const std::string& title,
+                            const std::optional<PointerPosition> pointer) {
+        canvas.Fill({0, 0, canvas.Width(), canvas.Height()}, {24, 29, 38});
+        canvas.SetFont(20);
+        canvas.SideButton(BackButton(), "Retour", 7);
+        DrawReport(canvas, benchmark, benchmark.generations, title, pointer);
     }
 }

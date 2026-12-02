@@ -9,9 +9,10 @@ import ecosim.layout;
 import ecosim.species;
 
 namespace ecosim {
-    UiController::UiController(const int width, const int height, const int cellSize)
+    UiController::UiController(const int width, const int height, const int cellSize,
+                               const BenchmarkHistory* history)
         : width{width}, height{height}, mapWidth{std::max(MinMapSize, width / cellSize)},
-          mapHeight{std::max(MinMapSize, height / cellSize)}, camera{mapWidth, mapHeight},
+          mapHeight{std::max(MinMapSize, height / cellSize)}, history{history}, camera{mapWidth, mapHeight},
           flat{mapWidth, mapHeight, {width, height}} {}
 
     const FlatView& UiController::Flat() const { return flat; }
@@ -29,6 +30,10 @@ namespace ecosim {
     bool UiController::IsBenchmarking() const { return benchmarking; }
     int UiController::BenchmarkGenerations() const { return BenchmarkLengths[benchmarkLength]; }
     void UiController::ShowStats() { showingStats = true; }
+    bool UiController::IsShowingHistory() const { return showingHistory; }
+    std::optional<std::size_t> UiController::OpenedRecord() const { return openedRecord; }
+    std::size_t UiController::HistoryScroll() const { return historyScroll; }
+    const BenchmarkHistory* UiController::History() const { return history; }
     bool UiController::IsShowing3D() const { return showing3D; }
     const SettingEditor& UiController::Editor() const { return editor; }
     const ChartSelection& UiController::Charts() const { return charts; }
@@ -50,6 +55,11 @@ namespace ecosim {
                                   SimulationSettings& settings, const World* world) {
         pointer = input.pointer;
         placement.reset();
+        // L'historique des tests prend toutes les entrées de l'accueil : ni saisie, ni réglage, et Échap le ferme.
+        if (isHomeScreen && showingHistory) {
+            HandleHistory(input);
+            return UiAction::None;
+        }
         if (isHomeScreen) Type(input.typed, settings);
         if (!isHomeScreen && !showingStats && !exitDialogOpen) MoveCamera(input);
         else dragOrigin.reset();
@@ -79,6 +89,39 @@ namespace ecosim {
         if (exitDialogOpen) return ClickExitDialog(*input.click);
         if (isHomeScreen) return ClickHome(*input.click, settings);
         return ClickSimulation(*input.click, paused, world);
+    }
+
+    void UiController::HandleHistory(const RawInput& input) {
+        const std::size_t count = history ? history->Records().size() : 0;
+        const auto rows = static_cast<std::size_t>(HistoryVisibleRows(height));
+        const auto close = [this] {
+            if (openedRecord) openedRecord.reset();
+            else showingHistory = false;
+        };
+        if (input.escape) {
+            close();
+            return;
+        }
+        // La molette fait défiler la liste : vers l'avant, vers les tests plus récents.
+        if (!openedRecord && input.wheel != 0) {
+            const std::size_t furthest = count > rows ? count - rows : 0;
+            const long long moved = static_cast<long long>(historyScroll) - input.wheel;
+            historyScroll = static_cast<std::size_t>(std::clamp<long long>(moved, 0, static_cast<long long>(furthest)));
+        }
+        if (!input.click) return;
+        if (BackButton().Contains(input.click->x, input.click->y)) {
+            close();
+            return;
+        }
+        if (openedRecord) return;
+        // La première ligne est le test le plus récent, à la fin de la liste des bilans.
+        const std::size_t shown = std::min(rows, count - std::min(count, historyScroll));
+        for (std::size_t row = 0; row < shown; ++row) {
+            if (HistoryRowRect(width, static_cast<int>(row)).Contains(input.click->x, input.click->y)) {
+                openedRecord = count - 1 - (historyScroll + row);
+                return;
+            }
+        }
     }
 
     void UiController::Type(const std::vector<KeyStroke>& typed, SimulationSettings& settings) {
@@ -147,6 +190,12 @@ namespace ecosim {
         }
         if (BenchmarkLengthButton().Contains(mouse.x, mouse.y)) {
             benchmarkLength = (benchmarkLength + 1) % BenchmarkLengths.size();
+            return UiAction::None;
+        }
+        if (history && HistoryButton().Contains(mouse.x, mouse.y)) {
+            showingHistory = true;
+            openedRecord.reset();
+            historyScroll = 0;
             return UiAction::None;
         }
         if (BenchmarkButton().Contains(mouse.x, mouse.y)) {

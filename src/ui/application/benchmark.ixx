@@ -117,6 +117,13 @@ export namespace ecosim {
     /// @brief La conclusion : lequel des deux calcule le plus vite, et de combien. Vide tant que le test n'est pas fini.
     /// @ingroup interface
     std::string BenchmarkVerdict(const Benchmark& benchmark);
+    /// @brief La conclusion en quelques mots, pour une liste : « x2.3 plus rapide », « x1.4 plus lent » ou « à peu près égal ». Vide tant que le test n'est pas fini.
+    /// @ingroup interface
+    std::string ShortVerdict(const Benchmark& benchmark);
+    /// @brief Une durée en texte ; au-delà d'une seconde, elle est donnée en secondes.
+    /// @param milliseconds Durée, en millisecondes.
+    /// @ingroup interface
+    std::string FormatDuration(double milliseconds);
     /// @brief Les temps de calcul d'une partie, une valeur par génération.
     /// @ingroup interface
     std::vector<double> Latencies(const std::vector<StepSample>& samples);

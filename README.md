@@ -332,6 +332,16 @@ La **latence** est le temps de calcul d'une génération. Ni la copie envoyée �
 
 Au survol d'une courbe, les valeurs de la génération visée s'affichent. Si tous les animaux meurent, les deux parties s'arrêtent plus tôt. La première génération avec workers comprend leur création. Un test dure au moins 5 secondes par partie pour 50 générations, et plus quand le calcul ne suit pas le x10. Un seul essai ne suffit pas pour conclure sur un petit écart : les temps varient d'un moment à l'autre.
 
+#### L'historique des tests
+
+Le bilan de chaque test **fini** est gardé. Le bouton **Historique des tests (N)**, sous le choix de la durée, ouvre la liste des tests, du plus récent au plus ancien : date, taille de la carte, nombre de générations, temps de calcul avec puis sans workers, conclusion en quelques mots et état des parties (identiques ou différentes). Un clic sur une ligne rouvre **le même écran de bilan qu'à la fin du test**, avec son tableau et ses courbes. **Retour** ou `Échap` revient à la liste, puis à l'accueil ; la molette fait défiler la liste.
+
+- **Fichier :** `%APPDATA%\EcoSim\benchmarks.txt`, créé au besoin. Sans variable `APPDATA`, c'est `benchmarks.txt` dans le dossier courant. C'est du texte : une section par test, avec la taille de la carte, la durée, les mesures de chaque génération et le nombre d'animaux. Il est lu au lancement, et réécrit à chaque fin de test : le nouveau fichier est écrit à côté puis remplace l'ancien, donc une coupure ne laisse pas un fichier à moitié écrit.
+- **Combien :** les **30 derniers** tests. Au-delà, le plus ancien est oublié.
+- **Quand :** dès la fin du test, avant même de quitter l'écran du bilan. Un test **quitté avant la fin** n'est pas gardé : seule la comparaison complète a un sens.
+- **Ce qui est gardé :** la taille de la carte, la durée, les mesures et le résultat de la comparaison des parties. Les autres réglages de la partie (populations, eau, relief…) ne le sont pas : un bilan rouvert ne les montre pas.
+- **En cas de problème :** un fichier absent ou abîmé n'empêche jamais de démarrer (les bilans complets lus avant l'erreur sont gardés). Si l'écriture échoue, l'accueil le signale et les bilans restent dans la liste jusqu'à la fermeture.
+
 #### Comparer à la main
 
 1. Démarrez une simulation, laissez-la avancer et notez, en haut de la carte, la **moyenne** du temps de calcul et le nombre de générations.
@@ -611,7 +621,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/settings/` | Réglages, valeurs par défaut et préréglages. |
 | `src/simulation/clock/` | Classe `SimulationClock` : vitesses et pause. |
 | `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée ; plan des paquets et tri stable en parallèle. |
-| `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul) et test qui compare avec et sans workers (`Benchmark`). |
+| `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul), test qui compare avec et sans workers (`Benchmark`) et historique de ses bilans (`BenchmarkHistory`). |
 | `src/ui/navigation/` | Classe `UiController` : clavier, souris et changement d'écran. |
 | `src/ui/map/` | Caméra, scène 3D (`SceneBuilder`) et formes de la 2D, lecture des trajets et texte du panneau d'une case. |
 | `src/ui/presentation/` | Formulaire des réglages, apparence des espèces, graphiques et placement. |

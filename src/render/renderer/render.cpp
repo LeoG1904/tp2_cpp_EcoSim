@@ -20,8 +20,14 @@ namespace ecosim {
 
     void Win32Renderer::DrawHome(const SimulationSettings& settings, const std::string& notice) {
         Canvas canvas{window, width, height};
-        DrawHomeScreen(canvas, settings, controller.Editor(), cellSize, notice,
-                       controller.BenchmarkGenerations());
+        if (controller.IsShowingHistory() && controller.History()) {
+            DrawHistoryScreen(canvas, *controller.History(), controller.OpenedRecord(), controller.HistoryScroll(),
+                              controller.Pointer());
+        } else {
+            DrawHomeScreen(canvas, settings, controller.Editor(), cellSize, notice,
+                           controller.BenchmarkGenerations(),
+                           controller.History() ? controller.History()->Records().size() : 0);
+        }
         Finish(canvas);
     }
 

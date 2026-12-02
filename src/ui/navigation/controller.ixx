@@ -10,6 +10,7 @@ export import ecosim.chart;
 export import ecosim.camera;
 export import ecosim.flat_view;
 export import ecosim.benchmark;
+export import ecosim.benchmark_history;
 
 export namespace ecosim {
     /// @brief Ce que l'utilisateur demande à l'application.
@@ -97,7 +98,8 @@ export namespace ecosim {
         /// @param width Largeur de l'écran, en pixels.
         /// @param height Hauteur de l'écran.
         /// @param cellSize Côté d'une case de la carte de départ, qui remplit l'écran.
-        UiController(int width, int height, int cellSize);
+        /// @param history Historique des tests, pour retrouver les lignes cliquées ; il doit vivre aussi longtemps que le contrôleur. Nul : pas d'historique.
+        UiController(int width, int height, int cellSize, const BenchmarkHistory* history = nullptr);
 
         /// @brief Traite les entrées d'une image.
         /// @param input Entrées.
@@ -119,6 +121,14 @@ export namespace ecosim {
         int BenchmarkGenerations() const;
         /// @brief Affiche l'écran des graphiques, par exemple le bilan à la fin du test.
         void ShowStats();
+        /// @brief Vrai sur l'écran de l'historique des tests, liste ou bilan.
+        bool IsShowingHistory() const;
+        /// @brief Rang, dans BenchmarkHistory::Records, du bilan montré en détail ; vide quand c'est la liste.
+        std::optional<std::size_t> OpenedRecord() const;
+        /// @brief Nombre de tests récents que la liste a fait défiler : 0 en haut, sur le plus récent.
+        std::size_t HistoryScroll() const;
+        /// @brief L'historique des tests donné à la création, ou nul.
+        const BenchmarkHistory* History() const;
         /// @brief Vrai si la carte est affichée en 3D.
         bool IsShowing3D() const;
         /// @brief La saisie en cours sur l'accueil.
@@ -149,6 +159,8 @@ export namespace ecosim {
         void PrepareViews(const SimulationSettings& settings);
         /// @brief Traite un clic sur l'accueil : case de saisie, préréglage ou bouton.
         UiAction ClickHome(PointerPosition mouse, SimulationSettings& settings);
+        /// @brief Traite les entrées de l'historique des tests : Échap, molette et clics sur « Retour » ou une ligne.
+        void HandleHistory(const RawInput& input);
         /// @brief Traite un clic dans la confirmation de sortie.
         UiAction ClickExitDialog(PointerPosition mouse);
         /// @brief Traite un clic pendant la simulation : commandes du temps, puis carte ou graphiques.
@@ -180,6 +192,14 @@ export namespace ecosim {
         bool showingStats{false};
         /// @brief Vrai pendant le test des workers et sur son bilan.
         bool benchmarking{false};
+        /// @brief Historique des tests (référence non possédée) ; nul sans historique.
+        const BenchmarkHistory* history;
+        /// @brief Vrai sur l'écran de l'historique des tests.
+        bool showingHistory{false};
+        /// @brief Rang du bilan montré en détail ; vide quand c'est la liste.
+        std::optional<std::size_t> openedRecord;
+        /// @brief Nombre de tests récents que la liste a fait défiler.
+        std::size_t historyScroll{0};
         /// @brief Rang de la durée du test dans BenchmarkLengths.
         std::size_t benchmarkLength{1};
         /// @brief Vrai si la carte est en 3D ; conservé d'une simulation à l'autre.

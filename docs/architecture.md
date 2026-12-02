@@ -81,6 +81,20 @@ prévient alors la source des commandes (ecosim::InputSource::ShowBenchmarkResul
 afficher le bilan. Le résumé des mesures (ecosim::Summarize) est en C++ pur, donc testé sans
 fenêtre ; seul le dessin du bilan est dans `src/render`.
 
+### L'historique des tests
+
+ecosim::BenchmarkHistory garde le bilan de chaque test fini (ecosim::MakeRecord) : au plus
+ecosim::MaxHistoryRecords, le plus ancien étant oublié. ecosim::Application l'y range dès la fin du
+test, avant que l'utilisateur quitte l'écran du bilan, puis l'écrit dans son fichier texte
+(ecosim::BenchmarkHistory::Save). Le fichier est lu à la création de l'objet : un fichier absent ou
+abîmé donne une liste vide, ou la partie lisible, sans jamais empêcher de démarrer. Le nouveau
+fichier est écrit à côté, puis remplace l'ancien : une coupure ne laisse pas un fichier à moitié écrit.
+
+ecosim::UiController connaît l'historique pour retrouver les lignes cliquées. Il gère seul la navigation :
+liste, bilan ouvert (ecosim::UiController::OpenedRecord) et défilement à la molette. Le dessin est dans
+`src/render` (ecosim::DrawHistoryScreen). Un bilan rouvert est refait en ecosim::Benchmark fini
+(ecosim::ToBenchmark) : l'écran de fin de test sert alors tel quel, avec son tableau et ses courbes.
+
 ## Les workers
 
 ecosim::WorkerPool garde des threads créés **une seule fois**, qui dorment entre deux travaux.

@@ -90,7 +90,9 @@ export namespace ecosim {
         /// @param mapWidth Largeur de la carte proposée au départ, en cases.
         /// @param mapHeight Hauteur de la carte proposée au départ, en cases.
         /// @param seed Graine des cartes à venir.
-        Application(InputSource& input, View& view, int mapWidth, int mapHeight, std::uint32_t seed);
+        /// @param history Historique où ranger le bilan de chaque test fini, et qu'il écrit dans son fichier ; il doit vivre aussi longtemps que l'application. Nul : les bilans ne sont pas gardés.
+        Application(InputSource& input, View& view, int mapWidth, int mapHeight, std::uint32_t seed,
+                    BenchmarkHistory* history = nullptr);
 
         /// @brief Traite une image.
         /// @param elapsedSeconds Temps écoulé depuis la précédente.
@@ -141,6 +143,8 @@ export namespace ecosim {
         /// La graine est nouvelle, sauf si seul l'usage des workers a changé depuis la partie précédente : la même carte est alors reprise, pour comparer.
         Simulation CreateSimulation();
 
+        /// @brief Historique des tests (référence non possédée) ; nul : les bilans ne sont pas gardés.
+        BenchmarkHistory* history;
         /// @brief Source des commandes.
         InputSource& input;
         /// @brief Affichage utilisé.

@@ -49,6 +49,23 @@ export namespace ecosim {
     UiRect BenchmarkButton() { return {20, 20, 280, 40}; }
     /// @brief Bouton qui change la durée du test des workers.
     UiRect BenchmarkLengthButton() { return {20, 66, 280, 34}; }
+    /// @brief Bouton qui ouvre l'historique des tests des workers, sous le choix de la durée.
+    UiRect HistoryButton() { return {20, 106, 280, 34}; }
+    /// @brief Première ligne de la liste des tests de l'historique, en pixels depuis le haut de l'écran.
+    inline constexpr int HistoryListTop{130};
+    /// @brief Hauteur d'une ligne de la liste des tests, intervalle compris.
+    inline constexpr int HistoryRowStep{38};
+    /// @brief Nombre de lignes de la liste des tests qui tiennent à l'écran.
+    int HistoryVisibleRows(const int height) {
+        const int rows = (height - HistoryListTop - 50) / HistoryRowStep;
+        return rows > 1 ? rows : 1;
+    }
+    /// @brief Ligne de la liste des tests de l'historique.
+    /// @param width Largeur de l'écran.
+    /// @param row Rang de la ligne affichée, 0 pour la première.
+    UiRect HistoryRowRect(const int width, const int row) {
+        return {20, HistoryListTop + row * HistoryRowStep, width - 40, 34};
+    }
     /// @brief Bouton « Menu » du bilan du test des workers.
     UiRect BenchmarkMenuButton(const int width) { return {width - 190, 54, 170, 36}; }
     /// @brief Emplacement d'une courbe du test : la latence en haut sur toute la largeur, puis le temps cumulé et les animaux côte à côte.

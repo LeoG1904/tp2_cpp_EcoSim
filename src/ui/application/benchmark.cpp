@@ -14,14 +14,33 @@ namespace {
         return total;
     }
 
-    /// @brief Une durée en texte ; au-delà d'une seconde, elle est donnée en secondes.
-    std::string Duration(const double milliseconds) {
-        if (milliseconds >= 1000.0) return std::format("{:.2f} s", milliseconds / 1000.0);
-        return std::format("{:.1f} ms", milliseconds);
+    /// @brief La comparaison de deux parties : laquelle calcule le plus vite, et de combien.
+    struct Comparison {
+        /// @brief Faux si une des parties n'a aucune génération mesurée.
+        bool measured;
+        /// @brief Vrai si la partie avec workers est la plus rapide.
+        bool faster;
+        /// @brief Rapport entre la plus lente et la plus rapide, au moins 1.
+        double ratio;
+        /// @brief Vrai si l'écart est sous 5 % : il ne se distingue pas des variations d'une mesure à l'autre.
+        bool similar;
+    };
+
+    /// @brief Compare les deux parties d'un test par leur temps de calcul total.
+    Comparison Compare(const ecosim::LatencyReport& with, const ecosim::LatencyReport& without) {
+        if (with.totalMs <= 0.0 || without.totalMs <= 0.0) return {false, false, 1.0, false};
+        const bool faster = with.totalMs <= without.totalMs;
+        const double ratio = faster ? without.totalMs / with.totalMs : with.totalMs / without.totalMs;
+        return {true, faster, ratio, ratio < 1.05};
     }
 }
 
 namespace ecosim {
+    std::string FormatDuration(const double milliseconds) {
+        if (milliseconds >= 1000.0) return std::format("{:.2f} s", milliseconds / 1000.0);
+        return std::format("{:.1f} ms", milliseconds);
+    }
+
     LatencyReport Summarize(const std::vector<StepSample>& samples) {
         LatencyReport report;
         if (samples.empty()) return report;
@@ -108,12 +127,12 @@ namespace ecosim {
                              without.steps > 0 ? text(without) : std::string{"-"}});
         };
         add("Générations mesurées", [](const LatencyReport& r) { return std::to_string(r.steps); });
-        add("Temps de calcul total", [](const LatencyReport& r) { return Duration(r.totalMs); });
-        add("Latence moyenne", [](const LatencyReport& r) { return Duration(r.averageMs); });
-        add("Latence médiane", [](const LatencyReport& r) { return Duration(r.medianMs); });
-        add("95 % des générations sous", [](const LatencyReport& r) { return Duration(r.percentile95Ms); });
-        add("La plus rapide", [](const LatencyReport& r) { return Duration(r.minimumMs); });
-        add("La plus lente", [](const LatencyReport& r) { return Duration(r.maximumMs); });
+        add("Temps de calcul total", [](const LatencyReport& r) { return FormatDuration(r.totalMs); });
+        add("Latence moyenne", [](const LatencyReport& r) { return FormatDuration(r.averageMs); });
+        add("Latence médiane", [](const LatencyReport& r) { return FormatDuration(r.medianMs); });
+        add("95 % des générations sous", [](const LatencyReport& r) { return FormatDuration(r.percentile95Ms); });
+        add("La plus rapide", [](const LatencyReport& r) { return FormatDuration(r.minimumMs); });
+        add("La plus lente", [](const LatencyReport& r) { return FormatDuration(r.maximumMs); });
         add(std::format("Au-delà de {:.0f} ms (x{} non tenu)", BenchmarkBudgetMs, BenchmarkSpeed),
             [](const LatencyReport& r) { return std::to_string(r.overBudget); });
         add("Threads sollicités au plus", [](const LatencyReport& r) { return std::to_string(r.threads); });
@@ -136,13 +155,20 @@ namespace ecosim {
         if (benchmark.phase != BenchmarkPhase::Finished) return {};
         const LatencyReport with = Summarize(benchmark.with);
         const LatencyReport without = Summarize(benchmark.without);
-        if (with.totalMs <= 0.0 || without.totalMs <= 0.0) return "Aucune génération mesurée.";
-        const bool faster = with.totalMs <= without.totalMs;
-        const double ratio = faster ? without.totalMs / with.totalMs : with.totalMs / without.totalMs;
-        // Sous 5 %, l'écart ne se distingue pas des variations d'une mesure à l'autre.
-        if (ratio < 1.05) return "Avec ou sans workers, le temps de calcul est à peu près le même.";
-        return std::format("Avec les workers, le calcul est {:.1f} fois plus {} : {} au lieu de {}.", ratio,
-                           faster ? "rapide" : "lent", Duration(with.totalMs), Duration(without.totalMs));
+        const Comparison comparison = Compare(with, without);
+        if (!comparison.measured) return "Aucune génération mesurée.";
+        if (comparison.similar) return "Avec ou sans workers, le temps de calcul est à peu près le même.";
+        return std::format("Avec les workers, le calcul est {:.1f} fois plus {} : {} au lieu de {}.", comparison.ratio,
+                           comparison.faster ? "rapide" : "lent", FormatDuration(with.totalMs),
+                           FormatDuration(without.totalMs));
+    }
+
+    std::string ShortVerdict(const Benchmark& benchmark) {
+        if (benchmark.phase != BenchmarkPhase::Finished) return {};
+        const Comparison comparison = Compare(Summarize(benchmark.with), Summarize(benchmark.without));
+        if (!comparison.measured) return "aucune mesure";
+        if (comparison.similar) return "à peu près égal";
+        return std::format("x{:.1f} plus {}", comparison.ratio, comparison.faster ? "rapide" : "lent");
     }
 
     std::vector<double> Latencies(const std::vector<StepSample>& samples) {
