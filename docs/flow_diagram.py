@@ -284,14 +284,17 @@ def generate(out):
                           "premier."]))
     turns_end = y - GAP + 12
     y += 12
-    step("push", "Calculer les poussées",
+    step("push", "Calculer les poussées (un petit pas sur trois)",
          "GridHabitat::Separate() · partagé entre le thread de calcul et les workers",
-         ["Pour chaque animal, calcule de combien ses voisins trop proches le repoussent. Chacun lit "
-          "tout le monde, mais n'écrit que sa propre poussée."],
+         ["Seulement après les 4e, 7e et 10e petits pas : les animaux s'arrêtent donc écartés.",
+          "Pour chaque animal, calcule de combien ses voisins trop proches le repoussent. Chaque "
+          "corps compte avec une zone de contact de 0,05 case, sauf entre un chasseur et ses proies. "
+          "Chacun lit tout le monde, mais n'écrit que sa propre poussée."],
          span=True)
     step("couples", "Pousser, former les couples", "Animal::Push(), GridHabitat::FormCouples()",
-         ["Applique les poussées dans l'ordre des cases.",
-          "Puis chaque femelle prête et libre (adulte, reposée, assez nourrie, pas assoiffée) "
+         ["Les poussées sont appliquées dans l'ordre des cases ; les couples se forment à chaque "
+          "petit pas.",
+          "Chaque femelle prête et libre (adulte, reposée, assez nourrie, pas assoiffée) "
           "s'associe au mâle prêt le plus proche, à 0,6 case au plus."],
          ("note", "order", ["Tout ce qui modifie la simulation se fait dans un ordre fixe : avec ou "
                             "sans workers, une même graine donne exactement la même partie."]))

@@ -10,9 +10,31 @@ export import ecosim.stats;
 export import ecosim.workers;
 
 export namespace ecosim {
-    /// @brief Part de la plus longue poussée permise en un petit pas, en cases : dans une foule, personne n'est projeté.
+    /// @brief Un petit pas sur combien est suivi d'un écartement des corps : entre deux, les animaux se déplacent librement.
+    ///
+    /// Le décompte part de la fin de la génération : son dernier petit pas est toujours suivi d'un écartement, et les animaux s'arrêtent donc écartés.
     /// @ingroup moteur
-    inline constexpr double MaxPushPerTick{0.1};
+    inline constexpr int SeparationInterval{3};
+
+    /// @brief Largeur de la zone de contact, en cases, ajoutée au rayon de chaque corps pendant un écartement.
+    ///
+    /// Les corps sont écartés jusqu'à laisser entre eux deux fois cette largeur : les petits pas sans écartement ne les font pas se superposer aussitôt. Elle ne s'applique pas entre un chasseur et les proies qu'il mange, qui doivent pouvoir se toucher.
+    /// @ingroup moteur
+    inline constexpr double ContactMargin{0.05};
+
+    /// @brief Plus longue poussée permise à chaque écartement, en cases : dans une foule, personne n'est projeté.
+    /// @ingroup moteur
+    inline constexpr double MaxPushPerSeparation{0.2};
+
+    /// @brief Dit si un écartement suit le petit pas donné : un sur SeparationInterval, en comptant depuis le dernier de la génération.
+    ///
+    /// Le premier petit pas n'en reçoit jamais : les animaux viennent d'être écartés à la fin de la génération précédente.
+    /// @ingroup moteur
+    /// @param tick Numéro du petit pas qui vient d'être joué, de 0 à TicksPerGeneration - 1.
+    /// @return Vrai quand les corps doivent être écartés.
+    inline constexpr bool SeparatesAfter(const int tick) {
+        return tick > 0 && (TicksPerGeneration - 1 - tick) % SeparationInterval == 0;
+    }
 
     /// @brief L'habitat réel d'une génération.
     ///
@@ -35,7 +57,7 @@ export namespace ecosim {
 
         /// @brief Écarte les animaux dont les corps se superposent : les collisions souples.
         ///
-        /// Toutes les poussées sont calculées avant d'être appliquées : le résultat ne favorise pas les premiers de la liste. Le plus petit corps recule davantage. Un petit chevauchement peut subsister dans une foule ou contre un obstacle.
+        /// Toutes les poussées sont calculées avant d'être appliquées : le résultat ne favorise pas les premiers de la liste. Le plus petit corps recule davantage. Chaque corps compte avec sa zone de contact (ContactMargin), sauf entre un chasseur et ses proies. Un petit chevauchement peut subsister dans une foule ou contre un obstacle.
         /// @param tick Numéro du petit pas qui vient d'être joué.
         /// @param workers Groupe qui calcule les poussées, ou nullptr ; le résultat est identique dans les deux cas.
         /// @return Le nombre de threads sollicités pour le calcul des poussées, thread appelant compris ; 0 sans animal.
@@ -71,7 +93,7 @@ export namespace ecosim {
         /// @tparam Visit Fonction recevant l'animal et sa distance.
         template <typename Visit>
         void ForEachNear(Point from, double radius, const Visit& visit) const;
-        /// @brief La poussée que les voisins exercent sur un animal, limitée à MaxPushPerTick.
+        /// @brief La poussée que les voisins exercent sur un animal, limitée à MaxPushPerSeparation.
         Point PushOn(const Animal& animal) const;
         /// @brief Le partenaire possible et libre le plus proche dans le rayon, ou nullptr.
         Animal* ClosestMate(const Animal& seeker, Point from, double radius) const;

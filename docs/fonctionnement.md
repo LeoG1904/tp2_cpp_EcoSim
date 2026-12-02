@@ -79,7 +79,7 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
      - puis les loups et les renards décident tous, puis avancent et chassent
      (les herbivores mangent au dernier pas)
      (un animal qui passe sur une berge boit)
-     - les animaux qui se superposent sont écartés
+     - un petit pas sur trois : les animaux qui se superposent sont écartés
      - enfin, les couples se forment
             |
   3. Métabolisme
@@ -106,11 +106,19 @@ dépend pas de l'ordre des calculs.
 ## Les collisions
 
 Chaque animal a un **corps rond** : le lapin est le plus petit, le loup le plus gros. Après
-chaque petit pas, ecosim::GridHabitat::Separate() écarte ceux qui se superposent.
+**un petit pas sur trois** (ecosim::SeparationInterval), ecosim::GridHabitat::Separate() écarte
+ceux qui se superposent. Le décompte part de la fin de la génération (ecosim::SeparatesAfter) :
+sur dix petits pas, ce sont les 4e, 7e et 10e. Les animaux s'arrêtent donc toujours écartés.
 
 - C'est une collision **souple** : on se pousse, sans jamais rester bloqué net. Un petit
   chevauchement peut subsister dans une foule.
+- Entre deux écartements, les animaux se déplacent librement. Pour qu'ils ne se superposent pas
+  aussitôt, chaque corps compte avec une **zone de contact** (ecosim::ContactMargin) : ils sont
+  écartés jusqu'à laisser un petit vide entre leurs corps dessinés.
+- Cette zone ne s'applique pas entre un chasseur et les proies qu'il mange : ils doivent pouvoir
+  se toucher pour que la capture reste possible.
 - Le plus petit recule davantage. Personne n'est poussé hors des prairies.
+- Une poussée est limitée (ecosim::MaxPushPerSeparation) : dans une foule, personne n'est projeté.
 - Les captures passent avant : une poussée ne sauve pas une proie déjà atteinte.
 
 ## Pourquoi 10 petits pas ?

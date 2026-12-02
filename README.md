@@ -427,15 +427,24 @@ En 2D, les détails sont dessinés à partir d'un corps de 3 pixels de rayon ; p
 
 ## Collisions
 
-Chaque animal a un **corps rond**, dont le rayon est fixé par son espèce. Après chaque petit pas, ceux qui se superposent sont **écartés** : ce sont des collisions souples.
+Chaque animal a un **corps rond**, dont le rayon est fixé par son espèce. Ceux qui se superposent sont **écartés** : ce sont des collisions souples. L'écartement n'a lieu qu'**un petit pas sur trois** : sur les dix petits pas d'une génération, il suit les 4e, 7e et 10e. Les animaux s'arrêtent donc toujours écartés.
 
+- Entre deux écartements, les animaux se déplacent librement. Pour qu'ils ne se superposent pas aussitôt, chaque corps compte avec une **zone de contact** de 0,05 case : ils sont écartés jusqu'à laisser 0,1 case entre leurs corps dessinés. Cette zone ne s'applique pas entre un chasseur et les proies qu'il mange, qui doivent pouvoir se toucher.
 - Le plus petit corps recule davantage : chacun recule selon la surface de l'autre.
-- Toutes les poussées sont calculées avant d'être appliquées. Une poussée est limitée à 0,1 case par petit pas.
+- Toutes les poussées sont calculées avant d'être appliquées. Une poussée est limitée à 0,2 case par écartement.
 - Personne n'est poussé dans l'eau, dans un obstacle ou hors de la carte.
 - Deux animaux exactement au même point, comme un nouveau-né sur son parent, partent en sens opposés, sans tirage au sort.
 - Les captures ont lieu **avant** l'écartement. Les corps d'un chasseur et de sa proie se touchent à moins de 0,45 case : ils ne l'empêchent pas de l'attraper.
 
-Un chevauchement partiel peut subsister dans une foule ou contre un obstacle. Sur 10 simulations de 42 × 26 avec « Équilibre », la part des animaux couverts à plus de moitié par un autre est passée de **29 % sans collisions à 7 %**. Le calcul d'une génération en est nettement plus long. Cette mesure date d'avant le dernier réglage des espèces.
+Un chevauchement partiel peut subsister dans une foule ou contre un obstacle. Mesures sur 10 simulations de 42 × 26 avec « Équilibre », 100 générations, à la fin d'une génération sur cinq, avec les rayons de base des espèces :
+
+| Écartement | Animaux couverts à plus de moitié par un autre | Animaux qui en touchent un autre | Durée d'une génération |
+| --- | --- | --- | --- |
+| Aucun | 29 % (mesure plus ancienne) | | |
+| À chaque petit pas, sans zone de contact | 5,6 % | 58 % | 11,8 ms |
+| Un petit pas sur trois, avec la zone de contact | 8,4 % | 35 % | 9,9 ms |
+
+Écarter moins souvent fait gagner environ 17 % de temps de calcul, au prix de plus de corps très enfoncés (de 5,6 à 8,4 %). La zone de contact évite en revanche que beaucoup d'animaux se touchent juste après un écartement. Les durées sont celles d'un ordinateur de développement en version `Release` : elles servent à comparer les lignes entre elles.
 
 ## Fuite et meutes
 
@@ -469,7 +478,7 @@ Limites de cette première version : le rendu est calculé par le processeur et 
 À chaque génération :
 
 1. La végétation repousse sur les prairies.
-2. Pendant 10 petits pas, les cerfs et les lapins, puis les loups et les renards, se déplacent ; ceux qui passent sur une berge boivent, et les chasseurs capturent les proies qu'ils atteignent (au plus une chacun). Après chaque petit pas, les animaux qui se superposent sont écartés.
+2. Pendant 10 petits pas, les cerfs et les lapins, puis les loups et les renards, se déplacent ; ceux qui passent sur une berge boivent, et les chasseurs capturent les proies qu'ils atteignent (au plus une chacun). Après un petit pas sur trois, les animaux qui se superposent sont écartés.
 3. Les cerfs et les lapins encore vivants mangent la végétation de la case où ils se trouvent.
 4. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active. Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas.
 5. Les animaux morts sont retirés ; les effectifs, la végétation totale et les événements de la génération sont enregistrés par `SimulationStats`.

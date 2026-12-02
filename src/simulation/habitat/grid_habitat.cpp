@@ -32,10 +32,12 @@ namespace ecosim {
         const Point here = animal.GetLocation();
         const double radius = animal.GetBodyRadius();
         Point push{0.0, 0.0};
-        ForEachNear(here, radius + MaxBodyRadius, [&](const Animal& other, const double distance) {
+        ForEachNear(here, radius + MaxBodyRadius + 2.0 * ContactMargin, [&](const Animal& other, const double distance) {
             if (&other == &animal) return;
             const double otherRadius = other.GetBodyRadius();
-            const double overlap = radius + otherRadius - distance;
+            // La zone de contact écarte les corps un peu plus que nécessaire, sauf un chasseur et sa proie.
+            const bool hunting = animal.Eats(other.GetKind()) || other.Eats(animal.GetKind());
+            const double overlap = radius + otherRadius + (hunting ? 0.0 : 2.0 * ContactMargin) - distance;
             if (overlap <= 0.0) return;
             // Chacun recule d'autant plus que l'autre est gros, selon les surfaces des deux corps.
             const double share = otherRadius * otherRadius
@@ -58,9 +60,9 @@ namespace ecosim {
             push.y += awayY * overlap * share;
         });
         const double length = std::hypot(push.x, push.y);
-        if (length > MaxPushPerTick) {
-            push.x *= MaxPushPerTick / length;
-            push.y *= MaxPushPerTick / length;
+        if (length > MaxPushPerSeparation) {
+            push.x *= MaxPushPerSeparation / length;
+            push.y *= MaxPushPerSeparation / length;
         }
         return push;
     }

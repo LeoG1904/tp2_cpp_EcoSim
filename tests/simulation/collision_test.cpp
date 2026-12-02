@@ -33,15 +33,43 @@ namespace {
     }
 }
 
-TEST_CASE("Deux animaux superposes sont ecartes jusqu'a se toucher", "[collision]") {
+TEST_CASE("Un ecartement suit un petit pas sur trois, et toujours le dernier de la generation", "[collision]") {
+    std::vector<int> ticks;
+    for (int tick = 0; tick < TicksPerGeneration; ++tick) {
+        if (SeparatesAfter(tick)) ticks.push_back(tick);
+    }
+    REQUIRE(ticks == std::vector<int>{3, 6, 9});
+    // Les animaux s'arretent ecartes, et le premier petit pas n'a rien a ecarter.
+    REQUIRE(SeparatesAfter(TicksPerGeneration - 1));
+    REQUIRE_FALSE(SeparatesAfter(0));
+}
+
+TEST_CASE("Deux animaux superposes sont ecartes jusqu'a laisser leur zone de contact", "[collision]") {
     Crowd crowd;
     Animal& a = crowd.Add<Deer>({6.0, 6.0});
     Animal& b = crowd.Add<Deer>({6.1, 6.0});
     crowd.Separate(5);
-    REQUIRE(Distance(a.GetLocation(), b.GetLocation()) == Catch::Approx(Touching(a, b)));
+    // Les corps ne se touchent pas : la zone de contact reste libre entre eux.
+    const double apart = Distance(a.GetLocation(), b.GetLocation());
+    REQUIRE(apart == Catch::Approx(Touching(a, b) + 2.0 * ContactMargin));
+    REQUIRE(apart > Touching(a, b));
     // Deux corps egaux reculent autant : leur milieu ne bouge pas.
     REQUIRE((a.GetLocation().x + b.GetLocation().x) / 2.0 == Catch::Approx(6.05));
     REQUIRE(a.GetLocation().y == Catch::Approx(6.0));
+}
+
+TEST_CASE("Un chasseur et sa proie peuvent se toucher : pas de zone de contact entre eux", "[collision]") {
+    Crowd crowd;
+    Animal& wolf = crowd.Add<Wolf>({6.0, 6.0});
+    Animal& deer = crowd.Add<Deer>({6.1, 6.0});
+    crowd.Separate(5);
+    REQUIRE(Distance(wolf.GetLocation(), deer.GetLocation()) == Catch::Approx(Touching(wolf, deer)));
+    // Deux chasseurs de meme espece n'ont pas cette exception.
+    Crowd pack;
+    Animal& first = pack.Add<Wolf>({6.0, 6.0});
+    Animal& second = pack.Add<Wolf>({6.1, 6.0});
+    pack.Separate(5);
+    REQUIRE(Distance(first.GetLocation(), second.GetLocation()) == Catch::Approx(Touching(first, second) + 2.0 * ContactMargin));
 }
 
 TEST_CASE("Le petit corps recule davantage que le gros", "[collision]") {
@@ -84,7 +112,7 @@ TEST_CASE("Une poussee reste limitee, meme dans une foule", "[collision]") {
     for (const auto& animal : crowd.animals) before.push_back(animal->GetLocation());
     crowd.Separate();
     for (std::size_t i = 0; i < before.size(); ++i) {
-        REQUIRE(Distance(before[i], crowd.animals[i]->GetLocation()) <= MaxPushPerTick + 1e-9);
+        REQUIRE(Distance(before[i], crowd.animals[i]->GetLocation()) <= MaxPushPerSeparation + 1e-9);
     }
 }
 

@@ -87,7 +87,8 @@ namespace ecosim {
                 for (Animal* animal : movers) animal->Act(habitat, tick);
             }
             // Les captures sont déjà faites : une collision ne sauve pas une proie atteinte.
-            threadsUsed = std::max(threadsUsed, habitat.Separate(tick, workers.get()));
+            // Les corps ne sont écartés qu'un petit pas sur trois : leur zone de contact compense les autres.
+            if (SeparatesAfter(tick)) threadsUsed = std::max(threadsUsed, habitat.Separate(tick, workers.get()));
             habitat.FormCouples();
         }
     }
