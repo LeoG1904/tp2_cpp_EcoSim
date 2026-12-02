@@ -117,7 +117,7 @@ d.box("UiController", 450, 232, 240, ["Handle() : UiAction", "écran affiché, c
 d.box("View", 900, 232, 220, ["DrawHome()", "DrawSimulation()"], "interface", "interface")
 d.box("SettingEditor", 310, 370, 160, ["saisie d'un réglage"])
 d.box("FlatView", 188, 370, 106, ["vue 2D"])
-d.box("OrbitCamera", 490, 370, 160, ["vue 3D"])
+d.box("OrbitCamera", 490, 370, 160, ["vue 3D", "Frame() : CameraFrame"])
 d.box("ChartSelection", 670, 370, 160, ["graphiques choisis"], "structure")
 d.box("Application", 450, 490, 240, ["RunFrame()", "applique les actions"])
 
@@ -148,7 +148,7 @@ d.edge("compose", [(570, 308), (570, 370)])
 d.edge("compose", [(630, 308), (630, 340), (750, 340), (750, 370)])
 d.edge("compose", [(480, 308), (480, 325), (241, 325), (241, 370)])
 # en relief, le clic en 3D suit les hauteurs de la carte affichée
-d.edge("depend", [(620, 428), (620, 462), (722, 462), (722, 725), (780, 725), (780, 750)], "vise sa carte", (630, 456))
+d.edge("depend", [(620, 446), (620, 462), (722, 462), (722, 725), (780, 725), (780, 750)], "vise sa carte", (630, 456))
 # application
 d.edge("assoc", [(450, 515), (170, 515), (170, 304)], "reçoit les commandes", (182, 507))
 d.edge("assoc", [(690, 515), (1010, 515), (1010, 322)], "fait dessiner", (998, 507), "end")

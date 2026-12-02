@@ -8,6 +8,7 @@ module;
 #define NOMINMAX
 #include <windows.h>
 #include <d3d11.h>
+#include <dxgi.h>
 #include <d3dcompiler.h>
 
 module ecosim.gpu_scene;
@@ -113,12 +114,37 @@ namespace ecosim {
         /// @brief Hauteur de l'image, en pixels.
         int height{0};
 
+        /// @brief Cherche le processeur graphique matériel qui a le plus de mémoire vidéo.
+        /// @param adapter Reçoit l'adaptateur trouvé ; il reste vide si aucun ne convient.
+        static void FindDiscrete(Com<IDXGIAdapter1>& adapter) {
+            Com<IDXGIFactory1> factory;
+            if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(factory.Put())))) return;
+            SIZE_T largest = 0;
+            Com<IDXGIAdapter1> candidate;
+            for (UINT index = 0; factory->EnumAdapters1(index, candidate.Put()) == S_OK; ++index) {
+                DXGI_ADAPTER_DESC1 description{};
+                candidate->GetDesc1(&description);
+                // Le dessin logiciel n'est jamais utilisé : il serait plus lent que GDI.
+                if ((description.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0 || description.DedicatedVideoMemory <= largest) {
+                    continue;
+                }
+                largest = description.DedicatedVideoMemory;
+                adapter.Reset();
+                *adapter.Put() = candidate.Get();
+                candidate.Get()->AddRef();
+            }
+        }
+
         /// @brief Crée la carte graphique, les programmes et la mémoire des sommets.
+        /// @param choice Processeur graphique à utiliser.
         /// @return Vrai si tout est prêt.
-        bool Create() {
+        bool Create(const GpuChoice choice) {
             const D3D_FEATURE_LEVEL levels[]{D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0};
+            Com<IDXGIAdapter1> adapter;
+            if (choice == GpuChoice::Discrete) FindDiscrete(adapter);
             // Seule une vraie carte graphique convient : le dessin logiciel de Direct3D serait plus lent que GDI.
-            if (FAILED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, levels,
+            const D3D_DRIVER_TYPE driver = adapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE;
+            if (FAILED(D3D11CreateDevice(adapter.Get(), driver, nullptr, 0, levels,
                                          static_cast<UINT>(std::size(levels)), D3D11_SDK_VERSION,
                                          device.Put(), nullptr, context.Put()))) {
                 return false;
@@ -200,8 +226,8 @@ namespace ecosim {
         }
     };
 
-    GpuScene::GpuScene() : device{std::make_unique<Device>()} {
-        if (!device->Create()) device.reset();
+    GpuScene::GpuScene(const GpuChoice choice) : device{std::make_unique<Device>()} {
+        if (!device->Create(choice)) device.reset();
     }
 
     GpuScene::~GpuScene() = default;

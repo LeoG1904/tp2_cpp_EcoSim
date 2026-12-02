@@ -75,15 +75,27 @@ namespace ecosim {
         return viewport.height / 2.0 / std::tan(FieldOfView / 2.0);
     }
 
-    std::optional<ScreenPoint> OrbitCamera::Project(const Vec3 point, const Viewport viewport) const {
-        const Basis axes = Axes();
-        const Vec3 relative = Minus(point, Position3d());
-        const double depth = Dot(relative, axes.forward);
+    CameraFrame::CameraFrame(const Vec3 eye, const Vec3 forward, const Vec3 right, const Vec3 up,
+                             const double focal, const Viewport viewport)
+        : eye{eye}, forward{forward}, right{right}, up{up}, focal{focal}, viewport{viewport} {}
+
+    std::optional<ScreenPoint> CameraFrame::Project(const Vec3 point) const {
+        const Vec3 relative = Minus(point, eye);
+        const double depth = Dot(relative, forward);
         if (depth < NearPlane) return std::nullopt;
-        const double scale = FocalLength(viewport) / depth;
+        const double scale = focal / depth;
         return ScreenPoint{
-            static_cast<int>(std::lround(viewport.width / 2.0 + Dot(relative, axes.right) * scale)),
-            static_cast<int>(std::lround(viewport.height / 2.0 - Dot(relative, axes.up) * scale))};
+            static_cast<int>(std::lround(viewport.width / 2.0 + Dot(relative, right) * scale)),
+            static_cast<int>(std::lround(viewport.height / 2.0 - Dot(relative, up) * scale))};
+    }
+
+    CameraFrame OrbitCamera::Frame(const Viewport viewport) const {
+        const Basis axes = Axes();
+        return {Position3d(), axes.forward, axes.right, axes.up, FocalLength(viewport), viewport};
+    }
+
+    std::optional<ScreenPoint> OrbitCamera::Project(const Vec3 point, const Viewport viewport) const {
+        return Frame(viewport).Project(point);
     }
 
     std::optional<Position> OrbitCamera::PickCell(const ScreenPoint screen, const Viewport viewport,

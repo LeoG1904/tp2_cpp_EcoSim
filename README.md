@@ -153,21 +153,23 @@ La 3D est construite par le processeur : la caméra projette chaque point, puis 
 
 Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), après 20 générations avec les réglages par défaut. Chaque valeur est la médiane de 15 images, puis de 3 exécutions :
 
-| Carte | Polygones | Animaux | Image 3D avec GDI | Image 3D avec Direct3D | Gain |
+| Carte | Polygones | Animaux | 3D avec GDI | 3D avec Direct3D, processeur graphique intégré | 3D avec Direct3D, carte NVIDIA |
 | --- | --- | --- | --- | --- | --- |
-| 24 × 14 | 2 555 | 106 | 10,7 ms | 5,1 ms | ×2,1 |
-| 48 × 27 | 9 651 | 391 | 25 ms | 9,6 ms | ×2,6 |
-| 100 × 100 | 74 661 | 3 114 | 143,8 ms | 40,7 ms | ×3,5 |
-| 150 × 150 | 161 129 | 6 422 | 305,3 ms | 84,6 ms | ×3,6 |
-| 200 × 200 | 291 465 | 11 867 | 541,3 ms | 145,6 ms | ×3,7 |
-| 300 × 300 | 655 004 | 26 735 | 1 212 ms | 325,3 ms | ×3,7 |
+| 24 × 14 | 2 555 | 106 | 3,8 ms | 2,8 ms (×1,4) | 1,9 ms (×2,1) |
+| 48 × 27 | 9 651 | 391 | 13,4 ms | 4,6 ms (×2,9) | 3,9 ms (×3,4) |
+| 100 × 100 | 74 661 | 3 114 | 110,2 ms | 22 ms (×5) | 24,1 ms (×4,6) |
+| 150 × 150 | 161 129 | 6 422 | 281,8 ms | 46,4 ms (×6,1) | 63,7 ms (×4,4) |
+| 200 × 200 | 291 465 | 11 867 | 480,2 ms | 86,5 ms (×5,5) | 112,6 ms (×4,3) |
+| 300 × 300 | 655 004 | 26 735 | 1 093,6 ms | 165,7 ms (×6,6) | 228,9 ms (×4,8) |
 
 ![Durée d'une image 3D avec GDI et avec Direct3D](docs/images/perf_3d.svg)
 
-- **Ce qui reste au processeur :** la construction de la scène (projection, tri et découpe) représente de 60 % de l'image à 48 × 27 à 88 % à 300 × 300. Sur les grandes cartes, la carte graphique ne coûte plus que 5 à 10 % : pour aller plus loin, il faudrait projeter les points sur la carte graphique au lieu de les projeter sur le processeur.
+![Durée d'une image 3D : GDI, Direct3D sur le processeur graphique intégré et sur la carte dédiée](docs/images/perf_3d_comparaison.svg)
+
+- **Ce qui reste au processeur :** la construction de la scène (projection, tri et découpe) représente 36 % de l'image à 48 × 27 et 81 % à 300 × 300. Sur les grandes cartes, la carte graphique ne coûte plus que 5 à 10 %. Les points sont projetés sur le processeur avec une caméra figée une fois par image (`CameraFrame`) : recalculer ses axes à chaque point coûtait environ 40 % de la construction de la scène. Projeter aussi les points sur la carte graphique ne supprimerait qu'une partie de ce qui reste : la création des objets, leur tri et le calcul des coins des blocs resteraient sur le processeur.
 - **Une image presque identique :** les polygones sont les mêmes, mais les deux méthodes ne remplissent pas exactement les mêmes pixels au bord d'un polygone. Sur la même scène, environ 2 % des pixels diffèrent à 48 × 27 et 5 % à 100 × 100, surtout autour des touffes d'herbe, un peu plus fines avec Direct3D. Ni l'une ni l'autre ne lisse les bords.
 - **Démarrage :** à la première image en 3D, la création de Direct3D et des deux petits programmes de la carte graphique prend environ 86 ms, puis la première image environ 18 ms.
-- **Carte graphique utilisée :** celle que Windows choisit par défaut. Sur l'ordinateur des mesures, c'est le processeur graphique intégré à Intel, et non la carte NVIDIA, qui est aussi présente. Le dessin logiciel de Direct3D (WARP) n'est jamais utilisé : il serait plus lent que GDI.
+- **Quelle carte graphique :** par défaut, Direct3D utilise celle que Windows choisit, ici le **processeur graphique intégré Intel**. `GpuChoice::Discrete` choisit celle qui a le plus de mémoire vidéo, ici la **NVIDIA GeForce RTX 5070 Ti Laptop**. Elle est plus rapide sur de petites cartes (1,9 contre 2,8 ms à 24 × 14) mais **plus lente dès 100 × 100** (228,9 contre 165,7 ms à 300 × 300). Son temps de dessin croît avec le nombre de sommets envoyés : je pense que c'est le transfert des sommets vers sa mémoire, mais je ne l'ai pas vérifié. Le choix par défaut est donc gardé. Le dessin logiciel de Direct3D (WARP) n'est jamais utilisé : il serait plus lent que GDI.
 - **Tests :** le découpage en triangles (`Triangulate`) est en C++ pur et testé. Le dessin par la carte graphique est dans `src/render`, et n'est pas testé automatiquement.
 
 ![Répartition du temps d'une image 3D avec Direct3D](docs/images/perf_3d_repartition.svg)

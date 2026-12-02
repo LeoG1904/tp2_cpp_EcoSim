@@ -19,6 +19,13 @@ export namespace ecosim {
         double copyMs{0.0};
     };
 
+    /// @brief Le processeur graphique que Direct3D doit utiliser.
+    /// @ingroup affichage
+    enum class GpuChoice {
+        Default, ///< Celui que Windows choisit pour l'application, souvent le processeur graphique intégré d'un portable.
+        Discrete ///< Celui qui a le plus de mémoire vidéo, en général la carte graphique dédiée ; à défaut, le choix de Windows.
+    };
+
     /// @brief Remplit les polygones de la scène 3D avec la carte graphique, puis copie l'image dans celle de la fenêtre.
     ///
     /// Les polygones arrivent déjà projetés et rangés dans l'ordre de dessin (ecosim::BuildScene) : la carte graphique les remplit dans cet ordre, sans tampon de profondeur. Le résultat est donc le même qu'avec GDI. Les polygones non convexes, comme une touffe d'herbe, sont découpés en triangles (ecosim::Triangulate). Si la carte graphique n'est pas utilisable, IsAvailable() est faux et l'appelant dessine avec GDI.
@@ -26,7 +33,8 @@ export namespace ecosim {
     class GpuScene {
     public:
         /// @brief Prépare Direct3D 11 sur la carte graphique ; l'objet reste inutilisable si elle n'est pas disponible.
-        GpuScene();
+        /// @param choice Processeur graphique à utiliser.
+        explicit GpuScene(GpuChoice choice = GpuChoice::Default);
         ~GpuScene();
 
         GpuScene(const GpuScene&) = delete;

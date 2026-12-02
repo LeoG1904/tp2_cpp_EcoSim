@@ -157,6 +157,51 @@ def render_chart(data, out):
     chart.save(out + "perf_3d.svg")
 
 
+def comparison_chart(data, out):
+    rows = data["render3d"]
+    chart = Chart(1100, 660, "3D : GDI, Direct3D sur le processeur graphique intégré, Direct3D sur la carte dédiée",
+                  conditions_line(data) + " · échelle logarithmique", right=50, bottom=150)
+    chart.text(30, 40, chart.title, "title")
+    chart.text(30, 62, chart.subtitle, "subtitle")
+    series = [("3D avec GDI (processeur)", "gdi_ms", CORAL),
+              ("3D avec Direct3D, processeur graphique intégré Intel", "d3d_ms", TEAL),
+              ("3D avec Direct3D, carte dédiée NVIDIA", "nvidia_ms", AMBER)]
+    left, right = chart.left, chart.width - chart.right
+    top, bottom = chart.top, chart.height - chart.bottom
+    ys = LogScale(1.0, 2500.0, bottom, top)
+    for value in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000):
+        chart.line(left, ys(value), right, ys(value), LIGHT if value in (1, 10, 100, 1000) else "#eef1f4")
+        if value in (1, 10, 100, 1000):
+            chart.text(left - 10, ys(value) + 4, str(value), "axis", "end")
+    for value, label in ((1000 / 60, "60 images par seconde"), (1000 / 30, "30 images par seconde")):
+        chart.line(left, ys(value), right, ys(value), STEEL, 1.3, "6 5")
+        chart.text(left + 8, ys(value) - 6, label, "note")
+    chart.line(left, bottom, right, bottom, GREY, 1.4)
+    chart.add(f'<text transform="translate(22 {(top + bottom) / 2:.1f}) rotate(-90)" class="label" '
+              f'text-anchor="middle">Durée d&apos;une image (ms)</text>')
+    slot = (right - left) / len(rows)
+    bar = slot * 0.24
+    for index, r in enumerate(rows):
+        group = left + slot * index + (slot - bar * len(series) - 6 * (len(series) - 1)) / 2
+        for number, (_, key, color) in enumerate(series):
+            x = group + number * (bar + 6)
+            y = ys(r[key])
+            chart.rect(x, y, bar, bottom - y, color)
+            chart.text(x + bar / 2, y - 6, fr(r[key]), "value", "middle", color)
+        chart.text(left + slot * (index + 0.5), bottom + 22, f'{r["width"]}×{r["height"]}', "axis", "middle")
+        chart.text(left + slot * (index + 0.5), bottom + 40, fr(r["width"] * r["height"], 0) + " cases", "axis", "middle")
+    for index, (name, _, color) in enumerate(series):
+        y = bottom + 76 + index * 20
+        chart.rect(left, y - 11, 16, 14, color)
+        chart.text(left + 26, y, name, "legend")
+    big = rows[-1]
+    chart.text(left + 560, bottom + 76,
+               f'À {big["width"]}×{big["height"]} : Direct3D intégré ×{fr(big["gdi_ms"] / big["d3d_ms"])} '
+               f'et carte dédiée ×{fr(big["gdi_ms"] / big["nvidia_ms"])} plus rapides que GDI.', "note")
+    chart.text(left + 560, bottom + 96, "La carte dédiée gagne sur les petites cartes et perd à partir de 100 × 100.", "note")
+    chart.save(out + "perf_3d_comparaison.svg")
+
+
 def breakdown_chart(data, out):
     rows = data["render3d"]
     chart = Chart(1100, 640, "Où passe le temps d'une image 3D avec Direct3D",
@@ -235,11 +280,12 @@ def generation_chart(data, out):
 
 
 def generate(out):
-    """Écrit les trois graphiques dans le dossier out (avec une barre oblique finale)."""
+    """Écrit les quatre graphiques dans le dossier out (avec une barre oblique finale)."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "perf_data.json")
     with io.open(path, encoding="utf-8") as source:
         data = json.load(source)
     os.makedirs(out, exist_ok=True)
     render_chart(data, out)
+    comparison_chart(data, out)
     breakdown_chart(data, out)
     generation_chart(data, out)

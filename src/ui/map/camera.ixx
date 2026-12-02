@@ -41,6 +41,39 @@ export namespace ecosim {
         int height;
     };
 
+    /// @brief La caméra figée pour une image : sa position, ses axes et sa focale ne sont calculés qu'une fois.
+    ///
+    /// Projeter un point avec OrbitCamera::Project recalcule tout cela à chaque appel ; une scène qui projette des centaines de milliers de points passe par cette classe.
+    /// @ingroup interface
+    class CameraFrame {
+    public:
+        /// @brief Fige une caméra.
+        /// @param eye Position de la caméra.
+        /// @param forward Direction du regard, de longueur 1.
+        /// @param right Droite de l'image, de longueur 1.
+        /// @param up Haut de l'image, de longueur 1.
+        /// @param focal Distance focale, en pixels.
+        /// @param viewport Taille de l'image.
+        CameraFrame(Vec3 eye, Vec3 forward, Vec3 right, Vec3 up, double focal, Viewport viewport);
+
+        /// @brief Projette un point de l'espace sur l'écran ; vide s'il est derrière la caméra.
+        std::optional<ScreenPoint> Project(Vec3 point) const;
+
+    private:
+        /// @brief Position de la caméra.
+        Vec3 eye;
+        /// @brief Direction du regard.
+        Vec3 forward;
+        /// @brief Droite de l'image.
+        Vec3 right;
+        /// @brief Haut de l'image.
+        Vec3 up;
+        /// @brief Distance focale, en pixels.
+        double focal;
+        /// @brief Taille de l'image.
+        Viewport viewport;
+    };
+
     /// @brief Une caméra qui tourne autour du centre de la carte.
     /// @ingroup interface
     class OrbitCamera {
@@ -69,6 +102,8 @@ export namespace ecosim {
         /// @brief Position de la caméra dans l'espace.
         Vec3 Position3d() const;
 
+        /// @brief Fige la caméra pour une image de la taille donnée : à utiliser pour projeter beaucoup de points.
+        CameraFrame Frame(Viewport viewport) const;
         /// @brief Projette un point de l'espace sur l'écran ; vide s'il est derrière la caméra.
         std::optional<ScreenPoint> Project(Vec3 point, Viewport viewport) const;
         /// @brief La case située sous un point de l'écran ; le dessus et le flanc d'un palier la désignent tous les deux.

@@ -132,3 +132,23 @@ TEST_CASE("En 3D, un clic choisit la case visee", "[camera]") {
     REQUIRE(controller.SelectedCell() == Position{10, 8});
     REQUIRE_FALSE(controller.IsCellPanelOnLeft());
 }
+
+TEST_CASE("Une camera figee projette comme la camera", "[camera]") {
+    OrbitCamera camera{20, 14};
+    camera.Rotate(0.7, -0.2);
+    camera.Zoom(2);
+    constexpr Viewport Frozen{1280, 720};
+    const CameraFrame frame = camera.Frame(Frozen);
+    for (const Vec3 point : {Vec3{0.0, 0.0, 0.0}, Vec3{10.0, 0.5, 7.0}, Vec3{19.5, 1.2, 13.5}, Vec3{-3.0, 0.0, 30.0}}) {
+        const auto direct = camera.Project(point, Frozen);
+        const auto frozen = frame.Project(point);
+        REQUIRE(direct.has_value() == frozen.has_value());
+        if (direct) {
+            REQUIRE(direct->x == frozen->x);
+            REQUIRE(direct->y == frozen->y);
+        }
+    }
+    // Un point derriere la camera n'est pas projete.
+    const Vec3 eye = camera.Position3d();
+    REQUIRE_FALSE(frame.Project({eye.x * 2.0 - 10.0, eye.y * 2.0, eye.z * 2.0 - 7.0}).has_value());
+}

@@ -220,6 +220,10 @@ chaque point de l'espace sur l'écran, et ecosim::BuildScene produit une liste d
 **du plus loin au plus proche** (algorithme du peintre) : les objets proches recouvrent les autres.
 La **carte graphique** remplit ensuite ces polygones, avec Direct3D 11 (ecosim::GpuScene).
 
+La caméra est figée une fois par image (ecosim::OrbitCamera::Frame, qui donne une ecosim::CameraFrame) :
+ses axes et sa position ne sont pas recalculés à chaque point projeté. Une scène en projette plus
+d'un million.
+
 Sur une carte plate, le sol ne cache rien : il est dessiné en premier, puis les volumes. Avec du
 relief, les cases sont rangées de la plus lointaine à la plus proche, et chacune est dessinée
 avec ses flancs puis ce qu'elle porte. L'écart à la caméra compté en colonnes plus lignes donne
@@ -243,7 +247,7 @@ construction de la scène, qui reste en C++ pur dans `src/ui` et se teste sans f
 4. L'image est lue puis copiée dans celle de ecosim::Canvas, où GDI dessine les textes, les
    boutons et les panneaux par-dessus.
 
-La carte graphique utilisée est celle que Windows choisit par défaut. Si elle est absente, ou si
+La carte graphique utilisée est celle que Windows choisit par défaut (voir le graphique plus bas). Si elle est absente, ou si
 une étape échoue, ecosim::GpuScene::IsAvailable devient faux : la 3D est alors dessinée avec GDI,
 comme avant. Le dessin logiciel de Direct3D n'est jamais utilisé, car il serait plus lent que GDI.
 Les deux méthodes remplissent les mêmes polygones, mais pas exactement les mêmes pixels au bord :
@@ -261,7 +265,19 @@ exécutions. Les durées servent à comparer les méthodes entre elles.
 
 <a href="perf_3d.svg" target="_blank">Ouvrir ce graphique en grand</a>
 
-Direct3D est de 2 à 4 fois plus rapide, et l'écart grandit avec la carte. Il reste un coût fixe
+### Quel processeur graphique
+
+@image html perf_3d_comparaison.svg "3D : GDI, Direct3D sur le processeur graphique intégré, Direct3D sur la carte dédiée" width=100%
+
+<a href="perf_3d_comparaison.svg" target="_blank">Ouvrir ce graphique en grand</a>
+
+L'ordinateur des mesures a deux processeurs graphiques. ecosim::GpuChoice::Default laisse Windows
+choisir : c'est le processeur graphique intégré à Intel. ecosim::GpuChoice::Discrete prend celui qui
+a le plus de mémoire vidéo : la carte dédiée NVIDIA. Elle est plus rapide sur les petites cartes,
+mais plus lente à partir de 100 × 100, où le nombre de sommets envoyés devient grand. L'application
+garde donc le choix de Windows, et ecosim::GpuChoice::Discrete ne sert qu'aux mesures.
+
+Direct3D est de 1,4 à 6,6 fois plus rapide que GDI, et l'écart grandit avec la carte. Il reste un coût fixe
 de copie de l'image, d'environ 1 ms.
 
 ### Où passe le temps avec Direct3D
@@ -270,9 +286,9 @@ de copie de l'image, d'environ 1 ms.
 
 <a href="perf_3d_repartition.svg" target="_blank">Ouvrir ce graphique en grand</a>
 
-Sur une grande carte, la construction de la scène par le processeur représente presque tout le
-temps : la carte graphique ne coûte plus que quelques pourcents. Pour aller plus loin, il faudrait
-projeter les points sur la carte graphique.
+La construction de la scène par le processeur reste la plus grosse part, et plus encore sur une
+grande carte : la carte graphique ne coûte plus que quelques pourcents. Elle regroupe la création
+des objets, leur tri, le calcul des coins des blocs et la projection des points.
 
 ### Le calcul d'une génération
 

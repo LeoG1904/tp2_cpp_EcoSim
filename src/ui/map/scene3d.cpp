@@ -59,12 +59,16 @@ namespace {
     struct Context {
         /// @brief Caméra utilisée pour la projection.
         const ecosim::OrbitCamera& camera;
-        /// @brief Taille de l'image.
-        ecosim::Viewport viewport;
+        /// @brief La même caméra, figée pour l'image : ses axes ne sont calculés qu'une fois.
+        ecosim::CameraFrame frame;
         /// @brief Position de la caméra.
         Vec3 eye;
         /// @brief Liste de polygones à remplir, dans l'ordre de dessin.
         std::vector<Face>& faces;
+        /// @brief Axe des colonnes de la droite de l'image : la largeur d'une touffe d'herbe le suit.
+        double rightX;
+        /// @brief Axe des lignes de la droite de l'image.
+        double rightZ;
     };
 
     /// @brief Assombrit une couleur.
@@ -91,7 +95,7 @@ namespace {
         static_assert(Count <= ecosim::MaxFacePoints);
         Face face{{}, Count, color, kind, species};
         for (std::size_t i = 0; i < corners.size(); ++i) {
-            const auto point = context.camera.Project(corners[i], context.viewport);
+            const auto point = context.frame.Project(corners[i]);
             if (!point) return;
             face.points[i] = *point;
         }
@@ -219,8 +223,8 @@ namespace {
         constexpr std::array<std::pair<double, double>, ecosim::MaxGrassTufts> places{{
             {0.50, 0.50}, {0.24, 0.26}, {0.74, 0.72}, {0.73, 0.28}, {0.27, 0.74}}};
         // La largeur d'une touffe suit la droite de la caméra.
-        const double rightX = std::cos(context.camera.Yaw());
-        const double rightZ = -std::sin(context.camera.Yaw());
+        const double rightX = context.rightX;
+        const double rightZ = context.rightZ;
         const double height = ecosim::GrassHeight(vegetation);
         for (int i = 0; i < ecosim::GrassTuftCount(vegetation); ++i) {
             const double baseX = x + places[i].first + (Noise(x, z, i) - 0.5) * 0.12;
@@ -418,7 +422,8 @@ namespace ecosim {
                                  const double progress, const OrbitCamera& camera,
                                  const Viewport viewport, const std::optional<Position> selected) {
         std::vector<Face> faces;
-        const Context context{camera, viewport, camera.Position3d(), faces};
+        const Context context{camera, camera.Frame(viewport), camera.Position3d(), faces, std::cos(camera.Yaw()),
+                              -std::sin(camera.Yaw())};
         const auto indexOf = [&world](const Position cell) {
             return static_cast<std::size_t>(cell.y) * world.GetWidth() + cell.x;
         };
@@ -486,6 +491,13 @@ namespace ecosim {
                 {SquaredDistance(context.eye, {point.x, ground + 0.15, point.y}), std::move(model)});
         }
 
+        // Un sol par case, puis environ deux polygones par objet : la liste n'est pas recopiée à chaque agrandissement.
+        faces.reserve(order.size() + 2 * std::accumulate(content.begin(), content.end(), std::size_t{0},
+                                                         [](const std::size_t sum, const std::vector<Object>& group) {
+                                                             return sum + group.size();
+                                                         }));
+        // Rang des objets d'un groupe, du plus loin au plus proche : trier des rangs évite de déplacer les objets.
+        std::vector<std::size_t> ranked;
         for (std::size_t group = 0; group < content.size(); ++group) {
             const std::size_t first = flat ? 0 : group;
             const std::size_t last = flat ? order.size() : group + 1;
@@ -504,8 +516,13 @@ namespace ecosim {
                 }
             }
             // Algorithme du peintre : les volumes proches recouvrent les volumes lointains.
-            std::ranges::stable_sort(content[group], std::greater{}, &Object::distance);
-            for (Object& object : content[group]) {
+            ranked.resize(content[group].size());
+            std::iota(ranked.begin(), ranked.end(), std::size_t{0});
+            std::ranges::stable_sort(ranked, std::greater{}, [&objects = content[group]](const std::size_t rank) {
+                return objects[rank].distance;
+            });
+            for (const std::size_t rank : ranked) {
+                Object& object = content[group][rank];
                 std::ranges::stable_sort(object.boxes, std::greater{}, [&context](const Box& box) {
                     return SquaredDistance(context.eye, {box.x, (box.bottom + box.top) / 2, box.z});
                 });
