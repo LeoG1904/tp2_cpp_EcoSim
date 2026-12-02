@@ -110,7 +110,7 @@ d.box("Win32Renderer", 780, 55, 220, ["DrawHome()", "DrawSimulation()"])
 d.box("Canvas", 1070, 55, 130, ["Fill(), Write()", "Button(), Present()"])
 
 d.box("GroundCache", 1240, 55, 140, ["fond 2D gardé", "Draw()"])
-d.box("GpuScene", 590, 95, 155, ["Draw() : Direct3D 11"])
+d.box("GpuScene", 590, 95, 155, ["Draw(), DrawShapes()"])
 
 d.box("InputSource", 60, 232, 220, ["Read()"], "interface", "interface")
 d.box("UiController", 450, 232, 240, ["Handle() : UiAction", "écran affiché, case choisie"])

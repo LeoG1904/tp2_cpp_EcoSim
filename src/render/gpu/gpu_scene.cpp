@@ -9,6 +9,7 @@ module;
 #include <windows.h>
 #include <d3d11.h>
 #include <dxgi.h>
+#include <d2d1.h>
 #include <d3dcompiler.h>
 
 module ecosim.gpu_scene;
@@ -31,6 +32,17 @@ namespace {
 
     /// @brief Nombre maximal de sommets que produit un polygone.
     constexpr UINT MaxFaceVertices{3 * (ecosim::MaxFacePoints - 2)};
+
+    /// @brief Couleur d'un sommet : rouge, vert et bleu, dans l'ordre des octets attendu par la carte graphique, opaque.
+    std::uint32_t PackColor(const ecosim::Color color) {
+        return static_cast<std::uint32_t>(color.red) | static_cast<std::uint32_t>(color.green) << 8
+               | static_cast<std::uint32_t>(color.blue) << 16 | 0xFF000000u;
+    }
+
+    /// @brief Couleur Direct2D : rouge, vert, bleu, de 0 à 1, opaque.
+    D2D1_COLOR_F ToD2D(const ecosim::Color color) {
+        return {color.red / 255.0f, color.green / 255.0f, color.blue / 255.0f, 1.0f};
+    }
 
     /// @brief Programme de la carte graphique : il place les points en pixels sur l'image et garde leur couleur.
     const std::string ShaderSource{R"(
@@ -109,6 +121,22 @@ namespace ecosim {
         Com<ID3D11RenderTargetView> view;
         /// @brief Copie de l'image que le processeur peut lire.
         Com<ID3D11Texture2D> staging;
+        /// @brief Direct2D : sa fabrique, créée une fois.
+        Com<ID2D1Factory> d2dFactory;
+        /// @brief Style des traits de la 2D : bouts ronds.
+        Com<ID2D1StrokeStyle> d2dStroke;
+        /// @brief Surface Direct2D qui dessine dans l'image de la carte graphique ; refaite quand l'image change de taille.
+        Com<ID2D1RenderTarget> d2dTarget;
+        /// @brief Pinceau de couleur unie de cette surface.
+        Com<ID2D1SolidColorBrush> d2dBrush;
+        /// @brief Fond de la 2D, que la carte graphique recopie avant de dessiner les animaux dessus.
+        Com<ID3D11Texture2D> background;
+        /// @brief Version du fond (GroundCache::Version) ; 0 sans fond.
+        std::uint64_t backgroundVersion{0};
+        /// @brief Largeur du fond, en pixels.
+        int backgroundWidth{0};
+        /// @brief Hauteur du fond, en pixels.
+        int backgroundHeight{0};
         /// @brief Largeur de l'image, en pixels.
         int width{0};
         /// @brief Hauteur de l'image, en pixels.
@@ -144,7 +172,7 @@ namespace ecosim {
             if (choice == GpuChoice::Discrete) FindDiscrete(adapter);
             // Seule une vraie carte graphique convient : le dessin logiciel de Direct3D serait plus lent que GDI.
             const D3D_DRIVER_TYPE driver = adapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE;
-            if (FAILED(D3D11CreateDevice(adapter.Get(), driver, nullptr, 0, levels,
+            if (FAILED(D3D11CreateDevice(adapter.Get(), driver, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT, levels,
                                          static_cast<UINT>(std::size(levels)), D3D11_SDK_VERSION,
                                          device.Put(), nullptr, context.Put()))) {
                 return false;
@@ -194,6 +222,8 @@ namespace ecosim {
         /// @return Vrai si les images sont prêtes.
         bool Resize(const int newWidth, const int newHeight) {
             if (target && width == newWidth && height == newHeight) return true;
+            d2dBrush.Reset();
+            d2dTarget.Reset();
             D3D11_TEXTURE2D_DESC desc{};
             desc.Width = static_cast<UINT>(newWidth);
             desc.Height = static_cast<UINT>(newHeight);
@@ -218,11 +248,134 @@ namespace ecosim {
             return true;
         }
 
+        /// @brief Prépare Direct2D sur l'image de la carte graphique : fabrique, style des traits, surface et pinceau.
+        /// @return Vrai si tout est prêt.
+        bool EnsureDirect2D() {
+            if (!d2dFactory) {
+                if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory), nullptr,
+                                             reinterpret_cast<void**>(d2dFactory.Put())))) {
+                    return false;
+                }
+                const D2D1_STROKE_STYLE_PROPERTIES round{D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND,
+                                                         D2D1_LINE_JOIN_ROUND, 10.0f, D2D1_DASH_STYLE_SOLID, 0.0f};
+                if (FAILED(d2dFactory->CreateStrokeStyle(round, nullptr, 0, d2dStroke.Put()))) return false;
+            }
+            if (d2dTarget) return true;
+            Com<IDXGISurface> surface;
+            if (FAILED(target->QueryInterface(__uuidof(IDXGISurface), reinterpret_cast<void**>(surface.Put())))) {
+                return false;
+            }
+            // 96 points par pouce : une unité est un pixel.
+            const D2D1_RENDER_TARGET_PROPERTIES properties{D2D1_RENDER_TARGET_TYPE_DEFAULT,
+                                                           {DXGI_FORMAT_UNKNOWN, D2D1_ALPHA_MODE_PREMULTIPLIED},
+                                                           96.0f, 96.0f, D2D1_RENDER_TARGET_USAGE_NONE,
+                                                           D2D1_FEATURE_LEVEL_DEFAULT};
+            return SUCCEEDED(d2dFactory->CreateDxgiSurfaceRenderTarget(surface.Get(), &properties, d2dTarget.Put()))
+                && SUCCEEDED(d2dTarget->CreateSolidColorBrush(D2D1_COLOR_F{0.0f, 0.0f, 0.0f, 1.0f}, d2dBrush.Put()));
+        }
+
         /// @brief Envoie à la carte graphique les sommets écrits dans la mémoire, et les dessine.
         /// @param count Nombre de sommets écrits.
         void Flush(const UINT count) {
             context->Unmap(vertices.Get(), 0);
             if (count > 0) context->Draw(count, 0);
+        }
+
+        /// @brief Règle le dessin pour une image de la taille donnée : images, programmes, mémoire et règles de remplissage.
+        /// @return Vrai si tout est prêt.
+        bool Prepare(const int newWidth, const int newHeight) {
+            if (!Resize(newWidth, newHeight)) return false;
+            const float size[4]{static_cast<float>(newWidth), static_cast<float>(newHeight), 0.0f, 0.0f};
+            context->UpdateSubresource(screen.Get(), 0, nullptr, size, 0, 0);
+            ID3D11RenderTargetView* views[]{view.Get()};
+            context->OMSetRenderTargets(1, views, nullptr);
+            const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(newWidth), static_cast<float>(newHeight), 0.0f, 1.0f};
+            context->RSSetViewports(1, &viewport);
+            context->RSSetState(rasterizer.Get());
+            context->IASetInputLayout(layout.Get());
+            context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+            ID3D11Buffer* buffers[]{vertices.Get()};
+            const UINT stride = sizeof(GpuVertex);
+            const UINT offset = 0;
+            context->IASetVertexBuffers(0, 1, buffers, &stride, &offset);
+            context->VSSetShader(vertexShader.Get(), nullptr, 0);
+            ID3D11Buffer* constants[]{screen.Get()};
+            context->VSSetConstantBuffers(0, 1, constants);
+            context->PSSetShader(pixelShader.Get(), nullptr, 0);
+            return true;
+        }
+
+        /// @brief Ouvre la mémoire des sommets en écriture, en jetant son contenu précédent.
+        /// @param out Reçoit l'adresse où écrire.
+        /// @return Vrai si la mémoire est ouverte.
+        bool Open(GpuVertex*& out) {
+            D3D11_MAPPED_SUBRESOURCE mapped{};
+            if (FAILED(context->Map(vertices.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) return false;
+            out = static_cast<GpuVertex*>(mapped.pData);
+            return true;
+        }
+
+        /// @brief Écrit les sommets par lots dans la mémoire de la carte graphique ; chaque lot plein est dessiné.
+        struct Writer {
+            /// @brief La carte graphique.
+            Device& gpu;
+            /// @brief Où écrire le prochain sommet.
+            GpuVertex* out{nullptr};
+            /// @brief Nombre de sommets déjà écrits dans le lot.
+            UINT used{0};
+            /// @brief Faux dès qu'une ouverture de la mémoire a échoué.
+            bool ok{false};
+
+            /// @brief Ouvre le premier lot.
+            explicit Writer(Device& gpu) : gpu{gpu}, ok{gpu.Open(out)} {}
+
+            /// @brief Prévoit la place de count sommets : un lot plein est dessiné et un nouveau est ouvert.
+            /// @return Faux si la mémoire n'a pas pu être ouverte.
+            bool Reserve(const UINT count) {
+                if (ok && used + count > BatchVertices) {
+                    gpu.Flush(used);
+                    used = 0;
+                    ok = gpu.Open(out);
+                }
+                return ok;
+            }
+
+            /// @brief Écrit un sommet ; la place doit avoir été prévue par Reserve.
+            void Push(const float x, const float y, const std::uint32_t color) { out[used++] = {x, y, color}; }
+
+            /// @brief Dessine le dernier lot.
+            void Finish() {
+                if (ok) gpu.Flush(used);
+            }
+        };
+
+        /// @brief Lit l'image dessinée par la carte graphique et la copie dans une surface GDI.
+        /// @param surface Surface GDI (HDC) qui reçoit l'image.
+        /// @param timings Reçoit la durée du dessin puis celle de la copie.
+        /// @return Vrai si l'image est copiée.
+        bool Present(void* surface, GpuTimings& timings) {
+            auto start = std::chrono::steady_clock::now();
+            context->CopyResource(staging.Get(), target.Get());
+            D3D11_MAPPED_SUBRESOURCE image{};
+            // La lecture attend la fin du dessin de la carte graphique.
+            if (FAILED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &image))) return false;
+            timings.drawMs = SinceMs(start);
+
+            start = std::chrono::steady_clock::now();
+            BITMAPINFO info{};
+            info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            // Les lignes d'une image de la carte graphique peuvent être plus longues que l'image.
+            info.bmiHeader.biWidth = static_cast<LONG>(image.RowPitch / 4);
+            // Une hauteur négative : la première ligne est le haut de l'image.
+            info.bmiHeader.biHeight = -height;
+            info.bmiHeader.biPlanes = 1;
+            info.bmiHeader.biBitCount = 32;
+            info.bmiHeader.biCompression = BI_RGB;
+            SetDIBitsToDevice(static_cast<HDC>(surface), 0, 0, static_cast<DWORD>(width), static_cast<DWORD>(height), 0, 0,
+                              0, static_cast<UINT>(height), image.pData, &info, DIB_RGB_COLORS);
+            context->Unmap(staging.Get(), 0);
+            timings.copyMs = SinceMs(start);
+            return true;
         }
     };
 
@@ -240,93 +393,126 @@ namespace ecosim {
                         const Color background) {
         if (!device || width <= 0 || height <= 0) return false;
         Device& gpu = *device;
-        if (!gpu.Resize(width, height)) {
+        if (!gpu.Prepare(width, height)) {
             device.reset();
             return false;
         }
         timings = {};
-        auto start = std::chrono::steady_clock::now();
-
-        const float size[4]{static_cast<float>(width), static_cast<float>(height), 0.0f, 0.0f};
-        gpu.context->UpdateSubresource(gpu.screen.Get(), 0, nullptr, size, 0, 0);
+        const auto start = std::chrono::steady_clock::now();
         const float clear[4]{background.red / 255.0f, background.green / 255.0f, background.blue / 255.0f, 1.0f};
-        ID3D11RenderTargetView* views[]{gpu.view.Get()};
-        gpu.context->OMSetRenderTargets(1, views, nullptr);
         gpu.context->ClearRenderTargetView(gpu.view.Get(), clear);
-        const D3D11_VIEWPORT viewport{0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height), 0.0f, 1.0f};
-        gpu.context->RSSetViewports(1, &viewport);
-        gpu.context->RSSetState(gpu.rasterizer.Get());
-        gpu.context->IASetInputLayout(gpu.layout.Get());
-        gpu.context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-        ID3D11Buffer* buffers[]{gpu.vertices.Get()};
-        const UINT stride = sizeof(GpuVertex);
-        const UINT offset = 0;
-        gpu.context->IASetVertexBuffers(0, 1, buffers, &stride, &offset);
-        gpu.context->VSSetShader(gpu.vertexShader.Get(), nullptr, 0);
-        ID3D11Buffer* constants[]{gpu.screen.Get()};
-        gpu.context->VSSetConstantBuffers(0, 1, constants);
-        gpu.context->PSSetShader(gpu.pixelShader.Get(), nullptr, 0);
 
         // Les sommets sont écrits par lots dans la mémoire de la carte graphique, qui dessine chaque lot.
-        const auto open = [&gpu](GpuVertex*& out) {
-            D3D11_MAPPED_SUBRESOURCE mapped{};
-            if (FAILED(gpu.context->Map(gpu.vertices.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped))) return false;
-            out = static_cast<GpuVertex*>(mapped.pData);
-            return true;
-        };
-        GpuVertex* out = nullptr;
-        if (!open(out)) {
-            device.reset();
-            return false;
-        }
-        UINT used = 0;
+        Device::Writer out{gpu};
         for (const Face& face : faces) {
-            if (used + MaxFaceVertices > BatchVertices) {
-                gpu.Flush(used);
-                used = 0;
-                if (!open(out)) {
-                    device.reset();
-                    return false;
-                }
-            }
+            if (!out.Reserve(MaxFaceVertices)) break;
             const FaceTriangles triangles = Triangulate(face);
-            const std::uint32_t color = static_cast<std::uint32_t>(face.color.red)
-                                      | static_cast<std::uint32_t>(face.color.green) << 8
-                                      | static_cast<std::uint32_t>(face.color.blue) << 16 | 0xFF000000u;
+            const std::uint32_t color = PackColor(face.color);
             for (std::size_t t = 0; t < triangles.count; ++t) {
                 for (const std::uint8_t corner : triangles.corners[t]) {
                     const ScreenPoint& point = face.points[corner];
-                    out[used++] = {static_cast<float>(point.x), static_cast<float>(point.y), color};
+                    out.Push(static_cast<float>(point.x), static_cast<float>(point.y), color);
                 }
             }
         }
-        gpu.Flush(used);
+        out.Finish();
         timings.fillMs = SinceMs(start);
-
-        start = std::chrono::steady_clock::now();
-        gpu.context->CopyResource(gpu.staging.Get(), gpu.target.Get());
-        D3D11_MAPPED_SUBRESOURCE image{};
-        // La lecture attend la fin du dessin de la carte graphique.
-        if (FAILED(gpu.context->Map(gpu.staging.Get(), 0, D3D11_MAP_READ, 0, &image))) {
+        if (!out.ok || !gpu.Present(surface, timings)) {
             device.reset();
             return false;
         }
-        timings.drawMs = SinceMs(start);
+        return true;
+    }
 
-        start = std::chrono::steady_clock::now();
+    bool GpuScene::HasBackground(const std::uint64_t version, const int width, const int height) const {
+        return device && device->background && device->backgroundVersion == version && device->backgroundWidth == width
+               && device->backgroundHeight == height;
+    }
+
+    bool GpuScene::SetBackground(void* surface, const int width, const int height, const std::uint64_t version) {
+        if (!device || width <= 0 || height <= 0) return false;
+        Device& gpu = *device;
+        const HDC source = static_cast<HDC>(surface);
+        const HBITMAP bitmap = static_cast<HBITMAP>(GetCurrentObject(source, OBJ_BITMAP));
         BITMAPINFO info{};
         info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        // Les lignes d'une image de la carte graphique peuvent être plus longues que l'image.
-        info.bmiHeader.biWidth = static_cast<LONG>(image.RowPitch / 4);
+        info.bmiHeader.biWidth = width;
         // Une hauteur négative : la première ligne est le haut de l'image.
         info.bmiHeader.biHeight = -height;
         info.bmiHeader.biPlanes = 1;
         info.bmiHeader.biBitCount = 32;
         info.bmiHeader.biCompression = BI_RGB;
-        SetDIBitsToDevice(static_cast<HDC>(surface), 0, 0, static_cast<DWORD>(width), static_cast<DWORD>(height), 0, 0,
-                          0, static_cast<UINT>(height), image.pData, &info, DIB_RGB_COLORS);
-        gpu.context->Unmap(gpu.staging.Get(), 0);
-        timings.copyMs = SinceMs(start);
+        std::vector<std::uint32_t> pixels(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
+        if (GetDIBits(source, bitmap, 0, static_cast<UINT>(height), pixels.data(), &info, DIB_RGB_COLORS) != height) {
+            return false;
+        }
+        // GDI laisse l'opacité à 0 : Direct2D dessine sur un fond opaque.
+        for (std::uint32_t& pixel : pixels) pixel |= 0xFF000000u;
+        if (!gpu.background || gpu.backgroundWidth != width || gpu.backgroundHeight != height) {
+            D3D11_TEXTURE2D_DESC desc{};
+            desc.Width = static_cast<UINT>(width);
+            desc.Height = static_cast<UINT>(height);
+            desc.MipLevels = 1;
+            desc.ArraySize = 1;
+            desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+            desc.SampleDesc.Count = 1;
+            desc.Usage = D3D11_USAGE_DEFAULT;
+            if (FAILED(gpu.device->CreateTexture2D(&desc, nullptr, gpu.background.Put()))) {
+                device.reset();
+                return false;
+            }
+            gpu.backgroundWidth = width;
+            gpu.backgroundHeight = height;
+        }
+        gpu.context->UpdateSubresource(gpu.background.Get(), 0, nullptr, pixels.data(), static_cast<UINT>(width) * 4, 0);
+        gpu.backgroundVersion = version;
+        return true;
+    }
+
+    bool GpuScene::DrawShapes(void* surface, const std::vector<FlatShape>& shapes, const int width, const int height) {
+        if (!device || !device->background || device->backgroundWidth != width || device->backgroundHeight != height) {
+            return false;
+        }
+        Device& gpu = *device;
+        if (!gpu.Resize(width, height) || !gpu.EnsureDirect2D()) {
+            device.reset();
+            return false;
+        }
+        timings = {};
+        const auto start = std::chrono::steady_clock::now();
+        // Le fond de la 2D est l'image de départ : les animaux se dessinent par-dessus.
+        gpu.context->CopyResource(gpu.target.Get(), gpu.background.Get());
+        ID2D1RenderTarget& canvas = *gpu.d2dTarget.Get();
+        canvas.BeginDraw();
+        for (const FlatShape& shape : shapes) {
+            gpu.d2dBrush->SetColor(ToD2D(shape.color));
+            // Les pixels entiers désignent le coin de leur pixel : le centre d'un pixel est à +0,5.
+            const float x = static_cast<float>(shape.x);
+            const float y = static_cast<float>(shape.y);
+            switch (shape.kind) {
+                case ecosim::ShapeKind::Disc: {
+                    const float radius = static_cast<float>(shape.size) + 0.5f;
+                    canvas.FillEllipse(D2D1_ELLIPSE{{x + 0.5f, y + 0.5f}, radius, radius}, gpu.d2dBrush.Get());
+                    break;
+                }
+                case ecosim::ShapeKind::Dot: {
+                    const float side = static_cast<float>(shape.size);
+                    canvas.FillRectangle(D2D1_RECT_F{x, y, x + side, y + side}, gpu.d2dBrush.Get());
+                    break;
+                }
+                case ecosim::ShapeKind::Stroke:
+                    canvas.DrawLine(D2D1_POINT_2F{x + 0.5f, y + 0.5f},
+                                    D2D1_POINT_2F{static_cast<float>(shape.endX) + 0.5f, static_cast<float>(shape.endY) + 0.5f},
+                                    gpu.d2dBrush.Get(), static_cast<float>(shape.size), gpu.d2dStroke.Get());
+                    break;
+            }
+        }
+        const HRESULT drawn = canvas.EndDraw();
+        timings.fillMs = SinceMs(start);
+        if (FAILED(drawn) || !gpu.Present(surface, timings)) {
+            device.reset();
+            return false;
+        }
         return true;
     }
 }

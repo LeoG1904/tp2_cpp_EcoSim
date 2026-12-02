@@ -18,7 +18,7 @@ Le premier lancement de CMake avec les tests activés récupère **Catch2** depu
 
 Si `cmake-build-debug` est déjà configuré, la commande `cmake --build cmake-build-debug --parallel` suffit pour reconstruire l'application dans **le même répertoire**.
 
-L'application fonctionne sous Windows. Elle utilise Win32/GDI pour l'affichage, et **Direct3D 11** pour remplir les polygones de la vue 3D avec la carte graphique ; sans carte graphique utilisable, la 3D est dessinée avec GDI. La compilation et les tests ont été vérifiés avec ce rendu.
+L'application fonctionne sous Windows. Elle utilise Win32/GDI pour l'affichage, **Direct3D 11** pour remplir les polygones de la vue 3D et **Direct2D** pour dessiner les animaux de la vue 2D avec la carte graphique ; sans carte graphique utilisable, tout est dessiné avec GDI. La compilation et les tests ont été vérifiés avec ce rendu.
 
 ## Réglages de l'accueil
 
@@ -151,25 +151,25 @@ Elles datent aussi d'avant le relief. Comparé à une carte plate, de 42 × 26 �
 
 La 3D est construite par le processeur : la caméra projette chaque point, puis les polygones sont rangés du plus loin au plus proche (algorithme du peintre). Le **remplissage** de ces polygones, qui coûtait le plus, est confié à la carte graphique avec **Direct3D 11** : elle remplit les mêmes polygones, dans le même ordre, sans tampon de profondeur, puis l'image est copiée dans celle de la fenêtre, où GDI dessine les textes, les boutons et les courbes. Les polygones non convexes, comme une touffe d'herbe, sont d'abord découpés en triangles. Si Direct3D n'est pas utilisable (pas de carte graphique, ou erreur en cours de route), la 3D est dessinée avec GDI comme avant.
 
-Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), après 20 générations avec les réglages par défaut. Chaque valeur est la médiane de 15 images, puis de 3 exécutions :
+Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), après 20 générations avec les réglages par défaut. Chaque méthode est mesurée seule, par bloc de 15 images, puis on prend la médiane de 3 exécutions :
 
 | Carte | Polygones | Animaux | 3D avec GDI | 3D avec Direct3D, processeur graphique intégré | 3D avec Direct3D, carte NVIDIA |
 | --- | --- | --- | --- | --- | --- |
-| 24 × 14 | 2 555 | 106 | 3,8 ms | 2,8 ms (×1,4) | 1,9 ms (×2,1) |
-| 48 × 27 | 9 651 | 391 | 13,4 ms | 4,6 ms (×2,9) | 3,9 ms (×3,4) |
-| 100 × 100 | 74 661 | 3 114 | 110,2 ms | 22 ms (×5) | 24,1 ms (×4,6) |
-| 150 × 150 | 161 129 | 6 422 | 281,8 ms | 46,4 ms (×6,1) | 63,7 ms (×4,4) |
-| 200 × 200 | 291 465 | 11 867 | 480,2 ms | 86,5 ms (×5,5) | 112,6 ms (×4,3) |
-| 300 × 300 | 655 004 | 26 735 | 1 093,6 ms | 165,7 ms (×6,6) | 228,9 ms (×4,8) |
+| 24 × 14 | 2 555 | 106 | 3,4 ms | 2,5 ms (×1,3) | 1,5 ms (×2,3) |
+| 48 × 27 | 9 651 | 391 | 12,5 ms | 4,4 ms (×2,9) | 3,2 ms (×3,9) |
+| 100 × 100 | 74 661 | 3 114 | 89,2 ms | 21,3 ms (×4,2) | 24,2 ms (×3,7) |
+| 150 × 150 | 161 129 | 6 422 | 284,1 ms | 48 ms (×5,9) | 66,5 ms (×4,3) |
+| 200 × 200 | 291 465 | 11 867 | 514 ms | 80,9 ms (×6,4) | 81,3 ms (×6,3) |
+| 300 × 300 | 655 004 | 26 735 | 1 223,6 ms | 210,8 ms (×5,8) | 187 ms (×6,5) |
 
 ![Durée d'une image 3D avec GDI et avec Direct3D](docs/images/perf_3d.svg)
 
 ![Durée d'une image 3D : GDI, Direct3D sur le processeur graphique intégré et sur la carte dédiée](docs/images/perf_3d_comparaison.svg)
 
-- **Ce qui reste au processeur :** la construction de la scène (projection, tri et découpe) représente 36 % de l'image à 48 × 27 et 81 % à 300 × 300. Sur les grandes cartes, la carte graphique ne coûte plus que 5 à 10 %. Les points sont projetés sur le processeur avec une caméra figée une fois par image (`CameraFrame`) : recalculer ses axes à chaque point coûtait environ 40 % de la construction de la scène. Projeter aussi les points sur la carte graphique ne supprimerait qu'une partie de ce qui reste : la création des objets, leur tri et le calcul des coins des blocs resteraient sur le processeur.
+- **Ce qui reste au processeur :** la construction de la scène (projection, tri et découpe) représente 33 % de l'image à 48 × 27 et 81 % à 300 × 300. Sur les grandes cartes, la carte graphique ne coûte plus que 5 à 10 %. Les points sont projetés sur le processeur avec une caméra figée une fois par image (`CameraFrame`) : recalculer ses axes à chaque point coûtait environ 40 % de la construction de la scène. Projeter aussi les points sur la carte graphique ne supprimerait qu'une partie de ce qui reste : la création des objets, leur tri et le calcul des coins des blocs resteraient sur le processeur.
 - **Une image presque identique :** les polygones sont les mêmes, mais les deux méthodes ne remplissent pas exactement les mêmes pixels au bord d'un polygone. Sur la même scène, environ 2 % des pixels diffèrent à 48 × 27 et 5 % à 100 × 100, surtout autour des touffes d'herbe, un peu plus fines avec Direct3D. Ni l'une ni l'autre ne lisse les bords.
 - **Démarrage :** à la première image en 3D, la création de Direct3D et des deux petits programmes de la carte graphique prend environ 86 ms, puis la première image environ 18 ms.
-- **Quelle carte graphique :** par défaut, Direct3D utilise celle que Windows choisit, ici le **processeur graphique intégré Intel**. `GpuChoice::Discrete` choisit celle qui a le plus de mémoire vidéo, ici la **NVIDIA GeForce RTX 5070 Ti Laptop**. Elle est plus rapide sur de petites cartes (1,9 contre 2,8 ms à 24 × 14) mais **plus lente dès 100 × 100** (228,9 contre 165,7 ms à 300 × 300). Son temps de dessin croît avec le nombre de sommets envoyés : je pense que c'est le transfert des sommets vers sa mémoire, mais je ne l'ai pas vérifié. Le choix par défaut est donc gardé. Le dessin logiciel de Direct3D (WARP) n'est jamais utilisé : il serait plus lent que GDI.
+- **Quelle carte graphique :** par défaut, Direct3D utilise celle que Windows choisit, ici le **processeur graphique intégré Intel**. `GpuChoice::Discrete` choisit celle qui a le plus de mémoire vidéo, ici la **NVIDIA GeForce RTX 5070 Ti Laptop**. Les deux sont proches : la carte dédiée est plus rapide à 24 × 14, 48 × 27, 300 × 300, plus lente à 100 × 100, 150 × 150 et équivalente ailleurs (à 10 % près). D'une exécution à l'autre, la carte dédiée varie davantage, de 19 à 30 ms à 100 × 100 par exemple. Une première mesure, qui alternait les méthodes à chaque image, désavantageait nettement la carte dédiée ; je suppose que son horloge ralentit entre deux de ses images, mais je ne l'ai pas vérifié. Les mesures sont donc faites par blocs, une méthode à la fois, comme un affichage continu. L'application garde le choix de Windows. Le dessin logiciel de Direct3D (WARP) n'est jamais utilisé : il serait plus lent que GDI.
 - **Tests :** le découpage en triangles (`Triangulate`) est en C++ pur et testé. Le dessin par la carte graphique est dans `src/render`, et n'est pas testé automatiquement.
 
 ![Répartition du temps d'une image 3D avec Direct3D](docs/images/perf_3d_repartition.svg)
@@ -190,6 +190,30 @@ Mesures dans les mêmes conditions (médiane de 25 générations après 20 gén�
 ![Durée d'une génération sans et avec les workers](docs/images/perf_generation.svg)
 
 L'écartement des corps un petit pas sur trois (voir les [collisions](#collisions)) ramène le calcul d'une génération de 11,8 à 9,9 ms sur 10 cartes de 42 × 26 avec « Équilibre ».
+
+### Dessin 2D par la carte graphique
+
+En 2D, le **fond** reste dessiné et gardé par GDI (voir plus bas). Ce sont les **animaux** qui passent par la carte graphique, avec **Direct2D**. Leur forme est calculée en C++ pur (`BuildFlatShapes`) : une liste de disques, de traits aux bouts ronds et de petits carrés, déjà placés en pixels. GDI les rejoue comme avant, ou Direct2D les dessine. Le fond est gardé dans la mémoire de la carte graphique, et relu seulement quand une case a changé de couleur : la carte graphique le recopie, Direct2D dessine les animaux par-dessus, puis l'image est copiée dans celle de la fenêtre. Le cadre de la case choisie, les textes et les boutons sont dessinés ensuite par GDI. Sans carte graphique utilisable, tout est dessiné avec GDI.
+
+Mesures dans les mêmes conditions que la 3D, avec une case choisie, **fond inchangé** :
+
+| Carte | Animaux | 2D avec GDI | 2D avec Direct2D, processeur graphique intégré | 2D avec Direct2D, carte NVIDIA |
+| --- | --- | --- | --- | --- |
+| 24 × 14 | 106 | 1,4 ms | 3,1 ms (×0,4) | 1,9 ms (×0,7) |
+| 48 × 27 | 391 | 4 ms | 4,4 ms (×0,9) | 2,8 ms (×1,4) |
+| 100 × 100 | 3 114 | 5 ms | 5,3 ms (×0,9) | 4 ms (×1,2) |
+| 150 × 150 | 6 422 | 8,4 ms | 5,6 ms (×1,5) | 4 ms (×2,1) |
+| 200 × 200 | 11 867 | 14,4 ms | 8,1 ms (×1,8) | 9,4 ms (×1,5) |
+| 300 × 300 | 26 735 | 33,8 ms | 16,3 ms (×2,1) | 19,9 ms (×1,7) |
+
+![Durée d'une image 2D : GDI, Direct2D sur le processeur graphique intégré et sur la carte dédiée](docs/images/perf_2d_comparaison.svg)
+
+- **Un gain surtout sur les grandes cartes :** le processeur graphique intégré n'est plus rapide que GDI qu'à partir de 150 × 150. Sur les petites cartes, GDI est aussi rapide, voire plus (1,4 contre 3,1 ms à 24 × 14), car la carte graphique recopie et relit une image entière à chaque image, ce qui coûte à elle seule environ 2,5 ms avec le processeur graphique intégré.
+- **Le fond changé :** relire le fond après un changement de couleur coûte environ 4,2 ms de plus, sur l'image concernée seulement : le fond change au plus une fois par génération.
+- **La carte dédiée :** la carte NVIDIA est plus rapide que le processeur graphique intégré à 24 × 14, 48 × 27, 100 × 100, 150 × 150, plus lente à 200 × 200, 300 × 300 et équivalente ailleurs (à 10 % près). L'application garde le choix de Windows, comme en 3D.
+- **Lissage :** Direct2D adoucit les bords des disques et des traits, que GDI laisse en escalier. Environ 1,3 % des pixels diffèrent de GDI à 48 × 27, et aucun à 300 × 300 où les animaux ne sont plus que des carrés de deux pixels. Sans lissage, l'écart tomberait à 0,6 %, et le dessin irait un peu plus vite (de l'ordre de 0,5 à 1 ms).
+- **GDI inchangé :** le dessin des animaux par GDI donne exactement les mêmes pixels qu'avant ce changement (0 pixel de différence sur trois cartes comparées).
+- **Une première version, en triangles Direct3D,** était plus rapide à 300 × 300 (environ 11 ms au lieu de 16 ms avec le processeur graphique intégré) : Direct2D a un coût par forme plus élevé. Il a été préféré pour sa simplicité : les disques et les traits sont des formes toutes faites.
 
 ### Fond de la carte 2D
 
@@ -555,7 +579,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/render/renderer/` | Classe `Win32Renderer` : choisit ce qu'il faut dessiner. |
 | `src/render/painters/` | Une fonction de dessin par écran ou élément. |
 | `src/render/gdi/` | Classe `Canvas` : image en mémoire, fonds, textes, boutons et polices. |
-| `src/render/gpu/` | Classe `GpuScene` : Direct3D 11, remplit les polygones de la vue 3D avec la carte graphique. |
+| `src/render/gpu/` | Classe `GpuScene` : Direct3D 11 remplit les polygones de la vue 3D, Direct2D dessine les animaux de la vue 2D. |
 | `src/app/main.cpp` | Assemblage des objets et boucle principale. |
 | `tests/` | Tests du monde, des animaux, de la simulation et de la logique d'interface. |
 
@@ -565,7 +589,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | --- | --- | --- |
 | `ecosim_core` | Moteur : monde, animaux, simulation, horloge | bibliothèque standard |
 | `ecosim_ui` | Logique d'interface en C++ pur | `ecosim_core` |
-| `EcoSim` | Fenêtre, entrées, dessin Win32/GDI et Direct3D 11 | `ecosim_ui`, `user32`, `gdi32`, `d3d11`, `d3dcompiler` |
+| `EcoSim` | Fenêtre, entrées, dessin Win32/GDI, Direct3D 11 et Direct2D | `ecosim_ui`, `user32`, `gdi32`, `d3d11`, `dxgi`, `d2d1`, `d3dcompiler` |
 
 Les tests ne compilent aucun code Windows. Le moteur peut être construit seul avec `cmake --build cmake-build-debug --target ecosim_core`. Un autre rendu doit implémenter `View` et `InputSource`.
 

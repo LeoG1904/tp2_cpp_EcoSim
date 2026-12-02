@@ -6,6 +6,7 @@ export module ecosim.gpu_scene;
 
 import std;
 export import ecosim.scene3d;
+export import ecosim.flat_scene;
 
 export namespace ecosim {
     /// @brief Durées de la dernière image dessinée par la carte graphique, en millisecondes.
@@ -26,9 +27,9 @@ export namespace ecosim {
         Discrete ///< Celui qui a le plus de mémoire vidéo, en général la carte graphique dédiée ; à défaut, le choix de Windows.
     };
 
-    /// @brief Remplit les polygones de la scène 3D avec la carte graphique, puis copie l'image dans celle de la fenêtre.
+    /// @brief Dessine avec la carte graphique : Direct3D remplit les polygones de la scène 3D, et Direct2D dessine les animaux de la 2D sur le fond, puis l'image est copiée dans celle de la fenêtre.
     ///
-    /// Les polygones arrivent déjà projetés et rangés dans l'ordre de dessin (ecosim::BuildScene) : la carte graphique les remplit dans cet ordre, sans tampon de profondeur. Le résultat est donc le même qu'avec GDI. Les polygones non convexes, comme une touffe d'herbe, sont découpés en triangles (ecosim::Triangulate). Si la carte graphique n'est pas utilisable, IsAvailable() est faux et l'appelant dessine avec GDI.
+    /// En 3D, les polygones arrivent déjà projetés et rangés dans l'ordre de dessin (ecosim::BuildScene) : la carte graphique les remplit dans cet ordre, sans tampon de profondeur. Le résultat est donc le même qu'avec GDI. Les polygones non convexes, comme une touffe d'herbe, sont découpés en triangles (ecosim::Triangulate). En 2D, Direct2D dessine les disques et les traits (ecosim::BuildFlatShapes) sur l'image de fond, avec lissage des bords. Si la carte graphique n'est pas utilisable, IsAvailable() est faux et l'appelant dessine avec GDI.
     /// @ingroup affichage
     class GpuScene {
     public:
@@ -51,6 +52,28 @@ export namespace ecosim {
         /// @param background Couleur du fond.
         /// @return Vrai si l'image est dessinée ; faux si la carte graphique a échoué, auquel cas elle n'est plus utilisée.
         bool Draw(void* surface, const std::vector<Face>& faces, int width, int height, Color background);
+
+        /// @brief Dit si le fond de la 2D gardé par la carte graphique est celui de cette version et de cette taille.
+        /// @param version Version du fond (ecosim::GroundCache::Version).
+        /// @param width Largeur de l'image, en pixels.
+        /// @param height Hauteur de l'image, en pixels.
+        bool HasBackground(std::uint64_t version, int width, int height) const;
+
+        /// @brief Relit le fond de la 2D dans une surface GDI et le garde dans la mémoire de la carte graphique.
+        /// @param surface Surface GDI (HDC) qui porte le fond, de la taille width par height.
+        /// @param width Largeur de l'image, en pixels.
+        /// @param height Hauteur de l'image, en pixels.
+        /// @param version Version du fond, que HasBackground comparera.
+        /// @return Vrai si le fond est gardé.
+        bool SetBackground(void* surface, int width, int height, std::uint64_t version);
+
+        /// @brief Dessine les formes des animaux sur le fond gardé avec Direct2D, puis copie l'image dans une surface GDI.
+        /// @param surface Surface GDI (HDC) qui reçoit l'image, de la taille width par height.
+        /// @param shapes Formes dans l'ordre de dessin.
+        /// @param width Largeur de l'image, en pixels.
+        /// @param height Hauteur de l'image, en pixels.
+        /// @return Vrai si l'image est dessinée ; faux sans fond de cette taille, ou si la carte graphique a échoué.
+        bool DrawShapes(void* surface, const std::vector<FlatShape>& shapes, int width, int height);
 
         /// @brief Les durées de la dernière image dessinée.
         const GpuTimings& LastTimings() const;

@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Le rendu Win32/GDI et Direct3D 11 : il dessine l'état sans le modifier.
+ * @brief Le rendu Win32/GDI, Direct3D 11 et Direct2D : il dessine l'état sans le modifier.
  */
 export module ecosim.render;
 
@@ -11,6 +11,7 @@ import ecosim.benchmark;
 import ecosim.camera;
 import ecosim.chart;
 import ecosim.gpu_scene;
+import ecosim.flat_scene;
 import ecosim.settings_form;
 import ecosim.layout;
 
@@ -112,15 +113,26 @@ namespace ecosim {
     /// @ingroup affichage
     class GroundCache {
     public:
+        /// @brief Met le fond à jour si besoin, sans le poser sur l'image.
+        /// @param canvas Image à couvrir : elle donne la taille du fond.
+        /// @param world Carte à montrer.
+        /// @param view Zoom et position de la carte.
+        void Update(Canvas& canvas, const World& world, const FlatView& view);
         /// @brief Pose le fond sur l'image, après l'avoir mis à jour si besoin. Il couvre toute l'image.
         /// @param canvas Image à couvrir.
         /// @param world Carte à montrer.
         /// @param view Zoom et position de la carte.
         void Draw(Canvas& canvas, const World& world, const FlatView& view);
+        /// @brief Numéro de la version du fond : il change dès qu'une case du fond est repeinte. Deux fonds n'ont jamais le même.
+        std::uint64_t Version() const;
+        /// @brief L'image du fond, qui existe après la première mise à jour.
+        const Canvas& Image() const;
 
     private:
         /// @brief Le fond dessiné ; vide avant la première image.
         std::unique_ptr<Canvas> image;
+        /// @brief Version du fond, 0 avant la première mise à jour.
+        std::uint64_t version{0};
         /// @brief Côté d'une case et position à l'écran du coin de la carte, au moment du dessin.
         std::array<double, 3> placement{};
         /// @brief Largeur et hauteur de la carte, en cases, au moment du dessin.
@@ -160,9 +172,11 @@ namespace ecosim {
     /// @param selected Case choisie, le cas échéant.
     /// @param view Zoom et position de la carte.
     /// @param ground Fond gardé d'une image à l'autre.
+    /// @param gpu Carte graphique qui dessine les animaux sur le fond ; nul pour dessiner avec GDI.
     /// @ingroup affichage
     void DrawFlatMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
-                     std::optional<Position> selected, const FlatView& view, GroundCache& ground);
+                     std::optional<Position> selected, const FlatView& view, GroundCache& ground,
+                     GpuScene* gpu = nullptr);
     /// @brief Dessine la carte en 3D.
     ///
     /// Les polygones sont remplis par la carte graphique quand elle est utilisable, sinon par GDI.
@@ -213,7 +227,7 @@ export namespace ecosim {
 
         /// @brief Fond de la carte 2D, gardé d'une image à l'autre.
         GroundCache ground;
-        /// @brief Carte graphique qui remplit la 3D ; créée à la première image en 3D, et vide si Direct3D n'est pas utilisable.
+        /// @brief Carte graphique qui remplit la 3D et dessine les animaux en 2D ; créée à la première image de la carte, et vide si Direct3D n'est pas utilisable.
         std::unique_ptr<GpuScene> gpu;
         /// @brief Navigation à afficher.
         const UiController& controller;

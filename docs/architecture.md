@@ -61,6 +61,12 @@ de cases changent à la fois, la couleur d'une prairie ne suit l'herbe que par p
 évite de dépendre d'un numéro de génération : un ajout d'animal ou une nouvelle partie ne posent
 aucune question particulière.
 
+Avec la carte graphique, le fond reste dessiné par GDI, et Direct2D dessine les animaux. Son image est relue (GetDIBits) et gardée
+dans la mémoire de la carte graphique seulement quand ecosim::GroundCache::Version a changé, c'est-à-dire
+au plus une fois par génération. À chaque image, la carte graphique recopie ce fond, dessine les
+animaux par-dessus (ecosim::BuildFlatShapes, ecosim::GpuScene::DrawShapes), puis l'image est copiée
+dans celle de ecosim::Canvas. Le cadre de la case choisie est dessiné ensuite par GDI.
+
 ## Le test avec et sans workers
 
 ecosim::Benchmark décrit le test : sa durée, sa graine commune et la partie en cours. Il ne
@@ -218,7 +224,8 @@ La même vue sert au dessin et aux clics, qui restent ainsi toujours d'accord.
 La 3D se fait en deux temps. Le **processeur** construit la scène : ecosim::OrbitCamera projette
 chaque point de l'espace sur l'écran, et ecosim::BuildScene produit une liste de polygones, rangés
 **du plus loin au plus proche** (algorithme du peintre) : les objets proches recouvrent les autres.
-La **carte graphique** remplit ensuite ces polygones, avec Direct3D 11 (ecosim::GpuScene).
+La **carte graphique** remplit ensuite ces polygones, avec Direct3D 11 (ecosim::GpuScene). La 2D
+utilise Direct2D pour les animaux.
 
 La caméra est figée une fois par image (ecosim::OrbitCamera::Frame, qui donne une ecosim::CameraFrame) :
 ses axes et sa position ne sont pas recalculés à chaque point projeté. Une scène en projette plus
@@ -273,12 +280,20 @@ exécutions. Les durées servent à comparer les méthodes entre elles.
 
 L'ordinateur des mesures a deux processeurs graphiques. ecosim::GpuChoice::Default laisse Windows
 choisir : c'est le processeur graphique intégré à Intel. ecosim::GpuChoice::Discrete prend celui qui
-a le plus de mémoire vidéo : la carte dédiée NVIDIA. Elle est plus rapide sur les petites cartes,
-mais plus lente à partir de 100 × 100, où le nombre de sommets envoyés devient grand. L'application
-garde donc le choix de Windows, et ecosim::GpuChoice::Discrete ne sert qu'aux mesures.
+a le plus de mémoire vidéo : la carte dédiée NVIDIA. En 3D, les deux sont proches : la carte dédiée est plus rapide à 24 × 14, 48 × 27, 300 × 300, plus lente à 100 × 100, 150 × 150 et équivalente ailleurs (à 10 % près).
+La carte dédiée varie aussi davantage d'une exécution à l'autre. L'application garde le choix de
+Windows, et ecosim::GpuChoice::Discrete ne sert qu'aux mesures.
 
-Direct3D est de 1,4 à 6,6 fois plus rapide que GDI, et l'écart grandit avec la carte. Il reste un coût fixe
-de copie de l'image, d'environ 1 ms.
+### L'image 2D
+
+@image html perf_2d_comparaison.svg "2D : GDI, Direct2D sur le processeur graphique intégré, Direct2D sur la carte dédiée" width=100%
+
+<a href="perf_2d_comparaison.svg" target="_blank">Ouvrir ce graphique en grand</a>
+
+Les animaux de la 2D sont des disques et des traits (ecosim::BuildFlatShapes). Direct2D les dessine
+sur le fond gardé dans la mémoire de la carte graphique (ecosim::GpuScene::DrawShapes), avec des bords
+lissés. Le gain est faible sur une petite carte, car la carte graphique recopie et relit une image
+entière à chaque image, et grand sur une grande.
 
 ### Où passe le temps avec Direct3D
 
@@ -302,7 +317,7 @@ animaux et coûte un peu de synchronisation.
 
 ## Limites techniques
 
-- Le rendu utilise Win32/GDI et Direct3D 11 : il ne fonctionne que sous Windows.
+- Le rendu utilise Win32/GDI, Direct3D 11 et Direct2D : il ne fonctionne que sous Windows.
 - La vitesse d'une espèce ne coûte pas d'énergie ; seul l'écart dû au gène de vitesse en coûte.
 - Les obstacles ne bloquent pas la vue des animaux.
 - La 3D n'a ni textures ni éclairage dynamique.
@@ -317,7 +332,7 @@ CMake construit trois cibles qui correspondent aux couches.
 | --- | --- | --- |
 | `ecosim_core` | moteur | bibliothèque standard |
 | `ecosim_ui` | interface | `ecosim_core` |
-| `EcoSim` | affichage Windows | `ecosim_ui`, `user32`, `gdi32`, `d3d11`, `d3dcompiler` |
+| `EcoSim` | affichage Windows | `ecosim_ui`, `user32`, `gdi32`, `d3d11`, `dxgi`, `d2d1`, `d3dcompiler` |
 
 Les tests ne compilent aucun code Windows. Ils sont dans le dossier `tests/`, organisé comme
 `src/`.

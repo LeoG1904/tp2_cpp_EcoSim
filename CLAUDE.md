@@ -100,7 +100,7 @@ La première configuration télécharge Catch2. `EcoSim.exe` ouvre une fenêtre 
 - La **simplicité** prime sur un découpage SOLID poussé : ne pas redécouper `UiController`
   ni recréer des hiérarchies pour les dessinateurs.
 - Dans `src/ui`, pas de dossier par module.
-- Écarts avec le sujet : Win32/GDI et Direct3D 11 (pour la 3D) au lieu de Raylib, C++23 au lieu de C++20, déplacement
+- Écarts avec le sujet : Win32/GDI, Direct3D 11 (3D) et Direct2D (2D) au lieu de Raylib, C++23 au lieu de C++20, déplacement
   libre au lieu du choix d'une cellule voisine.
 
 ## Avant de dire que c'est terminé

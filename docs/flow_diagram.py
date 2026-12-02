@@ -184,8 +184,9 @@ def generate(out):
           "afficher le bilan."]),
         ("draw", "Dessiner", "Win32Renderer::DrawSimulation()",
          ["Prend la dernière photo publiée par le thread de calcul, sans attendre la suivante.",
-          "Dessine la carte en 2D (seules les cases qui changent de couleur sont repeintes) ou en 3D "
-          "(les polygones sont remplis par la carte graphique avec Direct3D 11, ou par GDI).",
+          "Dessine la carte en 2D (fond gardé, dont seules les cases qui changent de couleur sont repeintes ; "
+          "animaux dessinés par la carte graphique avec Direct2D, ou par GDI) ou en 3D (polygones remplis "
+          "par la carte graphique avec Direct3D 11, ou par GDI).",
           "Place chaque animal le long de son trajet selon l'avancement de l'horloge : il glisse au "
           "lieu de sauter. Ajoute ensuite les panneaux et les courbes."]),
     ]
