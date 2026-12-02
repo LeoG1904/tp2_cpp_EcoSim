@@ -340,7 +340,7 @@ Le bilan de chaque test **fini** est gardé. Le bouton **Historique des tests (N
 - **Combien :** les **30 derniers** tests. Au-delà, le plus ancien est oublié.
 - **Quand :** dès la fin du test, avant même de quitter l'écran du bilan. Un test **quitté avant la fin** n'est pas gardé : seule la comparaison complète a un sens.
 - **Ce qui est gardé :** la taille de la carte, la durée, les mesures et le résultat de la comparaison des parties. Les autres réglages de la partie (populations, eau, relief…) ne le sont pas : un bilan rouvert ne les montre pas.
-- **En cas de problème :** un fichier absent ou abîmé n'empêche jamais de démarrer (les bilans complets lus avant l'erreur sont gardés). Si l'écriture échoue, l'accueil le signale et les bilans restent dans la liste jusqu'à la fermeture.
+- **En cas de problème :** un fichier absent ou abîmé n'empêche jamais de démarrer (les bilans complets lus avant l'erreur sont gardés). Si l'écriture échoue, l'accueil le signale avec sa cause (dossier impossible à créer, fichier impossible à écrire ou à remplacer) et les bilans restent dans la liste jusqu'à la fermeture. `BenchmarkHistory::Save` renvoie un `std::expected<void, HistoryError>` : rien en cas de succès, la cause sinon.
 
 #### Comparer à la main
 

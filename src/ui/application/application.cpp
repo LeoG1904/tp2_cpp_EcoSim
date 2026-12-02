@@ -57,7 +57,9 @@ namespace ecosim {
             if (history) {
                 history->Add(MakeRecord(*benchmark, std::chrono::duration_cast<std::chrono::seconds>(
                                                         std::chrono::system_clock::now().time_since_epoch()).count()));
-                if (!history->Save()) notice = "Le bilan du test n'a pas pu être enregistré dans son fichier.";
+                if (const auto saved = history->Save(); !saved) {
+                    notice = std::format("Le bilan du test n'a pas été enregistré : {}.", DescribeError(saved.error()));
+                }
             }
             input.ShowBenchmarkResults();
         } else {

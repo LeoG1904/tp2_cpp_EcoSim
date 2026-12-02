@@ -127,26 +127,36 @@ namespace ecosim {
         }
     }
 
-    bool BenchmarkHistory::Save() const {
-        if (file.empty()) return true;
-        try {
-            const std::filesystem::path path{file};
-            if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path());
-            // Le nouveau fichier est écrit à côté, puis prend la place de l'ancien : une coupure ne laisse pas un fichier à moitié écrit.
-            std::filesystem::path temporary = path;
-            temporary += ".tmp";
-            {
-                std::ofstream out{temporary, std::ios::trunc};
-                out << Header << '\n';
-                for (const BenchmarkRecord& record : records) WriteRecord(out, record);
-                out.flush();
-                if (!out) return false;
-            }
-            std::filesystem::rename(temporary, path);
-            return true;
-        } catch (const std::filesystem::filesystem_error&) {
-            return false;
+    std::string DescribeError(const HistoryError error) {
+        switch (error) {
+            case HistoryError::CannotCreateFolder: return "le dossier du fichier ne peut pas être créé";
+            case HistoryError::CannotWrite: return "le fichier ne peut pas être écrit";
+            case HistoryError::CannotReplace: return "l'ancien fichier ne peut pas être remplacé";
         }
+        return "erreur inconnue";
+    }
+
+    std::expected<void, HistoryError> BenchmarkHistory::Save() const {
+        if (file.empty()) return {};
+        const std::filesystem::path path{file};
+        std::error_code failure;
+        if (path.has_parent_path()) {
+            std::filesystem::create_directories(path.parent_path(), failure);
+            if (failure) return std::unexpected{HistoryError::CannotCreateFolder};
+        }
+        // Le nouveau fichier est écrit à côté, puis prend la place de l'ancien : une coupure ne laisse pas un fichier à moitié écrit.
+        std::filesystem::path temporary = path;
+        temporary += ".tmp";
+        {
+            std::ofstream out{temporary, std::ios::trunc};
+            out << Header << '\n';
+            for (const BenchmarkRecord& record : records) WriteRecord(out, record);
+            out.flush();
+            if (!out) return std::unexpected{HistoryError::CannotWrite};
+        }
+        std::filesystem::rename(temporary, path, failure);
+        if (failure) return std::unexpected{HistoryError::CannotReplace};
+        return {};
     }
 
     std::string DefaultHistoryFile() {

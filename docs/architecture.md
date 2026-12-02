@@ -86,7 +86,8 @@ fenêtre ; seul le dessin du bilan est dans `src/render`.
 ecosim::BenchmarkHistory garde le bilan de chaque test fini (ecosim::MakeRecord) : au plus
 ecosim::MaxHistoryRecords, le plus ancien étant oublié. ecosim::Application l'y range dès la fin du
 test, avant que l'utilisateur quitte l'écran du bilan, puis l'écrit dans son fichier texte
-(ecosim::BenchmarkHistory::Save). Le fichier est lu à la création de l'objet : un fichier absent ou
+(ecosim::BenchmarkHistory::Save, qui renvoie un `std::expected` : rien si c'est écrit, sinon la cause,
+ecosim::HistoryError). Le fichier est lu à la création de l'objet : un fichier absent ou
 abîmé donne une liste vide, ou la partie lisible, sans jamais empêcher de démarrer. Le nouveau
 fichier est écrit à côté, puis remplace l'ancien : une coupure ne laisse pas un fichier à moitié écrit.
 

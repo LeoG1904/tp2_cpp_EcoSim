@@ -70,6 +70,19 @@ export namespace ecosim {
         std::string outcome;
     };
 
+    /// @brief Pourquoi l'historique n'a pas pu être écrit dans son fichier.
+    /// @ingroup interface
+    enum class HistoryError {
+        CannotCreateFolder, ///< Le dossier du fichier n'a pas pu être créé.
+        CannotWrite, ///< Le fichier provisoire n'a pas pu être écrit en entier.
+        CannotReplace ///< Le fichier provisoire n'a pas pu prendre la place de l'ancien.
+    };
+
+    /// @brief La cause d'un échec, en une phrase pour l'utilisateur.
+    /// @param error Cause de l'échec.
+    /// @ingroup interface
+    std::string DescribeError(HistoryError error);
+
     /// @brief Met un bilan gardé en texte, pour une ligne de la liste.
     /// @param record Bilan gardé.
     /// @ingroup interface
@@ -91,8 +104,8 @@ export namespace ecosim {
         /// @param record Bilan à garder.
         void Add(BenchmarkRecord record);
         /// @brief Écrit le fichier, en créant son dossier au besoin. L'ancien fichier reste intact tant que le nouveau n'est pas complet.
-        /// @return Vrai si le fichier est écrit, ou s'il n'y a pas de fichier ; faux en cas d'échec.
-        bool Save() const;
+        /// @return Rien si le fichier est écrit ou s'il n'y a pas de fichier ; sinon la cause de l'échec.
+        std::expected<void, HistoryError> Save() const;
 
     private:
         /// @brief Lit le fichier ; garde les bilans complets lus avant une éventuelle erreur.

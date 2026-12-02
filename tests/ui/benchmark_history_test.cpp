@@ -204,5 +204,15 @@ TEST_CASE("Écrire dans un endroit impossible échoue sans planter", "[history]"
     }
     BenchmarkHistory history{(std::filesystem::path{blocker} / "benchmarks.txt").string()};
     history.Add(Record(1));
-    REQUIRE_FALSE(history.Save());
+    const std::expected<void, HistoryError> saved = history.Save();
+    REQUIRE_FALSE(saved.has_value());
+    REQUIRE(saved.error() == HistoryError::CannotCreateFolder);
+    REQUIRE_FALSE(DescribeError(saved.error()).empty());
+}
+
+TEST_CASE("Chaque cause d'échec a sa phrase", "[history]") {
+    for (const HistoryError error : {HistoryError::CannotCreateFolder, HistoryError::CannotWrite, HistoryError::CannotReplace}) {
+        REQUIRE_FALSE(DescribeError(error).empty());
+    }
+    REQUIRE(DescribeError(HistoryError::CannotWrite) != DescribeError(HistoryError::CannotReplace));
 }

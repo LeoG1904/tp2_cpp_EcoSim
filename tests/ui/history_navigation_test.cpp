@@ -253,4 +253,6 @@ TEST_CASE("Un fichier qui ne peut pas être écrit est signalé sur l'accueil", 
     // Le bilan reste en mémoire pour cette séance, et l'échec est dit.
     REQUIRE(history.Records().size() == 1);
     REQUIRE_FALSE(application.Notice().empty());
+    // Le message dit ce qui s'est passé et pourquoi.
+    REQUIRE(std::string{application.Notice()}.find(DescribeError(HistoryError::CannotCreateFolder)) != std::string::npos);
 }
