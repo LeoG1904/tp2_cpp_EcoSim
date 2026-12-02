@@ -56,7 +56,7 @@ namespace {
 
     class FakeView final : public View {
     public:
-        void DrawHome(const SimulationSettings&, const std::string&) override {}
+        void DrawHome(const SimulationSettings&, std::string_view) override {}
         void DrawSimulation(const SimulationSnapshot&, const PlaybackState&) override {}
     };
 

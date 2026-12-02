@@ -14,7 +14,7 @@ namespace {
     constexpr std::size_t MaxListLength{1'000'000};
 
     /// @brief Écrit une liste de mesures : son nom, sa longueur, puis chaque durée et son nombre de threads.
-    void WriteSamples(std::ostream& out, const std::string& name, const std::vector<ecosim::StepSample>& samples) {
+    void WriteSamples(std::ostream& out, const std::string_view name, const std::span<const ecosim::StepSample> samples) {
         out << name << ' ' << samples.size();
         for (const ecosim::StepSample& sample : samples) out << ' ' << std::format("{}", sample.ms) << ' ' << sample.threads;
         out << '\n';
@@ -22,7 +22,7 @@ namespace {
 
     /// @brief Lit une liste de mesures écrite par WriteSamples.
     /// @return Faux si la liste est incomplète ou n'a pas le nom attendu.
-    bool ReadSamples(std::istream& in, const std::string& name, std::vector<ecosim::StepSample>& samples) {
+    bool ReadSamples(std::istream& in, const std::string_view name, std::vector<ecosim::StepSample>& samples) {
         std::string label;
         std::size_t count = 0;
         if (!(in >> label >> count) || label != name || count > MaxListLength) return false;

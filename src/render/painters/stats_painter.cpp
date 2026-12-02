@@ -100,7 +100,7 @@ namespace {
     /// @param shown Génération dont la légende donne les valeurs.
     /// @param hovered Vrai pour tracer le repère de survol.
     void DrawPanel(ecosim::Canvas& canvas, const UiRect panel,
-                   const std::vector<ecosim::PopulationSample>& history,
+                   const std::span<const ecosim::PopulationSample> history,
                    const ecosim::ChartMetric metric, const ecosim::ChartSelection& selection,
                    const std::size_t shown, const bool hovered) {
         const HDC buffer = static_cast<HDC>(canvas.Context());
@@ -170,11 +170,11 @@ namespace ecosim {
         canvas.Fill({0, 0, windowWidth, windowHeight}, {24, 29, 38});
         canvas.SetFont(20);
 
-        const auto button = [&](const UiRect area, const std::string& label) {
+        const auto button = [&](const UiRect area, const std::string_view label) {
             canvas.SideButton(area, label, 7);
         };
         // Case à cocher : pleine et de la couleur de la série quand elle est affichée.
-        const auto toggle = [&](const UiRect area, const std::string& label, const bool selected,
+        const auto toggle = [&](const UiRect area, const std::string_view label, const bool selected,
                                 const Color color) {
             canvas.Fill(area, selected ? ButtonColor : ChartColor);
             const UiRect box{area.x + 10, area.y + 10, 14, 14};

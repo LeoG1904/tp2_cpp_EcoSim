@@ -78,7 +78,8 @@ TEST_CASE("Sans animal, l'energie moyenne n'a pas de valeur", "[chart]") {
 
 TEST_CASE("L'axe monte jusqu'a un nombre rond", "[chart]") {
     const auto maximum = [](const double value) {
-        return AxisMaximum({{AnimalKind::Deer, {value}}});
+        const std::array<ChartSeries, 1> series{{{AnimalKind::Deer, {value}}}};
+        return AxisMaximum(series);
     };
     REQUIRE(maximum(0.0) == 4);
     REQUIRE(maximum(5.0) == 8);
@@ -163,7 +164,10 @@ TEST_CASE("La vue des genes montre trois courbes par espece, entre leurs limites
     REQUIRE_FALSE(series[1].values[0].has_value());
     REQUIRE(FormatValue(ChartMetric::SpeedGene, series[0].values[0]) == "112.5");
     REQUIRE(ChartTitle(ChartMetric::SizeGene, true) == "Gène de taille moyen (%)");
-    const auto span = [](const double value) { return GeneAxisSpan({{AnimalKind::Deer, {value, std::nullopt}}}); };
+    const auto span = [](const double value) {
+        const std::array<ChartSeries, 1> series{{{AnimalKind::Deer, {value, std::nullopt}}}};
+        return GeneAxisSpan(series);
+    };
     REQUIRE(span(100.0) == 10);
     REQUIRE(span(90.0) == 10);
     REQUIRE(span(111.0) == 20);

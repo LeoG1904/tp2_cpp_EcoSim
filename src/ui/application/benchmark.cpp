@@ -41,7 +41,7 @@ namespace ecosim {
         return std::format("{:.1f} ms", milliseconds);
     }
 
-    LatencyReport Summarize(const std::vector<StepSample>& samples) {
+    LatencyReport Summarize(const std::span<const StepSample> samples) {
         LatencyReport report;
         if (samples.empty()) return report;
         std::vector<double> sorted = Latencies(samples);
@@ -122,8 +122,8 @@ namespace ecosim {
         const LatencyReport with = Summarize(benchmark.with);
         const LatencyReport without = Summarize(benchmark.without);
         std::vector<ReportLine> lines;
-        const auto add = [&](const std::string& label, const auto& text) {
-            lines.push_back({label, with.steps > 0 ? text(with) : std::string{"-"},
+        const auto add = [&](const std::string_view label, const auto& text) {
+            lines.push_back({std::string{label}, with.steps > 0 ? text(with) : std::string{"-"},
                              without.steps > 0 ? text(without) : std::string{"-"}});
         };
         add("Générations mesurées", [](const LatencyReport& r) { return std::to_string(r.steps); });
@@ -171,14 +171,14 @@ namespace ecosim {
         return std::format("x{:.1f} plus {}", comparison.ratio, comparison.faster ? "rapide" : "lent");
     }
 
-    std::vector<double> Latencies(const std::vector<StepSample>& samples) {
+    std::vector<double> Latencies(const std::span<const StepSample> samples) {
         std::vector<double> result;
         result.reserve(samples.size());
         for (const StepSample& sample : samples) result.push_back(sample.ms);
         return result;
     }
 
-    std::vector<double> CumulatedMs(const std::vector<StepSample>& samples) {
+    std::vector<double> CumulatedMs(const std::span<const StepSample> samples) {
         std::vector<double> result;
         result.reserve(samples.size());
         double total = 0.0;

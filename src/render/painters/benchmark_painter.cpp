@@ -57,7 +57,7 @@ namespace {
     }
 
     /// @brief Un haut d'axe rond, au moins égal à toutes les valeurs.
-    double AxisTop(const std::vector<Curve>& curves) {
+    double AxisTop(const std::span<const Curve> curves) {
         std::vector<ecosim::ChartSeries> series;
         for (const Curve& curve : curves) {
             series.push_back({std::nullopt, {curve.values.begin(), curve.values.end()}});
@@ -74,7 +74,7 @@ namespace {
     /// @param hovered Génération survolée, à partir de 0 ; vide pour montrer la dernière valeur de chaque courbe.
     /// @param decimals Nombre de décimales des valeurs de la légende.
     /// @param limit Valeur marquée d'un trait quand elle tient dans l'axe ; vide pour aucune.
-    void DrawChart(Canvas& canvas, const UiRect panel, const std::string& title, const std::vector<Curve>& curves,
+    void DrawChart(Canvas& canvas, const UiRect panel, const std::string_view title, const std::span<const Curve> curves,
                    const std::size_t length, const std::optional<std::size_t> hovered, const int decimals,
                    const std::optional<double> limit = std::nullopt) {
         const HDC dc = static_cast<HDC>(canvas.Context());
@@ -134,7 +134,7 @@ namespace {
     /// @param generation Génération atteinte par la partie en cours.
     /// @param title Titre de l'écran.
     /// @param pointer Position de la souris, pour le survol des courbes.
-    void DrawReport(Canvas& canvas, const ecosim::Benchmark& benchmark, const int generation, const std::string& title,
+    void DrawReport(Canvas& canvas, const ecosim::Benchmark& benchmark, const int generation, const std::string_view title,
                     const std::optional<ecosim::PointerPosition> pointer) {
         using namespace ecosim;
         const int width = canvas.Width();
@@ -191,10 +191,10 @@ namespace {
         }
         const std::string at = hovered ? std::format("   (génération {})", *hovered + 1) : std::string{};
 
-        DrawChart(canvas, BenchmarkChart(width, height, 0), "Latence par génération, en ms" + at,
-                  {{"avec", WithColor, Latencies(benchmark.with)},
-                   {"sans", WithoutColor, Latencies(benchmark.without)}},
-                  length, hovered, 1, BenchmarkBudgetMs);
+        const std::array<Curve, 2> latency{{{"avec", WithColor, Latencies(benchmark.with)},
+                                            {"sans", WithoutColor, Latencies(benchmark.without)}}};
+        DrawChart(canvas, BenchmarkChart(width, height, 0), "Latence par génération, en ms" + at, latency, length,
+                  hovered, 1, BenchmarkBudgetMs);
         // Au-delà de 10 secondes, des millisecondes deviendraient illisibles.
         std::vector<double> with = CumulatedMs(benchmark.with);
         std::vector<double> without = CumulatedMs(benchmark.without);
@@ -204,12 +204,13 @@ namespace {
             for (double& value : with) value /= 1000.0;
             for (double& value : without) value /= 1000.0;
         }
+        const std::array<Curve, 2> cumulated{{{"avec", WithColor, std::move(with)},
+                                              {"sans", WithoutColor, std::move(without)}}};
         DrawChart(canvas, BenchmarkChart(width, height, 1), seconds ? "Temps cumulé, en s" : "Temps cumulé, en ms",
-                  {{"avec", WithColor, std::move(with)}, {"sans", WithoutColor, std::move(without)}},
-                  length, hovered, seconds ? 1 : 0);
-        DrawChart(canvas, BenchmarkChart(width, height, 2), "Animaux",
-                  {{"les deux parties", AnimalsColor, {benchmark.animals.begin(), benchmark.animals.end()}}},
-                  length, hovered, 0);
+                  cumulated, length, hovered, seconds ? 1 : 0);
+        const std::array<Curve, 1> animals{
+            {{"les deux parties", AnimalsColor, {benchmark.animals.begin(), benchmark.animals.end()}}}};
+        DrawChart(canvas, BenchmarkChart(width, height, 2), "Animaux", animals, length, hovered, 0);
     }
 }
 
@@ -224,7 +225,7 @@ namespace ecosim {
         DrawReport(canvas, benchmark, simulation.generation, "Comparaison avec et sans workers", pointer);
     }
 
-    void DrawSavedBenchmark(Canvas& canvas, const Benchmark& benchmark, const std::string& title,
+    void DrawSavedBenchmark(Canvas& canvas, const Benchmark& benchmark, const std::string_view title,
                             const std::optional<PointerPosition> pointer) {
         canvas.Fill({0, 0, canvas.Width(), canvas.Height()}, {24, 29, 38});
         canvas.SetFont(20);

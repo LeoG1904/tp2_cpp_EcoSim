@@ -66,17 +66,17 @@ export namespace ecosim {
     std::string ChartTitle(ChartMetric metric, bool cumulative);
     /// @brief Prépare les courbes d'une statistique à partir de l'historique.
     /// @ingroup interface
-    std::vector<ChartSeries> BuildSeries(const std::vector<PopulationSample>& history,
+    std::vector<ChartSeries> BuildSeries(std::span<const PopulationSample> history,
                                          ChartMetric metric, const ChartSelection& selection);
     /// @brief Vrai pour les graphiques des gènes, dont l'axe est centré sur Genes::Normal.
     /// @ingroup interface
     bool IsGeneMetric(ChartMetric metric);
     /// @brief L'écart de l'axe d'un gène de part et d'autre de Genes::Normal : 10, 20 ou 30, assez pour toutes les valeurs.
     /// @ingroup interface
-    int GeneAxisSpan(const std::vector<ChartSeries>& series);
+    int GeneAxisSpan(std::span<const ChartSeries> series);
     /// @brief Le haut de l'axe : un nombre rond, divisible en quatre graduations entières.
     /// @ingroup interface
-    long long AxisMaximum(const std::vector<ChartSeries>& series);
+    long long AxisMaximum(std::span<const ChartSeries> series);
     /// @brief Met une valeur en texte ; « - » si elle n'existe pas.
     /// @ingroup interface
     std::string FormatValue(ChartMetric metric, std::optional<double> value);

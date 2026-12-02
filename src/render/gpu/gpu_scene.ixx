@@ -52,7 +52,7 @@ export namespace ecosim {
         /// @param background Couleur du fond.
         /// @param workers Groupe de threads qui découpe les polygones en triangles et écrit les sommets ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
         /// @return Vrai si l'image est dessinée ; faux si la carte graphique a échoué, auquel cas elle n'est plus utilisée.
-        bool Draw(void* surface, const std::vector<Face>& faces, int width, int height, Color background,
+        bool Draw(void* surface, std::span<const Face> faces, int width, int height, Color background,
                   WorkerPool* workers = nullptr);
 
         /// @brief Dit si le fond de la 2D gardé par la carte graphique est celui de cette version et de cette taille.
@@ -75,7 +75,7 @@ export namespace ecosim {
         /// @param width Largeur de l'image, en pixels.
         /// @param height Hauteur de l'image, en pixels.
         /// @return Vrai si l'image est dessinée ; faux sans fond de cette taille, ou si la carte graphique a échoué.
-        bool DrawShapes(void* surface, const std::vector<FlatShape>& shapes, int width, int height);
+        bool DrawShapes(void* surface, std::span<const FlatShape> shapes, int width, int height);
 
         /// @brief Les durées de la dernière image dessinée.
         const GpuTimings& LastTimings() const;

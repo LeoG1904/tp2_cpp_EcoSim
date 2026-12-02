@@ -46,7 +46,7 @@ namespace ecosim {
                                          playback.timing.lastMs, playback.timing.AverageMs(),
                                          playback.timing.steps, threads), WhiteText);
 
-        const auto button = [&](const UiRect area, const std::string& label) {
+        const auto button = [&](const UiRect area, const std::string_view label) {
             canvas.SideButton(area, label, 9);
         };
         button(GraphButton(width), playback.benchmark ? "Courbes du test" : "Courbes");

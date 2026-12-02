@@ -52,7 +52,7 @@ export namespace ecosim {
     /// @brief Résume les mesures d'une partie.
     /// @param samples Une mesure par génération.
     /// @ingroup interface
-    LatencyReport Summarize(const std::vector<StepSample>& samples);
+    LatencyReport Summarize(std::span<const StepSample> samples);
 
     /// @brief Vrai si deux photos décrivent exactement la même partie : historique des populations et état des animaux.
     /// @ingroup interface
@@ -126,8 +126,8 @@ export namespace ecosim {
     std::string FormatDuration(double milliseconds);
     /// @brief Les temps de calcul d'une partie, une valeur par génération.
     /// @ingroup interface
-    std::vector<double> Latencies(const std::vector<StepSample>& samples);
+    std::vector<double> Latencies(std::span<const StepSample> samples);
     /// @brief Les temps de calcul cumulés d'une partie, en millisecondes.
     /// @ingroup interface
-    std::vector<double> CumulatedMs(const std::vector<StepSample>& samples);
+    std::vector<double> CumulatedMs(std::span<const StepSample> samples);
 }

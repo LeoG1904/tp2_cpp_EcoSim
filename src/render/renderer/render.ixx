@@ -74,18 +74,18 @@ namespace ecosim {
         /// @param bold Vrai pour des caractères gras.
         void SetFont(int size, bool bold = false);
         /// @brief Écrit un texte UTF-8, sans fond.
-        void Write(int x, int y, const std::string& text, Color color);
+        void Write(int x, int y, std::string_view text, Color color);
         /// @brief Écrit un texte centré horizontalement sur une abscisse.
-        void WriteCentered(int centerX, int y, const std::string& text, Color color);
+        void WriteCentered(int centerX, int y, std::string_view text, Color color);
         /// @brief Mesure un texte UTF-8 avec la police choisie.
-        TextSize Measure(const std::string& text) const;
+        TextSize Measure(std::string_view text) const;
         /// @brief Un bouton au texte centré.
-        void Button(UiRect area, const std::string& label, Color background, Color ink = LightText);
+        void Button(UiRect area, std::string_view label, Color background, Color ink = LightText);
         /// @brief Un bouton de commande, au texte blanc aligné à gauche.
         /// @param area Emplacement.
         /// @param label Texte.
         /// @param textTop Distance entre le haut du bouton et celui du texte.
-        void SideButton(UiRect area, const std::string& label, int textTop);
+        void SideButton(UiRect area, std::string_view label, int textTop);
 
     private:
         /// @brief Fenêtre de destination.
@@ -154,7 +154,7 @@ namespace ecosim {
     /// @param savedTests Nombre de bilans de tests gardés dans l'historique.
     /// @ingroup affichage
     void DrawHomeScreen(Canvas& canvas, const SimulationSettings& current, const SettingEditor& editor,
-                        int cellSize, const std::string& notice, int benchmarkGenerations,
+                        int cellSize, std::string_view notice, int benchmarkGenerations,
                         std::size_t savedTests);
     /// @brief Dessine le bilan d'un test déjà fait, retrouvé dans l'historique : le même écran que celui de la fin du test, avec un seul bouton « Retour ».
     /// @param canvas Image à compléter.
@@ -162,7 +162,7 @@ namespace ecosim {
     /// @param title Titre de l'écran.
     /// @param pointer Position de la souris, pour le survol des courbes.
     /// @ingroup affichage
-    void DrawSavedBenchmark(Canvas& canvas, const Benchmark& benchmark, const std::string& title,
+    void DrawSavedBenchmark(Canvas& canvas, const Benchmark& benchmark, std::string_view title,
                             std::optional<PointerPosition> pointer);
     /// @brief Dessine l'historique des tests : la liste des tests faits, ou le bilan de l'un d'eux.
     /// @param canvas Image à compléter.
@@ -241,7 +241,7 @@ export namespace ecosim {
         Win32Renderer(const Win32Window& window, const UiController& controller, int cellSize);
 
         /// @copydoc View::DrawHome
-        void DrawHome(const SimulationSettings& settings, const std::string& notice) override;
+        void DrawHome(const SimulationSettings& settings, std::string_view notice) override;
         /// @copydoc View::DrawSimulation
         void DrawSimulation(const SimulationSnapshot& simulation, const PlaybackState& playback) override;
 

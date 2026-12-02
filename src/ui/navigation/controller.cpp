@@ -124,7 +124,7 @@ namespace ecosim {
         }
     }
 
-    void UiController::Type(const std::vector<KeyStroke>& typed, SimulationSettings& settings) {
+    void UiController::Type(const std::span<const KeyStroke> typed, SimulationSettings& settings) {
         for (const KeyStroke& key : typed) {
             const auto field = editor.Field();
             if (!field) return;

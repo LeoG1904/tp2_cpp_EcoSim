@@ -672,7 +672,9 @@ doxygen Doxyfile.verification
 
 ## Conventions de code
 
-Pour garder le code facile à lire dans le cadre du TP, on évite `std::span` et `std::string_view`. On utilise `std::string` pour les textes et des références à `std::vector` pour accéder aux collections sans les copier : `const std::vector<T>&` en lecture, `std::vector<T>&` si une modification est nécessaire.
+Un paramètre en lecture seule ne dit pas comment l'appelant range ses données : une suite d'éléments se passe en `std::span<const T>` et un texte en `std::string_view`. Ils acceptent un `std::vector`, un `std::array`, une `std::string` ou un littéral, sans copie. Les données possédées restent des `std::vector` et des `std::string`, et un paramètre modifié reste `std::vector<T>&`.
+
+Deux précautions. Une `std::string_view` ne survit pas à l'appel : elle n'est jamais gardée dans un membre, et une fonction Windows qui attend un texte terminé par un zéro reçoit une `std::string` copiée (voir `Win32Window`). Un `std::span` ne se construit pas depuis une liste entre accolades : l'appelant nomme alors un `std::array`.
 
 Les textes sont en UTF-8. Seule exception : les fonctions Windows attendent des caractères larges. La conversion en `std::wstring` est faite uniquement dans `src/render/gdi/canvas.cpp` ; les noms de police et de classe de fenêtre, passés directement à Windows, restent des littéraux `L"…"`.
 

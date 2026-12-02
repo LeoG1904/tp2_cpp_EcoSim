@@ -94,7 +94,7 @@ export namespace ecosim {
         };
 
         /// @brief Place dans la simulation les animaux demandés, hors du verrou, puis publie une photo.
-        void Insert(const std::vector<Addition>& animals);
+        void Insert(std::span<const Addition> animals);
         /// @brief La boucle du thread : attendre une demande, la calculer, publier.
         void Work(std::stop_token stop);
         /// @brief Calcule une série de générations, hors du verrou.

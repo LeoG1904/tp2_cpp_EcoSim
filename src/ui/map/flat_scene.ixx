@@ -50,6 +50,6 @@ export namespace ecosim {
     /// @param screen Taille de l'image.
     /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
     /// @return Les formes dans l'ordre de dessin.
-    std::vector<FlatShape> BuildFlatShapes(const std::vector<AnimalSnapshot>& animals, double progress,
+    std::vector<FlatShape> BuildFlatShapes(std::span<const AnimalSnapshot> animals, double progress,
                                            const FlatView& view, Viewport screen, WorkerPool* workers = nullptr);
 }

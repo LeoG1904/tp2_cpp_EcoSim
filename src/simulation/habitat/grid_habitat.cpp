@@ -8,7 +8,7 @@ import std;
 import ecosim.wolf;
 
 namespace ecosim {
-    GridHabitat::GridHabitat(World& world, const std::vector<std::unique_ptr<Animal>>& animals,
+    GridHabitat::GridHabitat(World& world, const std::span<const std::unique_ptr<Animal>> animals,
                              SimulationStats& stats, const WaterRoutes* water)
         : world{world}, stats{stats}, water{water},
           buckets(static_cast<std::size_t>(world.GetWidth()) * world.GetHeight()) {

@@ -80,8 +80,11 @@ La première configuration télécharge Catch2. `EcoSim.exe` ouvre une fenêtre 
 
 ## Conventions de code
 
-- Ni `std::span` ni `std::string_view`.
-- Textes en `std::string` UTF-8 ; collections passées par référence à `std::vector`.
+- Paramètres en lecture seule : `std::span<const T>` pour une suite d'éléments, `std::string_view` pour un texte.
+  Les données possédées restent des `std::vector` et des `std::string` (UTF-8).
+- Une `std::string_view` ne survit pas à l'appel et ne va pas telle quelle à une API qui attend un texte terminé
+  par un zéro (Windows) : la copier dans une `std::string`. Un `std::span` ne se construit pas depuis une liste
+  entre accolades : nommer un `std::array`.
 - `std::wstring` et littéraux `L"…"` réservés aux appels Windows ; la conversion des textes
   se fait uniquement dans `src/render/gdi/canvas.cpp`.
 - Aucun `new` ni `delete`.

@@ -391,7 +391,7 @@ namespace ecosim {
 
     const GpuTimings& GpuScene::LastTimings() const { return timings; }
 
-    bool GpuScene::Draw(void* surface, const std::vector<Face>& faces, const int width, const int height,
+    bool GpuScene::Draw(void* surface, std::span<const Face> faces, const int width, const int height,
                         const Color background, WorkerPool* workers) {
         if (!device || width <= 0 || height <= 0) return false;
         Device& gpu = *device;
@@ -506,7 +506,7 @@ namespace ecosim {
         return true;
     }
 
-    bool GpuScene::DrawShapes(void* surface, const std::vector<FlatShape>& shapes, const int width, const int height) {
+    bool GpuScene::DrawShapes(void* surface, std::span<const FlatShape> shapes, const int width, const int height) {
         if (!device || !device->background || device->backgroundWidth != width || device->backgroundHeight != height) {
             return false;
         }

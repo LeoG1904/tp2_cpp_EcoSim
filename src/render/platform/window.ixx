@@ -13,7 +13,7 @@ export namespace ecosim {
     public:
         /// @brief Ouvre une fenêtre de la taille de l'écran.
         /// @throws std::runtime_error si la création échoue.
-        explicit Win32Window(const std::string& title);
+        explicit Win32Window(std::string_view title);
         ~Win32Window();
 
         Win32Window(const Win32Window&) = delete;

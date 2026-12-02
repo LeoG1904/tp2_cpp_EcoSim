@@ -47,7 +47,7 @@ export namespace ecosim {
         /// @param animals Animaux à ranger, qui doivent vivre aussi longtemps que l'habitat.
         /// @param stats Statistiques où compter les captures.
         /// @param water Chemins vers l'eau, qui doivent vivre aussi longtemps que l'habitat ; nul quand la soif est inactive.
-        GridHabitat(World& world, const std::vector<std::unique_ptr<Animal>>& animals,
+        GridHabitat(World& world, std::span<const std::unique_ptr<Animal>> animals,
                     SimulationStats& stats, const WaterRoutes* water = nullptr);
 
         /// @brief Change un animal de rangement après son déplacement.

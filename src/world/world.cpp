@@ -59,7 +59,7 @@ namespace {
     }
 
     /// @brief Les rangs des cases, de la valeur la plus basse à la plus haute.
-    std::vector<std::size_t> Ascending(const std::vector<double>& values) {
+    std::vector<std::size_t> Ascending(const std::span<const double> values) {
         std::vector<std::size_t> order(values.size());
         std::iota(order.begin(), order.end(), std::size_t{0});
         std::ranges::stable_sort(order, {}, [&values](const std::size_t i) { return values[i]; });
@@ -110,14 +110,14 @@ namespace {
     /// @param altitude Altitude de chaque case : une poche basse devient de l'eau, une poche haute un obstacle.
     /// @param waterPercent Part d'eau demandée.
     /// @param obstaclePercent Part d'obstacles demandée.
-    void FillIsolatedPrairies(ecosim::World& world, const std::vector<double>& altitude,
+    void FillIsolatedPrairies(ecosim::World& world, const std::span<const double> altitude,
                               const int waterPercent, const int obstaclePercent) {
         std::vector<std::vector<ecosim::Position>> regions = PrairieRegions(world);
         if (regions.size() < 2) return;
         const auto largest = std::ranges::max_element(regions, {}, [](const auto& region) {
             return region.size();
         });
-        std::vector<double> sorted = altitude;
+        std::vector<double> sorted{altitude.begin(), altitude.end()};
         std::ranges::sort(sorted);
         const double median = sorted[sorted.size() / 2];
         for (auto region = regions.begin(); region != regions.end(); ++region) {
@@ -136,7 +136,7 @@ namespace {
     /// @param world Carte dont le terrain est définitif.
     /// @param altitude Altitude de chaque case, ligne par ligne.
     /// @param reliefLevels Palier le plus haut.
-    void RaiseLand(ecosim::World& world, const std::vector<double>& altitude, const int reliefLevels) {
+    void RaiseLand(ecosim::World& world, const std::span<const double> altitude, const int reliefLevels) {
         if (reliefLevels == 0) return;
         const auto cellAt = [&world](const std::size_t index) {
             return ecosim::Position{static_cast<int>(index % world.GetWidth()),

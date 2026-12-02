@@ -78,7 +78,7 @@ namespace ecosim {
         idle.notify_all();
     }
 
-    void SimulationRunner::Insert(const std::vector<Addition>& animals) {
+    void SimulationRunner::Insert(const std::span<const Addition> animals) {
         for (const Addition& animal : animals) {
             const World& world = simulation.GetWorld();
             if (!world.IsInside(animal.cell) || !world.GetCell(animal.cell).IsAccessible()) continue;

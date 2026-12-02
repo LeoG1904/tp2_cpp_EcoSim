@@ -152,7 +152,7 @@ export namespace ecosim {
 
     private:
         /// @brief Transmet les touches tapées à la saisie en cours.
-        void Type(const std::vector<KeyStroke>& typed, SimulationSettings& settings);
+        void Type(std::span<const KeyStroke> typed, SimulationSettings& settings);
         /// @brief Avec la souris, tourne et zoome la caméra en 3D, ou déplace et zoome la carte en 2D.
         void MoveCamera(const RawInput& input);
         /// @brief Prépare les vues avant une simulation ; elles sont conservées si la taille ne change pas.

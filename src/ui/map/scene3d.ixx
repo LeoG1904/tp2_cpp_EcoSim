@@ -98,7 +98,7 @@ export namespace ecosim {
         /// @param selected Case choisie, le cas échéant.
         /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
         /// @return Les polygones dans l'ordre de dessin ; la liste appartient au constructeur et reste valable jusqu'au prochain appel.
-        const std::vector<Face>& Build(const World& world, const std::vector<AnimalSnapshot>& animals,
+        const std::vector<Face>& Build(const World& world, std::span<const AnimalSnapshot> animals,
                                        double progress, const OrbitCamera& camera, Viewport viewport,
                                        std::optional<Position> selected, WorkerPool* workers = nullptr);
 
@@ -124,7 +124,7 @@ export namespace ecosim {
     /// @param selected Case choisie, le cas échéant.
     /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
     /// @return Les polygones dans l'ordre de dessin.
-    std::vector<Face> BuildScene(const World& world, const std::vector<AnimalSnapshot>& animals,
+    std::vector<Face> BuildScene(const World& world, std::span<const AnimalSnapshot> animals,
                                  double progress, const OrbitCamera& camera, Viewport viewport,
                                  std::optional<Position> selected, WorkerPool* workers = nullptr);
 }

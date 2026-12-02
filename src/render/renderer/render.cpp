@@ -18,7 +18,7 @@ namespace ecosim {
         : controller{controller}, window{target.Handle()}, width{target.Width()},
           height{target.Height()}, cellSize{cellSize} {}
 
-    void Win32Renderer::DrawHome(const SimulationSettings& settings, const std::string& notice) {
+    void Win32Renderer::DrawHome(const SimulationSettings& settings, const std::string_view notice) {
         Canvas canvas{window, width, height};
         if (controller.IsShowingHistory() && controller.History()) {
             DrawHistoryScreen(canvas, *controller.History(), controller.OpenedRecord(), controller.HistoryScroll(),

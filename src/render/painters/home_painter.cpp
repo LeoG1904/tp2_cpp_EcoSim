@@ -9,7 +9,7 @@ import ecosim.layout;
 
 namespace ecosim {
     void DrawHomeScreen(Canvas& canvas, const SimulationSettings& current, const SettingEditor& editor,
-                        const int cellSize, const std::string& notice, const int benchmarkGenerations,
+                        const int cellSize, const std::string_view notice, const int benchmarkGenerations,
                         const std::size_t savedTests) {
         // Copie : les accesseurs des champs demandent un objet modifiable.
         SimulationSettings settings = current;
@@ -95,7 +95,7 @@ namespace ecosim {
         }
         canvas.WriteCentered(centerX, windowHeight - 37, help, SoftText);
         // Un échec de création passe avant l'avertissement de lenteur.
-        const std::string alert = notice.empty() ? MapWarning(current) : notice;
+        const std::string alert = notice.empty() ? MapWarning(current) : std::string{notice};
         if (!alert.empty()) canvas.WriteCentered(centerX, windowHeight - 64, alert, {240, 180, 90});
     }
 }

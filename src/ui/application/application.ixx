@@ -69,7 +69,7 @@ export namespace ecosim {
         /// @brief Dessine l'accueil.
         /// @param settings Réglages à afficher.
         /// @param notice Message à signaler, par exemple une carte impossible à créer ; vide sinon.
-        virtual void DrawHome(const SimulationSettings& settings, const std::string& notice) = 0;
+        virtual void DrawHome(const SimulationSettings& settings, std::string_view notice) = 0;
         /// @brief Dessine la simulation.
         virtual void DrawSimulation(const SimulationSnapshot& simulation,
                                     const PlaybackState& playback) = 0;

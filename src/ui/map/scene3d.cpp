@@ -507,7 +507,7 @@ namespace ecosim {
 
     std::vector<Face> SceneBuilder::TakeFaces() { return std::move(state->faces); }
 
-    const std::vector<Face>& SceneBuilder::Build(const World& world, const std::vector<AnimalSnapshot>& animals,
+    const std::vector<Face>& SceneBuilder::Build(const World& world, const std::span<const AnimalSnapshot> animals,
                                                  const double progress, const OrbitCamera& camera,
                                                  const Viewport viewport, const std::optional<Position> selected,
                                                  WorkerPool* workers) {
@@ -715,7 +715,7 @@ namespace ecosim {
         return s.faces;
     }
 
-    std::vector<Face> BuildScene(const World& world, const std::vector<AnimalSnapshot>& animals,
+    std::vector<Face> BuildScene(const World& world, const std::span<const AnimalSnapshot> animals,
                                  const double progress, const OrbitCamera& camera,
                                  const Viewport viewport, const std::optional<Position> selected,
                                  WorkerPool* workers) {

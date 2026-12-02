@@ -46,16 +46,18 @@ namespace {
 }
 
 namespace ecosim {
-    Win32Window::Win32Window(const std::string& title)
+    Win32Window::Win32Window(const std::string_view title)
         : width{GetSystemMetrics(SM_CXSCREEN)}, height{GetSystemMetrics(SM_CYSCREEN)} {
         const HINSTANCE instance = GetModuleHandleW(nullptr);
+        // Windows attend un texte terminé par un zéro : une string_view n'en garantit pas.
+        const std::string name{title};
         WNDCLASSW windowClass{};
         windowClass.lpfnWndProc = WindowProcedure;
         windowClass.hInstance = instance;
         windowClass.lpszClassName = L"EcoSimWindow";
         windowClass.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
         RegisterClassW(&windowClass);
-        handle = CreateWindowExA(0, "EcoSimWindow", title.c_str(), WS_POPUP | WS_VISIBLE,
+        handle = CreateWindowExA(0, "EcoSimWindow", name.c_str(), WS_POPUP | WS_VISIBLE,
                                  0, 0, width, height, nullptr, nullptr, instance, nullptr);
         if (!handle) throw std::runtime_error{"Impossible de créer la fenêtre EcoSim"};
         SetWindowLongPtrW(static_cast<HWND>(handle), GWLP_USERDATA,

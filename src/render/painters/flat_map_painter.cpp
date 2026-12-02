@@ -128,7 +128,7 @@ namespace {
     std::uint64_t lastVersion{0};
 
     /// @brief Dessine les formes des animaux avec GDI, dans l'ordre.
-    void DrawFlatShapes(ecosim::Canvas& canvas, const std::vector<ecosim::FlatShape>& shapes) {
+    void DrawFlatShapes(ecosim::Canvas& canvas, const std::span<const ecosim::FlatShape> shapes) {
         const HDC buffer = static_cast<HDC>(canvas.Context());
         const HGDIOBJ previousPen = SelectObject(buffer, GetStockObject(NULL_PEN));
         // Le pinceau système change de couleur sans créer un objet par disque.

@@ -21,7 +21,7 @@ namespace {
         int homeDraws{0};
         int simulationDraws{0};
         PlaybackState last{};
-        void DrawHome(const SimulationSettings&, const std::string&) override { ++homeDraws; }
+        void DrawHome(const SimulationSettings&, std::string_view) override { ++homeDraws; }
         void DrawSimulation(const SimulationSnapshot&, const PlaybackState& playback) override {
             ++simulationDraws;
             last = playback;

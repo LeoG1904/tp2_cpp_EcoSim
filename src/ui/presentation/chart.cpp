@@ -81,7 +81,7 @@ namespace ecosim {
 
     bool IsGeneMetric(const ChartMetric metric) { return metric >= ChartMetric::SpeedGene; }
 
-    int GeneAxisSpan(const std::vector<ChartSeries>& series) {
+    int GeneAxisSpan(const std::span<const ChartSeries> series) {
         double widest = 0.0;
         for (const ChartSeries& one : series) {
             for (const auto& value : one.values) {
@@ -119,7 +119,7 @@ namespace ecosim {
         return title + (cumulative ? " (total)" : " (par génération)");
     }
 
-    std::vector<ChartSeries> BuildSeries(const std::vector<PopulationSample>& history,
+    std::vector<ChartSeries> BuildSeries(const std::span<const PopulationSample> history,
                                          const ChartMetric metric, const ChartSelection& selection) {
         const MetricInfo& info = InfoOf(metric);
         std::vector<ChartSeries> result;
@@ -149,7 +149,7 @@ namespace ecosim {
         return result;
     }
 
-    long long AxisMaximum(const std::vector<ChartSeries>& series) {
+    long long AxisMaximum(const std::span<const ChartSeries> series) {
         double highest = 0.0;
         for (const ChartSeries& one : series) {
             for (const auto& value : one.values) {

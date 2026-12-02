@@ -114,7 +114,7 @@ namespace {
 }
 
 namespace ecosim {
-    std::vector<FlatShape> BuildFlatShapes(const std::vector<AnimalSnapshot>& animals, const double progress,
+    std::vector<FlatShape> BuildFlatShapes(const std::span<const AnimalSnapshot> animals, const double progress,
                                            const FlatView& view, const Viewport screen, WorkerPool* pool) {
         WorkerPool* const workers = animals.size() >= MinAnimalsForWorkers ? pool : nullptr;
         // Chaque animal est dessiné là où il se trouve. L'ordre des espèces garde les chasseurs au-dessus.
