@@ -34,12 +34,13 @@ namespace ecosim {
             DrawStatsScreen(canvas, simulation, playback, controller.Charts(), controller.Pointer());
         } else {
             if (!gpu) gpu = std::make_unique<GpuScene>();
+            if (!workers) workers = std::make_unique<WorkerPool>(WorkerPool::RecommendedWorkers());
             if (controller.IsShowing3D()) {
                 DrawOrbitMap(canvas, simulation, playback.progress, controller.SelectedCell(),
-                             controller.Camera(), gpu.get());
+                             controller.Camera(), gpu.get(), workers.get(), &sceneBuilder);
             } else {
                 DrawFlatMap(canvas, simulation, playback.progress, controller.SelectedCell(),
-                            controller.Flat(), ground, gpu.get());
+                            controller.Flat(), ground, gpu.get(), workers.get());
             }
             DrawHud(canvas, simulation, playback, controller.IsShowing3D(), controller.PlacingKind());
             DrawCellPanel(canvas, simulation, controller.SelectedCell(), controller.IsCellPanelOnLeft());

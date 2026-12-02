@@ -94,6 +94,7 @@ La première configuration télécharge Catch2. `EcoSim.exe` ouvre une fenêtre 
   **après** la déclaration du module.
 - Après l'ajout ou le déplacement d'un fichier, recharger le projet CMake dans CLion.
 - `docs/doxygen_filter.py` retire la syntaxe des modules pour Doxygen ; il nécessite Python.
+- `WorkerPool::Run` n'accepte qu'un appelant à la fois : le dessin (`Win32Renderer`) a son propre groupe, à part de celui de la simulation. Tout travail partagé doit donner le même résultat quel que soit le nombre de threads (paquets rangés à part, réunis dans l'ordre : `PlanPackets`).
 
 ## Choix assumés (ne pas annuler sans demander)
 

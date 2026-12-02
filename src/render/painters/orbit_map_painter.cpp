@@ -17,14 +17,18 @@ import ecosim.layout;
 
 namespace ecosim {
     void DrawOrbitMap(Canvas& canvas, const SimulationSnapshot& simulation, const double progress,
-                      const std::optional<Position> selected, const OrbitCamera& camera, GpuScene* gpu) {
+                      const std::optional<Position> selected, const OrbitCamera& camera, GpuScene* gpu,
+                      WorkerPool* workers, SceneBuilder* builder) {
         std::vector<AnimalSnapshot> animals = simulation.animals;
         AttachNewbornsToParents(animals);
-        const std::vector<Face> faces = BuildScene(simulation.world, animals, progress, camera,
-                                                   {canvas.Width(), canvas.Height()}, selected);
+        // Sans constructeur donné, les tampons sont neufs à chaque image.
+        SceneBuilder temporary;
+        const std::vector<Face>& faces = (builder ? *builder : temporary)
+                                             .Build(simulation.world, animals, progress, camera,
+                                                    {canvas.Width(), canvas.Height()}, selected, workers);
         constexpr Color Background{22, 30, 42};
         // La carte graphique dessine tout l'écran, fond compris ; en cas d'échec, GDI reprend.
-        if (gpu && gpu->Draw(canvas.Context(), faces, canvas.Width(), canvas.Height(), Background)) return;
+        if (gpu && gpu->Draw(canvas.Context(), faces, canvas.Width(), canvas.Height(), Background, workers)) return;
         const HDC buffer = static_cast<HDC>(canvas.Context());
         canvas.Fill({0, 0, canvas.Width(), canvas.Height()}, Background);
 

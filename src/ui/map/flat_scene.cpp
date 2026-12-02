@@ -11,6 +11,11 @@ namespace {
     /// @brief Rayon, en pixels, à partir duquel les détails d'un animal sont dessinés.
     constexpr double SmallestDetailedRadius{3.0};
 
+    /// @brief Nombre d'animaux à partir duquel les workers aident : en dessous, réveiller des threads coûte plus que les formes.
+    ///
+    /// Une forme se calcule en environ 50 ns : jusqu'à quelques milliers d'animaux, un seul thread a fini avant que les workers soient réveillés.
+    constexpr std::size_t MinAnimalsForWorkers{8192};
+
     /// @brief Un point de l'écran, en pixels.
     struct IntPoint {
         /// @brief Abscisse.
@@ -110,22 +115,32 @@ namespace {
 
 namespace ecosim {
     std::vector<FlatShape> BuildFlatShapes(const std::vector<AnimalSnapshot>& animals, const double progress,
-                                           const FlatView& view, const Viewport screen) {
-        std::vector<FlatShape> shapes;
+                                           const FlatView& view, const Viewport screen, WorkerPool* pool) {
+        WorkerPool* const workers = animals.size() >= MinAnimalsForWorkers ? pool : nullptr;
         // Chaque animal est dessiné là où il se trouve. L'ordre des espèces garde les chasseurs au-dessus.
         const double cellSize = view.CellSize();
-        for (const SpeciesInfo& species : SpeciesCatalog()) {
-            // Le disque d'un adulte a la taille du corps utilisée par les collisions.
-            const double adultRadius = cellSize * species.bodyRadius;
-            for (const AnimalSnapshot& animal : animals) {
-                if (animal.kind != species.kind) continue;
+        const std::vector<SpeciesInfo>& catalog = SpeciesCatalog();
+        // Chaque paquet d'animaux range ses formes à part, espèce par espèce ; elles sont réunies ensuite
+        // dans l'ordre : le résultat est celui d'un seul thread.
+        const PacketPlan plan = PlanPackets(workers, animals.size());
+        std::vector<std::vector<std::vector<FlatShape>>> parts(plan.count,
+                                                               std::vector<std::vector<FlatShape>>(catalog.size()));
+        RunInPackets(workers, animals.size(), [&](const std::size_t first, const std::size_t last) {
+            std::vector<std::vector<FlatShape>>& mine = parts[first / plan.size];
+            for (std::size_t i = first; i < last; ++i) {
+                const AnimalSnapshot& animal = animals[i];
+                const auto species = std::ranges::find(catalog, animal.kind, &SpeciesInfo::kind);
+                if (species == catalog.end()) continue;
+                std::vector<FlatShape>& shapes = mine[static_cast<std::size_t>(species - catalog.begin())];
                 const Point point = PathPoint(animal.path, progress);
                 const double x = view.ScreenX(point.x);
                 const double y = view.ScreenY(point.y);
                 if (x < -cellSize || y < -cellSize || x > screen.width + cellSize || y > screen.height + cellSize) {
                     continue;
                 }
-                const double radius = adultRadius * (IsYoung(animal.age) ? YoungScale : 1.0) * SizeScale(animal.genes);
+                // Le disque d'un adulte a la taille du corps utilisée par les collisions.
+                const double radius = cellSize * species->bodyRadius * (IsYoung(animal.age) ? YoungScale : 1.0)
+                                    * SizeScale(animal.genes);
                 // Vu de très loin, un animal reste un point de deux pixels.
                 if (radius < 1.5) {
                     shapes.push_back({ShapeKind::Dot, static_cast<int>(x), static_cast<int>(y), 0, 0, 2,
@@ -135,6 +150,15 @@ namespace ecosim {
                 AddAnimal({shapes, x, y, radius, PathHeading(animal.path, progress)}, animal.kind, animal.sex,
                           animal.age);
             }
+        });
+        std::size_t total = 0;
+        for (const auto& packet : parts) {
+            for (const std::vector<FlatShape>& species : packet) total += species.size();
+        }
+        std::vector<FlatShape> shapes;
+        shapes.reserve(total);
+        for (std::size_t species = 0; species < catalog.size(); ++species) {
+            for (const auto& packet : parts) shapes.insert(shapes.end(), packet[species].begin(), packet[species].end());
         }
         return shapes;
     }

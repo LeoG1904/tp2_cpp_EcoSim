@@ -8,6 +8,7 @@ import std;
 export import ecosim.flat_view;
 export import ecosim.simulation;
 export import ecosim.species_style;
+export import ecosim.workers;
 
 export namespace ecosim {
     /// @brief Ce que représente une forme de la scène 2D.
@@ -40,12 +41,15 @@ export namespace ecosim {
     /// @brief Transforme les animaux en formes à dessiner, dans l'ordre : les espèces dans l'ordre du catalogue, donc les chasseurs au-dessus des proies, puis chaque animal du plus ancien au plus récent.
     ///
     /// Un animal hors de l'écran n'est pas dessiné. Vu de très loin (corps de moins de 1,5 pixel), il devient un carré de deux pixels. Sinon il est fait d'un corps et d'une tête, puis, si son corps fait au moins 3 pixels de rayon, des détails de son âge ou de son sexe.
+    ///
+    /// Avec des workers, les animaux sont partagés entre les threads par paquets ; le résultat est identique, forme pour forme, à celui d'un seul thread. Sous 8 192 animaux, les workers ne sont pas réveillés : le calcul est plus court que leur réveil.
     /// @ingroup interface
     /// @param animals Animaux à dessiner, dont les nouveau-nés sont déjà rattachés au trajet de leur parent (ecosim::AttachNewbornsToParents).
     /// @param progress Part écoulée de la génération, de 0 à 1.
     /// @param view Zoom et position de la carte.
     /// @param screen Taille de l'image.
+    /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
     /// @return Les formes dans l'ordre de dessin.
     std::vector<FlatShape> BuildFlatShapes(const std::vector<AnimalSnapshot>& animals, double progress,
-                                           const FlatView& view, Viewport screen);
+                                           const FlatView& view, Viewport screen, WorkerPool* workers = nullptr);
 }

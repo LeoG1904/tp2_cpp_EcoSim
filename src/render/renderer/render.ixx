@@ -14,6 +14,7 @@ import ecosim.gpu_scene;
 import ecosim.flat_scene;
 import ecosim.settings_form;
 import ecosim.layout;
+import ecosim.workers;
 
 // Outils internes au rendu (non exportés).
 namespace ecosim {
@@ -173,10 +174,11 @@ namespace ecosim {
     /// @param view Zoom et position de la carte.
     /// @param ground Fond gardé d'une image à l'autre.
     /// @param gpu Carte graphique qui dessine les animaux sur le fond ; nul pour dessiner avec GDI.
+    /// @param workers Groupe de threads qui calcule les formes des animaux ; nul pour tout faire sur le thread appelant.
     /// @ingroup affichage
     void DrawFlatMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
                      std::optional<Position> selected, const FlatView& view, GroundCache& ground,
-                     GpuScene* gpu = nullptr);
+                     GpuScene* gpu = nullptr, WorkerPool* workers = nullptr);
     /// @brief Dessine la carte en 3D.
     ///
     /// Les polygones sont remplis par la carte graphique quand elle est utilisable, sinon par GDI.
@@ -186,9 +188,12 @@ namespace ecosim {
     /// @param selected Case choisie, le cas échéant.
     /// @param camera Point de vue.
     /// @param gpu Carte graphique à utiliser ; nul pour dessiner avec GDI.
+    /// @param workers Groupe de threads qui construit les polygones et prépare leurs sommets ; nul pour tout faire sur le thread appelant.
+    /// @param builder Constructeur de la scène, qui garde ses tampons d'une image à l'autre ; nul pour en créer un à chaque image.
     /// @ingroup affichage
     void DrawOrbitMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
-                      std::optional<Position> selected, const OrbitCamera& camera, GpuScene* gpu = nullptr);
+                      std::optional<Position> selected, const OrbitCamera& camera, GpuScene* gpu = nullptr,
+                      WorkerPool* workers = nullptr, SceneBuilder* builder = nullptr);
     /// @brief Dessine les compteurs, l'aide et les boutons par-dessus la carte.
     /// @param canvas Image à compléter.
     /// @param simulation Photo de la simulation.
@@ -229,6 +234,10 @@ export namespace ecosim {
         GroundCache ground;
         /// @brief Carte graphique qui remplit la 3D et dessine les animaux en 2D ; créée à la première image de la carte, et vide si Direct3D n'est pas utilisable.
         std::unique_ptr<GpuScene> gpu;
+        /// @brief Les threads qui construisent les polygones et les formes de la carte ; créés à la première image de la carte. Ils sont à part de ceux de la simulation, car un seul thread à la fois peut lancer un travail sur un groupe.
+        std::unique_ptr<WorkerPool> workers;
+        /// @brief Construit les polygones de la 3D, en gardant ses tampons d'une image à l'autre.
+        SceneBuilder sceneBuilder;
         /// @brief Navigation à afficher.
         const UiController& controller;
         /// @brief Identifiant de la fenêtre.

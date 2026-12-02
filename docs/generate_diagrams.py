@@ -118,6 +118,7 @@ d.box("View", 900, 232, 220, ["DrawHome()", "DrawSimulation()"], "interface", "i
 d.box("SettingEditor", 310, 370, 160, ["saisie d'un réglage"])
 d.box("FlatView", 188, 370, 106, ["vue 2D"])
 d.box("OrbitCamera", 490, 370, 160, ["vue 3D", "Frame() : CameraFrame"])
+d.box("SceneBuilder", 1230, 232, 120, ["Build()", "TakeFaces()"])
 d.box("ChartSelection", 670, 370, 160, ["graphiques choisis"], "structure")
 d.box("Application", 450, 490, 240, ["RunFrame()", "applique les actions"])
 
@@ -129,6 +130,7 @@ d.box("SimulationClock", 150, 750, 220, ["vitesse et pause"])
 d.box("Simulation", 450, 750, 240, ["Step() : une génération"])
 d.box("SimulationSnapshot", 760, 750, 200, ["photo à afficher"], "structure")
 d.box("SimulationSettings", 1040, 750, 240, ["réglages choisis"], "structure")
+d.box("WorkerPool", 1288, 750, 96, ["Run()"])
 
 # affichage -> interfaces et objets partagés
 d.edge("implement", [(210, 113), (210, 232)])
@@ -142,6 +144,10 @@ d.edge("depend", [(60, 95), (18, 95), (18, 778), (150, 778)], "lit les vitesses"
 d.edge("compose", [(990, 131), (990, 150), (1310, 150), (1310, 131)], "1", (1318, 146))
 d.edge("compose", [(1240, 100), (1200, 100)], "0..1", (1220, 92), "middle")
 d.edge("compose", [(780, 124), (745, 124)], "0..1", (763, 116), "middle")
+# le dessin se fait aider par ses propres workers et garde ses tampons d'une image à l'autre
+d.edge("compose", [(1000, 124), (1034, 124), (1034, 172), (1255, 172), (1255, 232)], "1", (1263, 226))
+d.edge("compose", [(880, 131), (880, 186), (1360, 186), (1360, 750)], "0..1", (1368, 742))
+d.edge("depend", [(1285, 290), (1285, 725), (1320, 725), (1320, 750)], "partage", (1293, 500))
 # parties du contrôleur
 d.edge("compose", [(510, 308), (510, 340), (390, 340), (390, 370)])
 d.edge("compose", [(570, 308), (570, 370)])

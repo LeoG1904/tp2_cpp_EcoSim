@@ -8,6 +8,7 @@ import std;
 export import ecosim.camera;
 export import ecosim.simulation;
 export import ecosim.species_style;
+export import ecosim.workers;
 
 export namespace ecosim {
     /// @brief Ce que représente un polygone de la scène.
@@ -71,11 +72,59 @@ export namespace ecosim {
     /// @ingroup interface
     double GrassHeight(int vegetation);
 
-    /// @brief Transforme la simulation en polygones.
+    /// @brief Transforme la simulation en polygones, en gardant ses tampons d'une image à l'autre.
     ///
-    /// Ils sont rangés dans l'ordre de dessin. Sur une carte plate : le sol, puis les volumes du plus loin au plus près. Avec du relief, les cases sont dessinées de la plus lointaine à la plus proche, chacune suivie de ce qu'elle porte : une hauteur cache ce qui est derrière elle.
+    /// Les polygones sont rangés dans l'ordre de dessin. Sur une carte plate : le sol, puis les volumes du plus loin au plus près. Avec du relief, les cases sont dessinées de la plus lointaine à la plus proche, chacune suivie de ce qu'elle porte : une hauteur cache ce qui est derrière elle.
+    ///
+    /// Avec des workers, le tri des cases, la création des objets (herbe, rochers, animaux), la projection des polygones et leur réunion sont partagés entre les threads, par paquets. Le résultat est identique, polygone pour polygone, à celui d'un seul thread.
+    ///
+    /// Sur une grande carte, une scène occupe plusieurs dizaines de mégaoctets : les obtenir de Windows puis les lui rendre à chaque image coûte presque autant que la construire. Un SceneBuilder garde ses tampons et les réutilise ; après la première image, construire une scène ne réserve plus de mémoire tant que la carte ne grandit pas.
     /// @ingroup interface
+    class SceneBuilder {
+    public:
+        /// @brief Crée un constructeur dont les tampons sont vides.
+        SceneBuilder();
+        ~SceneBuilder();
+
+        SceneBuilder(const SceneBuilder&) = delete;
+        SceneBuilder& operator=(const SceneBuilder&) = delete;
+
+        /// @brief Construit les polygones de la scène.
+        /// @param world Carte.
+        /// @param animals Animaux à dessiner, dont les nouveau-nés sont déjà rattachés au trajet de leur parent.
+        /// @param progress Part écoulée de la génération, de 0 à 1.
+        /// @param camera Point de vue.
+        /// @param viewport Taille de l'image.
+        /// @param selected Case choisie, le cas échéant.
+        /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
+        /// @return Les polygones dans l'ordre de dessin ; la liste appartient au constructeur et reste valable jusqu'au prochain appel.
+        const std::vector<Face>& Build(const World& world, const std::vector<AnimalSnapshot>& animals,
+                                       double progress, const OrbitCamera& camera, Viewport viewport,
+                                       std::optional<Position> selected, WorkerPool* workers = nullptr);
+
+        /// @brief Cède la liste des derniers polygones ; le constructeur perd alors sa mémoire.
+        /// @return Les polygones de la dernière scène.
+        std::vector<Face> TakeFaces();
+
+    private:
+        /// @brief Les tampons ; défini dans le fichier source.
+        struct State;
+
+        /// @brief Les tampons gardés d'une image à l'autre.
+        std::unique_ptr<State> state;
+    };
+
+    /// @brief Transforme la simulation en polygones, avec des tampons neufs ; voir SceneBuilder pour les garder d'une image à l'autre.
+    /// @ingroup interface
+    /// @param world Carte.
+    /// @param animals Animaux à dessiner, dont les nouveau-nés sont déjà rattachés au trajet de leur parent.
+    /// @param progress Part écoulée de la génération, de 0 à 1.
+    /// @param camera Point de vue.
+    /// @param viewport Taille de l'image.
+    /// @param selected Case choisie, le cas échéant.
+    /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
+    /// @return Les polygones dans l'ordre de dessin.
     std::vector<Face> BuildScene(const World& world, const std::vector<AnimalSnapshot>& animals,
                                  double progress, const OrbitCamera& camera, Viewport viewport,
-                                 std::optional<Position> selected);
+                                 std::optional<Position> selected, WorkerPool* workers = nullptr);
 }

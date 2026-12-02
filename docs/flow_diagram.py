@@ -148,8 +148,8 @@ def generate(out):
               "Un seul std::jthread, créé pour chaque partie (SimulationRunner). C'est le seul "
               "thread qui modifie la simulation."),
              (980, 410, "shared", "Workers",
-              "Des std::jthread d'aide (WorkerPool). Ils ne font que les paquets de travail que le "
-              "thread de calcul leur confie.")]
+              "Des std::jthread d'aide (WorkerPool), en deux groupes. L'un aide le thread de calcul "
+              "pour la simulation, l'autre aide le thread principal pour le dessin.")]
     for x, w, kind, name, about in lanes:
         f.text(x + 15, 42, name, "lane", COLORS[kind][1])
         f.paragraphs(x + 15, 52, w - 30, [about], "lanetext", 13.5, 18)
@@ -188,7 +188,10 @@ def generate(out):
           "animaux dessinés par la carte graphique avec Direct2D, ou par GDI) ou en 3D (polygones remplis "
           "par la carte graphique avec Direct3D 11, ou par GDI).",
           "Place chaque animal le long de son trajet selon l'avancement de l'horloge : il glisse au "
-          "lieu de sauter. Ajoute ensuite les panneaux et les courbes."]),
+          "lieu de sauter. Ajoute ensuite les panneaux et les courbes.",
+          "Pour les grandes cartes, il se fait aider par son propre groupe de workers, à part de celui de la "
+          "simulation : construction des polygones de la 3D (SceneBuilder), formes des animaux de la 2D, "
+          "écriture des sommets pour la carte graphique. Le résultat est le même qu'avec un seul thread."]),
     ]
     y = top
     for index, (key, title, code, items) in enumerate(main):
@@ -238,10 +241,11 @@ def generate(out):
          ["S'il y en a, ajoute les animaux posés à la souris, si leur case est accessible, puis "
           "publie une photo."],
          ("card", "create", ("Leur création", "WorkerPool",
-                             ["Créés une seule fois, à la première génération qui compte plus de 64 "
-                              "animaux, si les workers sont activés.",
+                             ["Groupe de la simulation : créé une seule fois, à la première génération qui "
+                              "compte plus de 64 animaux, si les workers sont activés.",
                               "Un par cœur du processeur moins deux, au moins un. Le thread de calcul "
-                              "travaille avec eux."])))
+                              "travaille avec eux.",
+                              "Le groupe du dessin est créé à part, à la première image de la carte."])))
 
     generation = open_frame()
     step("grow", "Faire repousser l'herbe", "GrowVegetation()",
@@ -353,7 +357,7 @@ def generate(out):
                          f'fill="#fafbfc" stroke="{COLORS[kind][1]}" stroke-opacity="0.35"/>')
     y = bottom + 30
     legend = [("main", "thread principal"), ("calc", "thread de calcul seul"),
-              ("shared", "partagé en paquets entre le thread de calcul et les workers")]
+              ("shared", "partagé en paquets entre le thread de calcul et les workers de la simulation")]
     x = 30
     for kind, label in legend:
         fill, stroke = COLORS[kind]

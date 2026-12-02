@@ -268,6 +268,93 @@ def breakdown_chart(data, out):
     chart.save(out + "perf_3d_repartition.svg")
 
 
+def parallel_chart(data, out):
+    """Deux barres par taille de carte : l'image 3D à un seul thread, puis avec les workers et les tampons gardés."""
+    info = data["render3d_parallel"]
+    rows = info["rows"]
+    chart = Chart(1100, 660, "Image 3D avec Direct3D : un seul thread, puis les workers",
+                  conditions_line(data) + f' · {info["workers"]} workers · échelle logarithmique', right=50, bottom=150)
+    chart.text(30, 40, chart.title, "title")
+    chart.text(30, 62, chart.subtitle, "subtitle")
+    series = [("Un seul thread, mémoire réservée à chaque image", "frame_single_ms", CORAL),
+              (f'{info["workers"]} workers, tampons gardés d\'une image à l\'autre (l\'application)', "frame_workers_ms", TEAL)]
+    left, right = chart.left, chart.width - chart.right
+    top, bottom = chart.top, chart.height - chart.bottom
+    ys = LogScale(1.0, 300.0, bottom, top)
+    for value in (1, 2, 5, 10, 20, 50, 100, 200):
+        chart.line(left, ys(value), right, ys(value), LIGHT if value in (1, 10, 100) else "#eef1f4")
+        if value in (1, 10, 100):
+            chart.text(left - 10, ys(value) + 4, str(value), "axis", "end")
+    for value, label in ((1000 / 60, "60 images par seconde"), (1000 / 30, "30 images par seconde")):
+        chart.line(left, ys(value), right, ys(value), STEEL, 1.3, "6 5")
+        chart.text(left + 8, ys(value) - 6, label, "note")
+    chart.line(left, bottom, right, bottom, GREY, 1.4)
+    chart.add(f'<text transform="translate(22 {(top + bottom) / 2:.1f}) rotate(-90)" class="label" '
+              f'text-anchor="middle">Durée d&apos;une image (ms)</text>')
+    slot = (right - left) / len(rows)
+    bar = slot * 0.32
+    for index, r in enumerate(rows):
+        group = left + slot * index + (slot - bar * len(series) - 6 * (len(series) - 1)) / 2
+        for number, (_, key, color) in enumerate(series):
+            x = group + number * (bar + 6)
+            y = ys(r[key])
+            chart.rect(x, y, bar, bottom - y, color)
+            chart.text(x + bar / 2, y - 6, fr(r[key]), "value", "middle", color)
+        chart.text(left + slot * (index + 0.5), bottom + 22, f'{r["width"]}×{r["height"]}', "axis", "middle")
+        chart.text(left + slot * (index + 0.5), bottom + 40, fr(r["animals"], 0) + " animaux", "axis", "middle")
+    for index, (label, _, color) in enumerate(series):
+        y = bottom + 76 + index * 20
+        chart.rect(left, y - 11, 16, 14, color)
+        chart.text(left + 26, y, label, "legend")
+    big = rows[-1]
+    chart.text(left + 560, bottom + 76,
+               f'À {big["width"]}×{big["height"]} : ×{fr(big["frame_single_ms"] / big["frame_workers_ms"])} plus rapide.', "note")
+    gain = [r["frame_single_ms"] / r["frame_workers_ms"] for r in rows]
+    chart.text(left + 560, bottom + 96, f"De ×{fr(min(gain))} (petite carte) à ×{fr(max(gain))} (grande carte).", "note")
+    chart.text(left + 560, bottom + 116, "L'image obtenue est identique pixel pour pixel.", "note")
+    chart.save(out + "perf_3d_parallele.svg")
+
+
+def scaling_chart(data, out):
+    """Durée de la construction de la scène selon le nombre de workers : le gain cesse de croître avant la fin."""
+    info = data["render3d_parallel"]
+    scaling = info["scaling"]
+    chart = Chart(1100, 600, "Construction de la scène 3D selon le nombre de workers",
+                  conditions_line(data) + " · échelle logarithmique", right=190, bottom=110)
+    chart.text(30, 40, chart.title, "title")
+    chart.text(30, 62, chart.subtitle, "subtitle")
+    counts = sorted(int(w) for w in next(iter(scaling.values())))
+    left, right = chart.left, chart.width - chart.right
+    top, bottom = chart.top, chart.height - chart.bottom
+    ys = LogScale(2.0, 200.0, bottom, top)
+    xs = lambda number: left + 40 + number * (right - left - 80) / (len(counts) - 1)
+    for value in (2, 5, 10, 20, 50, 100, 200):
+        chart.line(left, ys(value), right, ys(value), LIGHT if value in (10, 100) else "#eef1f4")
+        chart.text(left - 10, ys(value) + 4, str(value), "axis", "end")
+    for number, count in enumerate(counts):
+        chart.line(xs(number), top, xs(number), bottom, "#eef1f4")
+        chart.text(xs(number), bottom + 22, str(count), "axis", "middle")
+    chart.line(left, bottom, right, bottom, GREY, 1.4)
+    chart.line(left, top, left, bottom, GREY, 1.4)
+    chart.text((left + right) / 2, bottom + 50, "Workers, en plus du thread appelant (0 : un seul thread)", "label", "middle")
+    chart.add(f'<text transform="translate(22 {(top + bottom) / 2:.1f}) rotate(-90)" class="label" '
+              f'text-anchor="middle">Durée de BuildScene (ms)</text>')
+    for (size, values), color in zip(scaling.items(), (TEAL, CORAL)):
+        points = [(xs(number), ys(values[str(count)])) for number, count in enumerate(counts)]
+        chart.polyline(points, color)
+        for (x, y), count in zip(points, counts):
+            chart.dot(x, y, color)
+            chart.text(x, y - 12, fr(values[str(count)]), "value", "middle", color)
+        x, y = points[-1]
+        width, height = size.split("x")
+        chart.text(right + 12, y + 5, f"Carte {width}×{height}", "series", color=color)
+        chart.text(right + 12, y + 22, f"×{fr(values['0'] / values[str(counts[-1])])} avec {counts[-1]}", "value", color=color)
+    chart.text(left, chart.height - 14,
+               "Mémoire réservée à chaque image. Le gain cesse de croître vers 7 à 11 workers : ce qui reste (tri, réunion des listes, mémoire) ne se partage pas.",
+               "note")
+    chart.save(out + "perf_3d_workers.svg")
+
+
 def generation_chart(data, out):
     info = data["generation"]
     rows = info["rows"]
@@ -314,4 +401,6 @@ def generate(out):
     comparison_chart(data, out, "render3d", "3D", "Direct3D", 2500.0)
     comparison_chart(data, out, "render2d", "2D", "Direct2D", 120.0)
     breakdown_chart(data, out)
+    parallel_chart(data, out)
+    scaling_chart(data, out)
     generation_chart(data, out)

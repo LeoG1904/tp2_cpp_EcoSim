@@ -85,11 +85,16 @@ namespace ecosim {
         return std::max(MinAnimalsPerPacket, count / wanted + (count % wanted != 0 ? 1 : 0));
     }
 
+    PacketPlan PlanPackets(const WorkerPool* workers, const std::size_t count) {
+        if (!workers || count <= MinAnimalsPerPacket) return {std::max<std::size_t>(count, 1), count == 0 ? std::size_t{0} : std::size_t{1}};
+        const std::size_t size = PacketSize(count, workers->Size() + 1);
+        return {size, count / size + (count % size != 0 ? 1 : 0)};
+    }
+
     std::size_t RunInPackets(WorkerPool* workers, const std::size_t count, const PacketTask& task) {
-        if (workers && count > MinAnimalsPerPacket) {
-            return workers->Run(count, PacketSize(count, workers->Size() + 1), task);
-        }
-        if (count == 0) return 0;
+        const PacketPlan plan = PlanPackets(workers, count);
+        if (plan.count == 0) return 0;
+        if (plan.count > 1) return workers->Run(count, plan.size, task);
         task(0, count);
         return 1;
     }

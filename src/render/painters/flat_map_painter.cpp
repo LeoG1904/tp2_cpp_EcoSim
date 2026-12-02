@@ -223,13 +223,13 @@ namespace ecosim {
 
     void DrawFlatMap(Canvas& canvas, const SimulationSnapshot& simulation, const double progress,
                      const std::optional<Position> selected, const FlatView& view, GroundCache& ground,
-                     GpuScene* gpu) {
+                     GpuScene* gpu, WorkerPool* workers) {
         const World& world = simulation.world;
         // Copie modifiable : les nouveau-nés sont rattachés au trajet de leur parent.
         std::vector<AnimalSnapshot> animals = simulation.animals;
         AttachNewbornsToParents(animals);
         const std::vector<FlatShape> shapes =
-            BuildFlatShapes(animals, progress, view, {canvas.Width(), canvas.Height()});
+            BuildFlatShapes(animals, progress, view, {canvas.Width(), canvas.Height()}, workers);
         const HDC buffer = static_cast<HDC>(canvas.Context());
 
         // La carte graphique garde le fond ; elle le relit seulement quand il a changé, puis dessine les animaux.

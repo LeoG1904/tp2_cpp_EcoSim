@@ -69,6 +69,10 @@ namespace {
         double rightX;
         /// @brief Axe des lignes de la droite de l'image.
         double rightZ;
+
+        /// @brief Le même contexte, mais qui range ses polygones dans une autre liste : celle d'un paquet de travail.
+        /// @param out Liste à remplir.
+        Context Into(std::vector<Face>& out) const { return {camera, frame, eye, out, rightX, rightZ}; }
     };
 
     /// @brief Assombrit une couleur.
@@ -216,8 +220,14 @@ namespace {
         return (value % 1000u) / 999.0;
     }
 
-    /// @brief Ajoute les touffes d'herbe d'une prairie, posées à la hauteur donnée.
-    void AddGrass(const Context& context, std::vector<Object>& objects, const int x, const int z,
+    /// @brief Écrit les touffes d'herbe d'une prairie, posées à la hauteur donnée, dans leurs places.
+    /// @param context Caméra et image.
+    /// @param slots Première des GrassTuftCount(vegetation) places réservées aux touffes.
+    /// @param x Colonne de la case.
+    /// @param z Ligne de la case.
+    /// @param vegetation Quantité d'herbe de la case.
+    /// @param ground Hauteur du sol.
+    void AddGrass(const Context& context, Object* slots, const int x, const int z,
                   const int vegetation, const double ground) {
         // Places des touffes dans la case ; un petit décalage évite l'effet de quadrillage.
         constexpr std::array<std::pair<double, double>, ecosim::MaxGrassTufts> places{{
@@ -241,7 +251,10 @@ namespace {
                              corner(0.03, top * 0.30), corner(0.11 + lean, top * 0.65),
                              corner(0.09, 0.0)},
                             {25 + shade / 2, 105 + shade, 35}};
-            objects.push_back({SquaredDistance(context.eye, {baseX, ground + top / 2, baseZ}), {}, tuft});
+            // La place garde la mémoire de ses blocs d'une image à l'autre.
+            slots[i].distance = SquaredDistance(context.eye, {baseX, ground + top / 2, baseZ});
+            slots[i].boxes.clear();
+            slots[i].tuft = tuft;
         }
     }
 
@@ -261,8 +274,17 @@ namespace {
     }
 
     /// @brief Construit le modèle d'un animal, orienté dans le sens de sa marche, avec les détails de son sexe ou de son jeune âge.
-    std::vector<Box> AnimalModel(const ecosim::AnimalKind kind, const ecosim::Sex sex, const int age,
-                                 const double x, const double z, const double heading, const double build) {
+    /// @param boxes Reçoit les blocs du modèle ; son contenu précédent est effacé, mais sa mémoire est réutilisée.
+    /// @param kind Espèce.
+    /// @param sex Sexe.
+    /// @param age Âge, en générations.
+    /// @param x Centre, sur l'axe des colonnes.
+    /// @param z Centre, sur l'axe des lignes.
+    /// @param heading Sens de la marche, en radians.
+    /// @param build Gène de taille.
+    void AnimalModel(std::vector<Box>& boxes, const ecosim::AnimalKind kind, const ecosim::Sex sex, const int age,
+                     const double x, const double z, const double heading, const double build) {
+        boxes.clear();
         const ecosim::SpeciesStyle& style = ecosim::StyleOf(kind);
         const ecosim::SexLook& look = ecosim::LookOf(kind, sex, age);
         const bool young = ecosim::IsYoung(age);
@@ -272,7 +294,6 @@ namespace {
         const double head = std::min(0.08, style.thickness / 2.0) * (young ? 1.25 : 1.0);
         const double headAt = style.length * 0.55;
         const double headTop = style.height + head * 1.25;
-        std::vector<Box> boxes;
         // Un bloc placé par rapport à l'animal : en avant de son centre, et sur le côté. Tout suit son âge et son gène de taille (build).
         const auto part = [&](const double forward, const double side, const double halfAlong,
                               const double halfAcross, const double bottom, const double top,
@@ -311,7 +332,7 @@ namespace {
                     part(-style.length / 2.0 - 0.035, 0.0, 0.04, 0.032, 0.08, 0.15, look.body);
                     break;
             }
-            return boxes;
+            return;
         }
         switch (kind) {
             case ecosim::AnimalKind::Deer:
@@ -344,7 +365,41 @@ namespace {
                 if (male) part(-style.length / 2.0 - 0.17, 0.0, 0.035, 0.034, 0.08, 0.155, look.accent);
                 break;
         }
-        return boxes;
+    }
+
+    /// @brief Écart en colonnes plus lignes entre une case et la caméra : il sert à ranger les cases du plus loin au plus proche.
+    double GridDistance(const Context& context, const ecosim::Position cell) {
+        return std::abs(cell.x + 0.5 - context.eye.x) + std::abs(cell.y + 0.5 - context.eye.z);
+    }
+
+    /// @brief Ajoute le sol d'une case, ses flancs et, si elle est choisie, son cadre.
+    /// @param context Caméra et liste à remplir.
+    /// @param world Carte.
+    /// @param position Case.
+    /// @param selected Case choisie, le cas échéant.
+    void AddGround(const Context& context, const ecosim::World& world, const ecosim::Position position,
+                   const std::optional<ecosim::Position> selected) {
+        const ecosim::Cell& cell = world.GetCell(position);
+        const double ground = TopOf(world, position);
+        const Color color = ecosim::LevelTint(GroundColor(cell), cell.GetElevation());
+        AddCliffs(context, world, position);
+        if (selected == position) {
+            AddTile(context, position.x, position.y, 0.0, ground, {255, 255, 255}, FaceKind::Selection);
+            AddTile(context, position.x, position.y, 0.12, ground, color, FaceKind::Ground);
+        } else {
+            AddTile(context, position.x, position.y, 0.025, ground, color, FaceKind::Ground);
+        }
+    }
+
+    /// @brief Ajoute les polygones d'un objet : ses blocs du plus loin au plus proche, puis sa touffe d'herbe.
+    /// @param context Caméra et liste à remplir.
+    /// @param object Objet ; ses blocs sont rangés sur place.
+    void AddObject(const Context& context, Object& object) {
+        std::ranges::stable_sort(object.boxes, std::greater{}, [&context](const Box& box) {
+            return SquaredDistance(context.eye, {box.x, (box.bottom + box.top) / 2, box.z});
+        });
+        for (const Box& box : object.boxes) AddBox(context, box);
+        if (object.tuft) AddFace(context, object.tuft->corners, object.tuft->color, FaceKind::Grass);
     }
 }
 
@@ -418,17 +473,54 @@ namespace ecosim {
         return 0.04 + ratio * (MaxGrassHeight - 0.04);
     }
 
-    std::vector<Face> BuildScene(const World& world, const std::vector<AnimalSnapshot>& animals,
-                                 const double progress, const OrbitCamera& camera,
-                                 const Viewport viewport, const std::optional<Position> selected) {
+    /// @brief Les tampons que SceneBuilder garde d'une image à l'autre.
+    struct SceneBuilder::State {
+        /// @brief Les cases dans l'ordre de dessin.
+        std::vector<Position> order;
+        /// @brief Pour chaque case (rangée ligne par ligne), le groupe où elle est dessinée.
+        std::vector<std::size_t> groupOf;
+        /// @brief Les objets de chaque groupe : ce que portent ses cases, puis ses animaux.
+        std::vector<std::vector<Object>> content;
+        /// @brief Les animaux modélisés, en attendant leur place dans un groupe ; ils échangent leur mémoire avec cette place.
+        std::vector<Object> made;
+        /// @brief Le groupe de chaque animal.
+        std::vector<std::size_t> animalGroup;
+        /// @brief Le nombre d'objets que porte chaque case, dans l'ordre des cases.
+        std::vector<std::uint8_t> carried;
+        /// @brief La place du premier objet de chaque case dans son groupe.
+        std::vector<std::size_t> placeOf;
+        /// @brief Le nombre d'objets de chaque groupe.
+        std::vector<std::size_t> groupSize;
+        /// @brief La place de chaque animal dans son groupe.
+        std::vector<std::size_t> slotOf;
+        /// @brief Le rang des objets d'un sol plat, du plus loin au plus proche.
+        std::vector<std::size_t> ranked;
+        /// @brief Les polygones produits par chaque paquet de travail.
+        std::vector<std::vector<Face>> parts;
+        /// @brief Les polygones de la dernière scène.
         std::vector<Face> faces;
-        const Context context{camera, camera.Frame(viewport), camera.Position3d(), faces, std::cos(camera.Yaw()),
+    };
+
+    SceneBuilder::SceneBuilder() : state{std::make_unique<State>()} {}
+
+    SceneBuilder::~SceneBuilder() = default;
+
+    std::vector<Face> SceneBuilder::TakeFaces() { return std::move(state->faces); }
+
+    const std::vector<Face>& SceneBuilder::Build(const World& world, const std::vector<AnimalSnapshot>& animals,
+                                                 const double progress, const OrbitCamera& camera,
+                                                 const Viewport viewport, const std::optional<Position> selected,
+                                                 WorkerPool* workers) {
+        State& s = *state;
+        const Context context{camera, camera.Frame(viewport), camera.Position3d(), s.faces, std::cos(camera.Yaw()),
                               -std::sin(camera.Yaw())};
         const auto indexOf = [&world](const Position cell) {
             return static_cast<std::size_t>(cell.y) * world.GetWidth() + cell.x;
         };
 
-        std::vector<Position> order;
+        std::vector<Position>& order = s.order;
+        order.clear();
+        order.reserve(static_cast<std::size_t>(world.GetWidth()) * static_cast<std::size_t>(world.GetHeight()));
         bool flat = true;
         for (int z = 0; z < world.GetHeight(); ++z) {
             for (int x = 0; x < world.GetWidth(); ++x) {
@@ -439,99 +531,196 @@ namespace ecosim {
         // Avec du relief, les cases sont rangées de la plus lointaine à la plus proche. Cet écart en
         // colonnes plus lignes garantit qu'une case n'en cache jamais une qui est dessinée après elle.
         if (!flat) {
-            std::ranges::stable_sort(order, std::greater{}, [&context](const Position cell) {
-                return std::abs(cell.x + 0.5 - context.eye.x) + std::abs(cell.y + 0.5 - context.eye.z);
+            StableSortInPackets(workers, order, [&context](const Position a, const Position b) {
+                return GridDistance(context, a) > GridDistance(context, b);
             });
         }
         // Un groupe réunit des sols dessinés ensemble, puis ce qu'ils portent. Un sol plat ne cache
         // jamais un volume : il forme un seul groupe. Avec du relief, chaque case a le sien.
-        std::vector<std::size_t> groupOf(order.size(), 0);
+        s.groupOf.assign(order.size(), 0);
         if (!flat) {
-            for (std::size_t rank = 0; rank < order.size(); ++rank) groupOf[indexOf(order[rank])] = rank;
+            for (std::size_t rank = 0; rank < order.size(); ++rank) s.groupOf[indexOf(order[rank])] = rank;
         }
-        std::vector<std::vector<Object>> content(flat ? 1 : order.size());
+        s.content.resize(flat ? 1 : order.size());
+        const auto groupOfRank = [flat](const std::size_t rank) { return flat ? std::size_t{0} : rank; };
 
-        for (const Position position : order) {
-            const Cell& cell = world.GetCell(position);
-            std::vector<Object>& objects = content[groupOf[indexOf(position)]];
-            const double ground = TopOf(world, position);
-            if (cell.GetTerrain() == Terrain::Prairie) {
-                AddGrass(context, objects, position.x, position.y, cell.GetVegetation(), ground);
-            }
-            if (cell.GetTerrain() == Terrain::Obstacle) {
-                const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, ground + 0.55, 0.0,
-                               {132, 132, 126}, FaceKind::Obstacle};
-                objects.push_back({SquaredDistance(context.eye, {rock.x, ground + 0.27, rock.z}), {rock}});
-            }
-        }
-
-        for (const AnimalSnapshot& animal : animals) {
-            const Point point = PathPoint(animal.path, progress);
-            const double ground = GroundUnder(world, animal.path, progress);
-            std::vector<Box> model = AnimalModel(animal.kind, animal.sex, animal.age, point.x, point.y,
-                                                 PathHeading(animal.path, progress), SizeScale(animal.genes));
-            for (Box& box : model) {
-                box.bottom += ground;
-                box.top += ground;
-            }
-            // L'animal est dessiné avec la plus proche des cases qu'il recouvre sans qu'elle le domine :
-            // le sol voisin ne le recouvre pas, mais une hauteur placée devant lui le cache.
-            std::size_t group = 0;
-            if (!flat && world.IsInside(CellAt(point))) {
-                const int level = world.GetCell(CellAt(point)).GetElevation();
-                for (const double dx : {-BodyReach, 0.0, BodyReach}) {
-                    for (const double dz : {-BodyReach, 0.0, BodyReach}) {
-                        const Position under = CellAt({point.x + dx, point.y + dz});
-                        if (!world.IsInside(under) || world.GetCell(under).GetElevation() > level) continue;
-                        group = std::max(group, groupOf[indexOf(under)]);
+        // Les modèles des animaux, avec le groupe de chacun : un animal ne dépend d'aucun autre.
+        s.made.resize(animals.size());
+        s.animalGroup.assign(animals.size(), 0);
+        RunInPackets(workers, animals.size(), [&](const std::size_t first, const std::size_t last) {
+            for (std::size_t i = first; i < last; ++i) {
+                const AnimalSnapshot& animal = animals[i];
+                Object& object = s.made[i];
+                const Point point = PathPoint(animal.path, progress);
+                const double ground = GroundUnder(world, animal.path, progress);
+                AnimalModel(object.boxes, animal.kind, animal.sex, animal.age, point.x, point.y,
+                            PathHeading(animal.path, progress), SizeScale(animal.genes));
+                for (Box& box : object.boxes) {
+                    box.bottom += ground;
+                    box.top += ground;
+                }
+                // L'animal est dessiné avec la plus proche des cases qu'il recouvre sans qu'elle le domine :
+                // le sol voisin ne le recouvre pas, mais une hauteur placée devant lui le cache.
+                std::size_t group = 0;
+                if (!flat && world.IsInside(CellAt(point))) {
+                    const int level = world.GetCell(CellAt(point)).GetElevation();
+                    for (const double dx : {-BodyReach, 0.0, BodyReach}) {
+                        for (const double dz : {-BodyReach, 0.0, BodyReach}) {
+                            const Position under = CellAt({point.x + dx, point.y + dz});
+                            if (!world.IsInside(under) || world.GetCell(under).GetElevation() > level) continue;
+                            group = std::max(group, s.groupOf[indexOf(under)]);
+                        }
                     }
                 }
+                s.animalGroup[i] = group;
+                object.distance = SquaredDistance(context.eye, {point.x, ground + 0.15, point.y});
+                object.tuft.reset();
             }
-            content[group].push_back(
-                {SquaredDistance(context.eye, {point.x, ground + 0.15, point.y}), std::move(model)});
+        });
+
+        // La place de chaque objet dans son groupe : d'abord ce que portent les cases, dans l'ordre des
+        // cases, puis les animaux, dans l'ordre de la liste. Chacun a sa place avant d'être écrit : les
+        // threads n'écrivent jamais au même endroit, et le résultat ne dépend pas de leur nombre.
+        s.carried.resize(order.size());
+        RunInPackets(workers, order.size(), [&](const std::size_t first, const std::size_t last) {
+            for (std::size_t rank = first; rank < last; ++rank) {
+                const Cell& cell = world.GetCell(order[rank]);
+                std::size_t carried = 0;
+                if (cell.GetTerrain() == Terrain::Prairie) {
+                    carried = static_cast<std::size_t>(GrassTuftCount(cell.GetVegetation()));
+                } else if (cell.GetTerrain() == Terrain::Obstacle) {
+                    carried = 1;
+                }
+                s.carried[rank] = static_cast<std::uint8_t>(carried);
+            }
+        });
+        s.placeOf.resize(order.size());
+        s.groupSize.assign(s.content.size(), 0);
+        for (std::size_t rank = 0; rank < order.size(); ++rank) {
+            s.placeOf[rank] = s.groupSize[groupOfRank(rank)];
+            s.groupSize[groupOfRank(rank)] += s.carried[rank];
+        }
+        s.slotOf.resize(animals.size());
+        for (std::size_t i = 0; i < animals.size(); ++i) s.slotOf[i] = s.groupSize[s.animalGroup[i]]++;
+        if (flat) {
+            s.content[0].resize(s.groupSize[0]);
+        } else {
+            RunInPackets(workers, s.content.size(), [&](const std::size_t first, const std::size_t last) {
+                for (std::size_t group = first; group < last; ++group) s.content[group].resize(s.groupSize[group]);
+            });
         }
 
-        // Un sol par case, puis environ deux polygones par objet : la liste n'est pas recopiée à chaque agrandissement.
-        faces.reserve(order.size() + 2 * std::accumulate(content.begin(), content.end(), std::size_t{0},
-                                                         [](const std::size_t sum, const std::vector<Object>& group) {
-                                                             return sum + group.size();
-                                                         }));
-        // Rang des objets d'un groupe, du plus loin au plus proche : trier des rangs évite de déplacer les objets.
-        std::vector<std::size_t> ranked;
-        for (std::size_t group = 0; group < content.size(); ++group) {
-            const std::size_t first = flat ? 0 : group;
-            const std::size_t last = flat ? order.size() : group + 1;
+        // Les touffes d'herbe et les rochers, case par case. Chaque place garde la mémoire de ses blocs
+        // d'une image à l'autre.
+        RunInPackets(workers, order.size(), [&](const std::size_t first, const std::size_t last) {
             for (std::size_t rank = first; rank < last; ++rank) {
                 const Position position = order[rank];
                 const Cell& cell = world.GetCell(position);
+                Object* slots = s.content[groupOfRank(rank)].data() + s.placeOf[rank];
                 const double ground = TopOf(world, position);
-                const Color color = LevelTint(GroundColor(cell), cell.GetElevation());
-                AddCliffs(context, world, position);
-                if (selected == position) {
-                    AddTile(context, position.x, position.y, 0.0, ground, {255, 255, 255},
-                            FaceKind::Selection);
-                    AddTile(context, position.x, position.y, 0.12, ground, color, FaceKind::Ground);
-                } else {
-                    AddTile(context, position.x, position.y, 0.025, ground, color, FaceKind::Ground);
+                if (cell.GetTerrain() == Terrain::Prairie) {
+                    AddGrass(context, slots, position.x, position.y, cell.GetVegetation(), ground);
+                }
+                if (cell.GetTerrain() == Terrain::Obstacle) {
+                    const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, ground + 0.55, 0.0,
+                                   {132, 132, 126}, FaceKind::Obstacle};
+                    slots[0].distance = SquaredDistance(context.eye, {rock.x, ground + 0.27, rock.z});
+                    slots[0].boxes.assign(1, rock);
+                    slots[0].tuft.reset();
                 }
             }
-            // Algorithme du peintre : les volumes proches recouvrent les volumes lointains.
-            ranked.resize(content[group].size());
-            std::iota(ranked.begin(), ranked.end(), std::size_t{0});
-            std::ranges::stable_sort(ranked, std::greater{}, [&objects = content[group]](const std::size_t rank) {
-                return objects[rank].distance;
+        });
+        // Les animaux prennent leur place et lui laissent leur mémoire pour l'image suivante.
+        RunInPackets(workers, animals.size(), [&](const std::size_t first, const std::size_t last) {
+            for (std::size_t i = first; i < last; ++i) std::swap(s.content[s.animalGroup[i]][s.slotOf[i]], s.made[i]);
+        });
+
+        // Les polygones. Chaque paquet remplit sa propre liste, puis les listes sont recopiées l'une après
+        // l'autre dans l'ordre des paquets : le résultat est celui d'un seul thread.
+        std::vector<std::vector<Face>>& parts = s.parts;
+        if (flat) {
+            // Un sol plat forme un seul groupe : d'abord tous les sols, puis tous les volumes.
+            std::vector<Object>& objects = s.content[0];
+            const PacketPlan groundPlan = PlanPackets(workers, order.size());
+            const PacketPlan objectPlan = PlanPackets(workers, objects.size());
+            const std::size_t groundParts = groundPlan.count;
+            parts.resize(groundParts + objectPlan.count);
+            RunInPackets(workers, order.size(), [&](const std::size_t first, const std::size_t last) {
+                std::vector<Face>& out = parts[first / groundPlan.size];
+                out.clear();
+                out.reserve(last - first + 2);
+                const Context local = context.Into(out);
+                for (std::size_t rank = first; rank < last; ++rank) AddGround(local, world, order[rank], selected);
             });
-            for (const std::size_t rank : ranked) {
-                Object& object = content[group][rank];
-                std::ranges::stable_sort(object.boxes, std::greater{}, [&context](const Box& box) {
-                    return SquaredDistance(context.eye, {box.x, (box.bottom + box.top) / 2, box.z});
-                });
-                for (const Box& box : object.boxes) AddBox(context, box);
-                if (object.tuft) {
-                    AddFace(context, object.tuft->corners, object.tuft->color, FaceKind::Grass);
+            // Algorithme du peintre : les volumes proches recouvrent les volumes lointains.
+            s.ranked.resize(objects.size());
+            std::iota(s.ranked.begin(), s.ranked.end(), std::size_t{0});
+            StableSortInPackets(workers, s.ranked, [&objects](const std::size_t a, const std::size_t b) {
+                return objects[a].distance > objects[b].distance;
+            });
+            RunInPackets(workers, objects.size(), [&](const std::size_t first, const std::size_t last) {
+                std::vector<Face>& out = parts[groundParts + first / objectPlan.size];
+                out.clear();
+                out.reserve((last - first) * 3);
+                const Context local = context.Into(out);
+                for (std::size_t k = first; k < last; ++k) AddObject(local, objects[s.ranked[k]]);
+            });
+        } else {
+            // Avec du relief, chaque case est suivie de ce qu'elle porte : les groupes sont indépendants.
+            const PacketPlan plan = PlanPackets(workers, s.content.size());
+            parts.resize(plan.count);
+            RunInPackets(workers, s.content.size(), [&](const std::size_t first, const std::size_t last) {
+                std::vector<Face>& out = parts[first / plan.size];
+                out.clear();
+                out.reserve((last - first) * 8);
+                const Context local = context.Into(out);
+                // Rang des objets d'un groupe, du plus loin au plus proche : trier des rangs évite de déplacer les objets.
+                std::vector<std::size_t> ranked;
+                for (std::size_t group = first; group < last; ++group) {
+                    AddGround(local, world, order[group], selected);
+                    std::vector<Object>& objects = s.content[group];
+                    ranked.resize(objects.size());
+                    std::iota(ranked.begin(), ranked.end(), std::size_t{0});
+                    std::stable_sort(ranked.begin(), ranked.end(), [&objects](const std::size_t a, const std::size_t b) {
+                        return objects[a].distance > objects[b].distance;
+                    });
+                    for (const std::size_t rank : ranked) AddObject(local, objects[rank]);
                 }
-            }
+            });
         }
-        return faces;
+
+        // La liste finale garde sa mémoire d'une image à l'autre : seule la fin change de taille.
+        std::vector<std::size_t> starts(parts.size());
+        std::size_t total = 0;
+        for (std::size_t part = 0; part < parts.size(); ++part) {
+            starts[part] = total;
+            total += parts[part].size();
+        }
+        if (s.faces.capacity() < total) {
+            std::vector<Face>{}.swap(s.faces);
+            s.faces.reserve(total + total / 8);
+        }
+        s.faces.resize(total);
+        const auto copy = [&](const std::size_t first, const std::size_t last) {
+            for (std::size_t part = first; part < last; ++part) {
+                std::copy(parts[part].begin(), parts[part].end(),
+                          s.faces.begin() + static_cast<std::ptrdiff_t>(starts[part]));
+            }
+        };
+        if (workers && parts.size() > 1) {
+            workers->Run(parts.size(), 1, copy);
+        } else {
+            copy(0, parts.size());
+        }
+        return s.faces;
+    }
+
+    std::vector<Face> BuildScene(const World& world, const std::vector<AnimalSnapshot>& animals,
+                                 const double progress, const OrbitCamera& camera,
+                                 const Viewport viewport, const std::optional<Position> selected,
+                                 WorkerPool* workers) {
+        SceneBuilder builder;
+        builder.Build(world, animals, progress, camera, viewport, selected, workers);
+        return builder.TakeFaces();
     }
 }

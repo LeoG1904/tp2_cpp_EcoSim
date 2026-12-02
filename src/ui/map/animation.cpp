@@ -36,13 +36,31 @@ namespace ecosim {
     }
 
     void AttachNewbornsToParents(std::vector<AnimalSnapshot>& animals) {
-        std::unordered_map<std::uint64_t, Path> trips;
-        for (const auto& animal : animals) trips.emplace(animal.id, animal.path);
+        // Seuls les parents des nouveau-nés intéressent : quelques-uns, au lieu de toute la population.
+        std::vector<std::uint64_t> wanted;
+        for (const auto& animal : animals) {
+            if (animal.age == 0 && animal.parentId) wanted.push_back(*animal.parentId);
+        }
+        if (wanted.empty()) return;
+        std::ranges::sort(wanted);
+        wanted.erase(std::ranges::unique(wanted).begin(), wanted.end());
+        // Leur trajet, relevé avant toute modification ; si deux animaux portent le même identifiant, le premier l'emporte.
+        std::vector<Path> trips(wanted.size());
+        std::vector<bool> known(wanted.size(), false);
+        const auto rankOf = [&wanted](const std::uint64_t id) {
+            return static_cast<std::size_t>(std::ranges::lower_bound(wanted, id) - wanted.begin());
+        };
+        for (const auto& animal : animals) {
+            const std::size_t rank = rankOf(animal.id);
+            if (rank < wanted.size() && wanted[rank] == animal.id && !known[rank]) {
+                trips[rank] = animal.path;
+                known[rank] = true;
+            }
+        }
         for (auto& animal : animals) {
             if (animal.age != 0 || !animal.parentId) continue;
-            if (const auto parent = trips.find(*animal.parentId); parent != trips.end()) {
-                animal.path = parent->second;
-            }
+            const std::size_t rank = rankOf(*animal.parentId);
+            if (known[rank]) animal.path = trips[rank];
         }
     }
 }

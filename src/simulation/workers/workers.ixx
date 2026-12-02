@@ -88,13 +88,75 @@ export namespace ecosim {
         std::vector<std::jthread> threads;
     };
 
+    /// @brief Le découpage d'un travail en paquets : leur taille et leur nombre.
+    /// @ingroup moteur
+    struct PacketPlan {
+        /// @brief Nombre d'éléments d'un paquet ; le dernier peut être plus petit.
+        std::size_t size;
+        /// @brief Nombre de paquets ; 0 sans élément.
+        std::size_t count;
+    };
+
+    /// @brief Le découpage que RunInPackets applique : le paquet qui commence à l'élément first porte le rang first / size.
+    ///
+    /// Sert à ranger les résultats de chaque paquet à part, puis à les réunir dans l'ordre : le résultat ne dépend pas du nombre de threads.
+    /// @param workers Groupe qui sera utilisé, ou nullptr.
+    /// @param count Nombre d'éléments.
+    /// @return Un seul paquet sans groupe ou jusqu'à MinAnimalsPerPacket éléments ; sinon des paquets de PacketSize éléments.
+    /// @ingroup moteur
+    PacketPlan PlanPackets(const WorkerPool* workers, std::size_t count);
+
     /// @brief Traite count éléments, avec les workers s'ils sont donnés et qu'il y a plus d'un paquet, sinon sur le thread appelant.
     ///
-    /// La taille des paquets suit PacketSize.
+    /// La taille des paquets suit PlanPackets.
     /// @param workers Groupe à utiliser, ou nullptr.
     /// @param count Nombre d'éléments.
     /// @param task Travail d'un paquet.
     /// @return Le nombre de threads sollicités, thread appelant compris ; 0 sans élément.
     /// @ingroup moteur
     std::size_t RunInPackets(WorkerPool* workers, std::size_t count, const PacketTask& task);
+
+    /// @brief Nombre minimal d'éléments qu'un thread trie seul : en dessous, trier sur plusieurs threads ne rapporte rien.
+    /// @ingroup moteur
+    inline constexpr std::size_t MinSortChunk{4096};
+
+    /// @brief Trie de façon stable, en partageant le travail entre les threads.
+    ///
+    /// Les éléments sont coupés en morceaux d'un thread chacun, triés à part, puis fusionnés deux à deux. Le résultat est exactement celui de std::stable_sort : l'ordre des éléments égaux est conservé, quel que soit le nombre de threads. En dessous de deux morceaux de MinSortChunk éléments, ou sans groupe, le tri se fait sur le thread appelant.
+    /// @ingroup moteur
+    /// @tparam T Type des éléments.
+    /// @tparam Less Comparaison « strictement avant » ; elle est appelée par plusieurs threads à la fois et ne doit rien modifier.
+    /// @param workers Groupe à utiliser, ou nullptr.
+    /// @param items Éléments à trier.
+    /// @param less Comparaison.
+    template <typename T, typename Less>
+    void StableSortInPackets(WorkerPool* workers, std::vector<T>& items, Less less) {
+        const std::size_t count = items.size();
+        const std::size_t chunks = workers ? std::min(workers->Size() + 1, count / MinSortChunk) : 0;
+        if (chunks < 2) {
+            std::stable_sort(items.begin(), items.end(), less);
+            return;
+        }
+        // Les limites des morceaux : le morceau c va de bounds[c] à bounds[c + 1] exclu.
+        std::vector<std::size_t> bounds(chunks + 1);
+        for (std::size_t c = 0; c <= chunks; ++c) bounds[c] = count * c / chunks;
+        const auto at = [&items, &bounds](const std::size_t c) {
+            return items.begin() + static_cast<std::ptrdiff_t>(bounds[c]);
+        };
+        workers->Run(chunks, 1, [&](const std::size_t first, const std::size_t last) {
+            for (std::size_t c = first; c < last; ++c) std::stable_sort(at(c), at(c + 1), less);
+        });
+        // Chaque tour fusionne des paires de morceaux voisins ; les fusions d'un tour sont indépendantes.
+        for (std::size_t width = 1; width < chunks; width *= 2) {
+            const std::size_t pairs = (chunks + 2 * width - 1) / (2 * width);
+            workers->Run(pairs, 1, [&](const std::size_t first, const std::size_t last) {
+                for (std::size_t pair = first; pair < last; ++pair) {
+                    const std::size_t low = pair * 2 * width;
+                    const std::size_t middle = std::min(low + width, chunks);
+                    const std::size_t high = std::min(low + 2 * width, chunks);
+                    if (middle < high) std::inplace_merge(at(low), at(middle), at(high), less);
+                }
+            });
+        }
+    }
 }

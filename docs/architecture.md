@@ -108,13 +108,21 @@ train de bouger. Les paquets ne sont pas des zones de la carte : chaque thread v
 animaux, il ne se pose donc aucun problème de frontière. Comme l'ordre d'application ne dépend pas du thread le plus rapide, la partie est
 identique avec ou sans workers. Une erreur dans un paquet est rapportée au thread de calcul.
 
+Le dessin a son **propre groupe** de workers, créé à la première image de la carte par
+ecosim::Win32Renderer. Il est à part de celui de la simulation, car ecosim::WorkerPool::Run n'accepte
+qu'un appelant à la fois : le thread de calcul pour l'un, le thread principal pour l'autre.
+ecosim::PlanPackets donne le découpage que ecosim::RunInPackets applique ; chaque paquet range ses
+résultats à part, puis ils sont réunis dans l'ordre des paquets, ce qui rend le résultat identique
+quel que soit le nombre de threads. ecosim::StableSortInPackets trie de la même façon : morceaux
+triés à part, puis fusionnés deux à deux ; le résultat est celui de `std::stable_sort`.
+
 ## Qui fait quoi : les threads et les workers
 
 Ce schéma réunit les trois parties précédentes. Chaque colonne correspond à un thread :
 
 - le **thread principal**, celui de `main()`, à gauche ;
 - le **thread de calcul**, au centre ;
-- les **workers**, à droite.
+- les **workers**, à droite, en deux groupes : celui de la simulation et celui du dessin.
 
 Chaque étape donne son nom, la fonction du code qui la réalise et ce qu'elle fait. Une étape
 qui s'étend sur deux colonnes est partagée en paquets entre le thread de calcul et les
@@ -126,8 +134,9 @@ montrent les seuls échanges entre les deux threads : les demandes et les photos
 <a href="fils_et_workers.svg" target="_blank">Ouvrir ce schéma en grand</a>
 
 Le thread principal ne fait jamais avancer la simulation : il demande des générations et dessine
-la dernière photo publiée, sans attendre la suivante. Seules trois étapes sont confiées aux
-workers : décider, avancer et calculer les poussées. Dans ces étapes, chaque animal ne modifie
+la dernière photo publiée, sans attendre la suivante. Seules trois étapes de la simulation sont
+confiées aux workers : décider, avancer et calculer les poussées. Le dessin a son propre groupe de
+workers (voir « La 3D »). Dans ces étapes, chaque animal ne modifie
 que lui-même. Tout ce qui modifie plusieurs animaux ou la carte reste sur le thread de calcul,
 dans un ordre fixe.
 
@@ -240,14 +249,38 @@ un ordre sûr : une case n'en cache jamais une qui est dessinée après elle. Un
 Pour viser une case, ecosim::OrbitCamera::PickCell descend le rayon de la souris palier par
 palier : ecosim::InputSource lui transmet donc la carte affichée.
 
+### La construction de la scène sur plusieurs threads
+
+ecosim::SceneBuilder construit la scène par étapes, chacune partagée en paquets (ecosim::RunInPackets)
+entre le thread principal et les workers du dessin :
+
+1. les cases sont rangées du plus loin au plus proche, quand il y a du relief (ecosim::StableSortInPackets) ;
+2. chaque animal est modélisé en blocs, indépendamment des autres ;
+3. chaque case prépare ses touffes d'herbe et son rocher ;
+4. chaque paquet de groupes projette ses polygones dans sa propre liste ;
+5. les listes sont recopiées l'une après l'autre dans la liste finale, elle aussi en parallèle.
+
+Seuls de petits calculs de places restent sur un seul thread : compter les objets de chaque groupe
+avant de les écrire. Chaque objet connaît ainsi sa place, et deux threads n'écrivent jamais au même
+endroit. Le résultat est identique, polygone pour polygone, à celui d'un seul thread ; des tests le
+vérifient sur des cartes avec et sans relief.
+
+Réserver puis rendre à Windows plusieurs dizaines de mégaoctets à chaque image coûtait presque autant
+que construire la scène. ecosim::SceneBuilder garde donc ses tampons d'une image à l'autre : les
+listes, les objets et la mémoire de leurs blocs. Après la première image, plus aucune réservation tant
+que la carte ne grandit pas. ecosim::Win32Renderer en possède un ; ecosim::BuildScene, qui en crée un
+neuf à chaque appel, sert surtout aux tests.
+
 ### Le remplissage par la carte graphique
 
 ecosim::GpuScene est dans `src/render`, comme tout ce qui touche à Windows. Elle ne change pas la
 construction de la scène, qui reste en C++ pur dans `src/ui` et se teste sans fenêtre.
 
 1. Chaque polygone est découpé en triangles (ecosim::Triangulate). Une touffe d'herbe n'est pas
-   convexe : un simple éventail ne la couvrirait pas.
-2. Les sommets, en pixels, sont écrits par lots dans la mémoire de la carte graphique. Un petit
+   convexe : un simple éventail ne la couvrirait pas. Ce découpage se fait par blocs de polygones sur
+   les workers du dessin.
+2. Les sommets, en pixels, sont écrits par lots dans la mémoire de la carte graphique. La place de
+   chaque polygone dans le lot est calculée d'avance : les workers écrivent chacun à leur place. Un petit
    programme de sommets les place sur l'image, un petit programme de pixels leur garde leur couleur.
 3. La carte graphique remplit les triangles **dans l'ordre de la liste**, sans tampon de profondeur :
    c'est l'ordre du peintre qui décide de ce qui est recouvert.
@@ -264,7 +297,8 @@ environ 2 % des pixels diffèrent sur une carte de 48 × 27.
 
 Les graphiques sont tracés d'après les mesures de `docs/perf_data.json`, qui garde aussi leurs
 conditions : version `Release`, image de 1920 × 1080 dessinée hors écran, médianes de plusieurs
-exécutions. Les durées servent à comparer les méthodes entre elles.
+exécutions. Les durées servent à comparer les méthodes entre elles. Les trois premiers graphiques de la 3D
+datent d'avant le calcul de la scène sur plusieurs threads : un seul thread construisait la scène.
 
 ### L'image 3D, avec GDI et avec Direct3D
 
@@ -304,6 +338,24 @@ entière à chaque image, et grand sur une grande.
 La construction de la scène par le processeur reste la plus grosse part, et plus encore sur une
 grande carte : la carte graphique ne coûte plus que quelques pourcents. Elle regroupe la création
 des objets, leur tri, le calcul des coins des blocs et la projection des points.
+
+### L'image 3D avec les workers
+
+@image html perf_3d_parallele.svg "Image 3D avec Direct3D : un seul thread, puis les workers" width=100%
+
+<a href="perf_3d_parallele.svg" target="_blank">Ouvrir ce graphique en grand</a>
+
+@image html perf_3d_workers.svg "Construction de la scène 3D selon le nombre de workers" width=100%
+
+<a href="perf_3d_workers.svg" target="_blank">Ouvrir ce graphique en grand</a>
+
+La construction de la scène (voir « La construction de la scène sur plusieurs threads ») et l'écriture des
+sommets sont partagées entre les threads, et la scène garde ses tampons d'une image à l'autre
+(ecosim::SceneBuilder). À 300 × 300, l'image passe de 163,5 à 38,5 ms
+(×4,2), et de ×1,2 à ×4,3 selon la taille.
+L'image est identique pixel pour pixel. Le gain cesse de croître vers 7 à 11 workers : tri, calcul des places et
+mémoire ne se partagent pas, ou peu. Il reste du même ordre quand la simulation tourne en même temps sur ses propres workers.
+La 2D n'y gagne presque rien : son image est faite par Direct2D, sur un seul thread.
 
 ### Le calcul d'une génération
 

@@ -111,7 +111,7 @@ La largeur (X) et la hauteur (Y) se saisissent à l'accueil, dans la colonne **T
 - **Populations :** quand la taille change, les nombres d'animaux au départ sont recalculés pour garder la même densité (un cerf et un lapin pour 15 cases, un loup pour 150, un renard pour 109, avec un minimum). Les autres réglages sont conservés. Un préréglage encore intact reste actif, recalculé pour la nouvelle taille.
 - **Grande carte :** à partir de 20 000 cases, l'accueil prévient que la simulation et la 3D risquent d'être lentes.
 - **Mémoire insuffisante :** si la réservation de mémoire échoue, l'application reste sur l'accueil avec un message. Une taille très grande mais réservable peut aussi rendre l'ordinateur très lent avant tout message.
-- **Lenteur :** la simulation est calculée dans son propre thread : la fenêtre continue de répondre pendant une génération longue. Quand le calcul ne suit pas la vitesse demandée, les générations en retard sont abandonnées et la simulation ralentit. Le dessin, lui, reste fait par le thread principal : une grande carte en 3D peut toujours rendre la fenêtre saccadée. Revenir au menu, recommencer ou quitter attend la fin de la génération en cours.
+- **Lenteur :** la simulation est calculée dans son propre thread : la fenêtre continue de répondre pendant une génération longue. Quand le calcul ne suit pas la vitesse demandée, les générations en retard sont abandonnées et la simulation ralentit. Le dessin, lui, est lancé par le thread principal, qui se fait aider par ses propres workers pour construire la scène (voir [plus bas](#construction-de-la-scène-sur-plusieurs-threads)) : une grande carte en 3D peut tout de même rendre la fenêtre saccadée. Revenir au menu, recommencer ou quitter attend la fin de la génération en cours.
 - **Mémoire :** l'écran reçoit des copies de la simulation. Une grande carte occupe donc plus de mémoire que la simulation seule.
 
 ### Réactivité
@@ -151,7 +151,7 @@ Elles datent aussi d'avant le relief. Comparé à une carte plate, de 42 × 26 �
 
 La 3D est construite par le processeur : la caméra projette chaque point, puis les polygones sont rangés du plus loin au plus proche (algorithme du peintre). Le **remplissage** de ces polygones, qui coûtait le plus, est confié à la carte graphique avec **Direct3D 11** : elle remplit les mêmes polygones, dans le même ordre, sans tampon de profondeur, puis l'image est copiée dans celle de la fenêtre, où GDI dessine les textes, les boutons et les courbes. Les polygones non convexes, comme une touffe d'herbe, sont d'abord découpés en triangles. Si Direct3D n'est pas utilisable (pas de carte graphique, ou erreur en cours de route), la 3D est dessinée avec GDI comme avant.
 
-Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), après 20 générations avec les réglages par défaut. Chaque méthode est mesurée seule, par bloc de 15 images, puis on prend la médiane de 3 exécutions :
+Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la fenêtre n'est pas comptée), après 20 générations avec les réglages par défaut. Chaque méthode est mesurée seule, par bloc de 15 images, puis on prend la médiane de 3 exécutions. **Elles datent d'avant le calcul de la scène sur plusieurs threads : un seul thread construit la scène** (voir la partie suivante pour la version actuelle) :
 
 | Carte | Polygones | Animaux | 3D avec GDI | 3D avec Direct3D, processeur graphique intégré | 3D avec Direct3D, carte NVIDIA |
 | --- | --- | --- | --- | --- | --- |
@@ -173,6 +173,46 @@ Mesures en version `Release`, en 1920 × 1080, **hors écran** (la copie vers la
 - **Tests :** le découpage en triangles (`Triangulate`) est en C++ pur et testé. Le dessin par la carte graphique est dans `src/render`, et n'est pas testé automatiquement.
 
 ![Répartition du temps d'une image 3D avec Direct3D](docs/images/perf_3d_repartition.svg)
+
+### Construction de la scène sur plusieurs threads
+
+La construction de la scène par le processeur, qui restait la plus grosse part de l'image, est maintenant **partagée entre les threads**. Le thread principal se fait aider par un groupe de workers **à lui**, à part de celui de la simulation (un seul thread à la fois peut lancer un travail sur un groupe), créé à la première image de la carte. Il a le même nombre de workers : le nombre de cœurs moins deux, soit 22 ici.
+
+**Ce qui est réparti,** par paquets d'au moins 64 éléments, comme pour la simulation :
+
+- le **tri des cases** du plus loin au plus proche, quand il y a du relief : les morceaux sont triés à part puis fusionnés deux à deux (`StableSortInPackets`), ce qui donne exactement le résultat de `std::stable_sort` ;
+- la **création des objets** : le modèle de chaque animal, les touffes d'herbe et les rochers de chaque case ;
+- la **projection des polygones** : chaque paquet de cases remplit sa propre liste ;
+- la **réunion** de ces listes dans la liste finale ;
+- côté carte graphique, le **découpage en triangles** et l'**écriture des sommets**, par blocs de 16 384 polygones : la place de chaque polygone dans la mémoire de la carte graphique est calculée d'avance, et deux threads n'écrivent jamais au même endroit ;
+- en 2D, les **formes des animaux**, à partir de 8 192 animaux : en dessous, le calcul est plus court que le réveil des workers.
+
+**Ce qui reste sur un seul thread :** quelques petits calculs de places (compter les objets de chaque groupe), le dessin lui-même (la carte graphique en 3D, Direct2D en 2D, GDI pour les textes), la lecture de l'image et sa copie dans la fenêtre.
+
+**Le même résultat :** la scène est identique, polygone pour polygone, à celle d'un seul thread. C'est vérifié de trois façons : des tests (`tests/ui/parallel_scene_test.cpp`) sur des cartes avec et sans relief, avec 0, 3 et 7 workers ; une empreinte de 64 scènes 3D et 2D comparée à celle de l'ancien code, qui est identique ; et l'image de la carte graphique, identique pixel pour pixel avec et sans workers sur les six tailles mesurées.
+
+**Les tampons sont gardés** d'une image à l'autre (`SceneBuilder`). Sur une grande carte, une scène occupe plusieurs dizaines de mégaoctets : les réserver à Windows puis les lui rendre à chaque image coûtait presque autant que la construire (mesuré à 300 × 300 avec des workers mais sans garder les tampons : réunir les listes et libérer les tableaux pesaient 31,6 ms sur 53,5 ms). Après la première image, plus aucune mémoire n'est réservée tant que la carte ne grandit pas. Le rattachement des nouveau-nés à leur parent (`AttachNewbornsToParents`) ne construit plus une table de toute la population, mais seulement celle des parents recherchés.
+
+Mesures dans les mêmes conditions que la 3D plus haut, avec le processeur graphique intégré ; chaque variante est mesurée seule, médiane de 3 blocs de 15 images, puis moyenne de 2 exécutions complètes :
+
+| Carte | Animaux | Image 3D, un seul thread | Image 3D, workers et tampons gardés | Gain | Construction de la scène, avant puis après |
+| --- | --- | --- | --- | --- | --- |
+| 24 × 14 | 106 | 2,1 ms | 1,8 ms | ×1,2 | 0,2 ms puis 0,2 ms |
+| 48 × 27 | 391 | 4,2 ms | 2,6 ms | ×1,6 | 1,5 ms puis 0,8 ms |
+| 100 × 100 | 3 114 | 19,4 ms | 6,5 ms | ×3 | 13,5 ms puis 2 ms |
+| 150 × 150 | 6 422 | 42,4 ms | 11,1 ms | ×3,8 | 27,4 ms puis 3,1 ms |
+| 200 × 200 | 11 867 | 75,8 ms | 17,8 ms | ×4,3 | 52,3 ms puis 5,2 ms |
+| 300 × 300 | 26 735 | 163,5 ms | 38,5 ms | ×4,2 | 130,2 ms puis 11,7 ms |
+
+![Durée d'une image 3D avec Direct3D : un seul thread, puis les workers](docs/images/perf_3d_parallele.svg)
+
+![Construction de la scène 3D selon le nombre de workers](docs/images/perf_3d_workers.svg)
+
+- **Un gain croissant :** de ×1,2 sur la plus petite carte à ×4,3 à 300 × 300, où l'image passe de 163,5 à 38,5 ms. La construction de la scène seule passe de 130,2 à 11,7 ms.
+- **Le gain cesse de croître vers 7 à 11 workers :** à 300 × 300, la construction avec tampons neufs passe de 117 ms (aucun worker) à 46,5 ms avec 7 et 41,3 ms avec 22 ; à 100 × 100, de 11,3 à 5 puis 4,5 ms. Le reste (tri, calcul des places, mémoire) ne se partage pas, ou peu.
+- **Avec la simulation en route :** les workers du dessin et ceux de la simulation se partagent les mêmes cœurs. Mesuré pendant qu'une autre partie de la même taille tourne en continu, le gain reste du même ordre : 100 × 100 : 20,7 ms puis 7,4 ms (×2,8); 200 × 200 : 75,7 ms puis 21,9 ms (×3,5); 300 × 300 : 182,1 ms puis 49 ms (×3,7) (une seule exécution).
+- **La 2D n'y gagne presque rien :** son image coûte 13,4 ms à 300 × 300 et est faite surtout par Direct2D, qui dessine sur un seul thread ; le calcul des formes ne pesait que 0,8 ms.
+- **Pas vérifié :** l'effet des workers du dessin sur la vitesse de la simulation, un ordinateur avec moins de cœurs, et la version `Debug`.
 
 ### Durée d'une génération
 
@@ -263,7 +303,7 @@ Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouto
 - **Seulement les utiles :** à chaque travail, il n'y a de réveillé qu'un worker de moins que de paquets, le thread de calcul prenant sa part. Les autres dorment. Le calcul n'attend pas un worker réveillé trop tard, quand tout est déjà pris.
 - **Combien :** au plus le nombre de cœurs de l'ordinateur moins deux (au moins un), plus le thread de calcul. Ces workers sont créés une seule fois, quand une simulation dépasse 64 animaux, puis gardés.
 - **À l'écran :** en haut de la carte, « threads sollicités : X sur Y » donne le plus grand nombre sollicité à la fois pendant la dernière génération. Il **suit la population**. Y est le nombre disponible, thread de calcul compris.
-- **Ce qui est réparti :** les **décisions** (fuir, boire, chercher, chasser), les **déplacements** et le calcul des poussées des **collisions**. Les repas, les captures, les couples et les naissances restent sur un seul thread, comme le dessin.
+- **Ce qui est réparti :** les **décisions** (fuir, boire, chercher, chasser), les **déplacements** et le calcul des poussées des **collisions**. Les repas, les captures, les couples et les naissances restent sur un seul thread. Le dessin a son propre groupe de workers, à part de celui-ci (voir [Construction de la scène sur plusieurs threads](#construction-de-la-scène-sur-plusieurs-threads)).
 
 | Animaux traités ensemble, avec 23 threads | Taille d'un paquet | Threads sollicités au plus |
 | --- | --- | --- |
@@ -570,10 +610,10 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/stats/` | Classe `SimulationStats` : historique et événements. |
 | `src/simulation/settings/` | Réglages, valeurs par défaut et préréglages. |
 | `src/simulation/clock/` | Classe `SimulationClock` : vitesses et pause. |
-| `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée. |
+| `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée ; plan des paquets et tri stable en parallèle. |
 | `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul) et test qui compare avec et sans workers (`Benchmark`). |
 | `src/ui/navigation/` | Classe `UiController` : clavier, souris et changement d'écran. |
-| `src/ui/map/` | Caméra et scène 3D, lecture des trajets et texte du panneau d'une case. |
+| `src/ui/map/` | Caméra, scène 3D (`SceneBuilder`) et formes de la 2D, lecture des trajets et texte du panneau d'une case. |
 | `src/ui/presentation/` | Formulaire des réglages, apparence des espèces, graphiques et placement. |
 | `src/render/platform/` | Fenêtre Windows, clavier et souris. |
 | `src/render/renderer/` | Classe `Win32Renderer` : choisit ce qu'il faut dessiner. |
