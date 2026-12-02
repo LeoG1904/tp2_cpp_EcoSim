@@ -67,9 +67,9 @@ export namespace ecosim {
         void FormCouples();
 
         /// @brief La carte, modifiable.
-        World& GetWorld() override;
+        World& Map() override;
         /// @brief La carte, en lecture.
-        [[nodiscard]] const World& GetWorld() const noexcept override;
+        [[nodiscard]] const World& Map() const noexcept override;
         /// @copydoc Habitat::NearestPrey
         [[nodiscard]] std::optional<Point> NearestPrey(const Animal& hunter, Point from,
                                          double radius) const override;

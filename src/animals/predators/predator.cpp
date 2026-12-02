@@ -19,31 +19,31 @@ namespace ecosim {
         // Assez nourri pour se reproduire, il cherche d'abord un partenaire.
         if (const std::optional<Steering> courtship = SeekMate(habitat)) return *courtship;
         // Repu, il flâne jusqu'à la génération suivante.
-        if (hasEaten) return {GetHeading() + Jitter(rng, 0.6), 0.3};
+        if (hasEaten) return {Heading() + Jitter(rng, 0.6), 0.3};
 
-        const double range = Seen(sight + GetOptions().instinct);
-        if (const auto prey = habitat.NearestPrey(*this, GetLocation(), range)) {
+        const double range = Seen(sight + Options().instinct);
+        if (const auto prey = habitat.NearestPrey(*this, Location(), range)) {
             return Chase(habitat, *prey, range);
         }
         return Search(habitat, range, rng);
     }
 
     Steering Predator::Chase(const Habitat&, const Point prey, double) const {
-        return {HeadingTo(GetLocation(), prey), 1.0};
+        return {HeadingTo(Location(), prey), 1.0};
     }
 
     Steering Predator::Search(const Habitat&, double, DecisionRng& rng) const {
-        return {GetHeading() + Jitter(rng, 0.7), 0.55};
+        return {Heading() + Jitter(rng, 0.7), 0.55};
     }
 
     int Predator::KeptMeal(Habitat&, const int meal) const { return meal; }
 
     void Predator::Act(Habitat& habitat, int) {
         if (hasEaten) return;
-        const std::optional<int> size = habitat.CatchPrey(*this, GetLocation(), Reach);
+        const std::optional<int> size = habitat.CatchPrey(*this, Location(), Reach);
         if (!size) return;
         hasEaten = true;
         // Une petite proie nourrit moins.
-        ReceiveMeal(KeptMeal(habitat, GetTraits().foodEnergy * *size / 100));
+        ReceiveMeal(KeptMeal(habitat, Characteristics().foodEnergy * *size / 100));
     }
 }

@@ -34,7 +34,7 @@ TEST_CASE("L'historique des populations suit les générations et les ajouts", "
 
     for (int i = 0; i < 8; ++i) simulation.Step();
     const auto& history = simulation.Stats().History();
-    REQUIRE(history.size() == static_cast<std::size_t>(simulation.GetGeneration() + 1));
+    REQUIRE(history.size() == static_cast<std::size_t>(simulation.Generation() + 1));
     for (std::size_t i = 0; i < history.size(); ++i) {
         REQUIRE(history[i].generation == static_cast<int>(i));
     }

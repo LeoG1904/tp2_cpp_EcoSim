@@ -14,7 +14,7 @@ namespace ecosim {
         speed = multiplier;
     }
 
-    int SimulationClock::GetSpeed() const noexcept { return speed; }
+    int SimulationClock::Speed() const noexcept { return speed; }
 
     void SimulationClock::CycleSpeed() {
         auto next = std::ranges::find(Speeds, speed) + 1;

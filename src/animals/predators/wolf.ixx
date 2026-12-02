@@ -28,8 +28,8 @@ export namespace ecosim {
         /// @throws std::invalid_argument si l'énergie n'est pas entre 1 et 100.
         Wolf(std::uint64_t id, Position cell, int energy = StartingEnergy,
              const AnimalOptions& options = {DefaultBirthPercent});
-        /// @copydoc Animal::GetKind
-        [[nodiscard]] AnimalKind GetKind() const noexcept override;
+        /// @copydoc Animal::Kind
+        [[nodiscard]] AnimalKind Kind() const noexcept override;
         /// @brief Vrai pour les cerfs et les lapins.
         [[nodiscard]] bool Eats(AnimalKind kind) const override;
 

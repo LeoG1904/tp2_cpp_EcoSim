@@ -40,7 +40,7 @@ TEST_CASE("Cliquer sur le dessin d'une case la retrouve, sous tous les angles", 
 TEST_CASE("Avec du relief, le dessus et le flanc d'une case haute la designent", "[camera]") {
     World world{12, 12};
     const Position hill{6, 6};
-    world.GetCell(hill).SetElevation(3);
+    world.At(hill).SetElevation(3);
     OrbitCamera camera{12, 12};
     const double top = 3 * LevelHeight;
 

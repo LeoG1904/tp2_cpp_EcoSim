@@ -80,8 +80,8 @@ namespace ecosim {
 
     void SimulationRunner::Insert(const std::span<const Addition> animals) {
         for (const Addition& animal : animals) {
-            const World& world = simulation.GetWorld();
-            if (!world.IsInside(animal.cell) || !world.GetCell(animal.cell).IsAccessible()) continue;
+            const World& world = simulation.Map();
+            if (!world.IsInside(animal.cell) || !world.At(animal.cell).IsAccessible()) continue;
             simulation.AddAnimal(animal.kind, animal.cell);
         }
         Publish();

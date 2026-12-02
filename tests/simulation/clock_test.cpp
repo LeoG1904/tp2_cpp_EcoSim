@@ -8,7 +8,7 @@ using namespace ecosim;
 
 TEST_CASE("Vitesse x1 : une génération par seconde", "[clock]") {
     SimulationClock clock;
-    REQUIRE(clock.GetSpeed() == 1);
+    REQUIRE(clock.Speed() == 1);
     REQUIRE(clock.Advance(1.0) == 1);
 }
 
@@ -38,7 +38,7 @@ TEST_CASE("Les fractions de génération sont conservées", "[clock]") {
 TEST_CASE("Vitesse non supportée refusée", "[clock]") {
     SimulationClock clock;
     REQUIRE_THROWS_AS(clock.SetSpeed(3), std::invalid_argument);
-    REQUIRE(clock.GetSpeed() == 1);
+    REQUIRE(clock.Speed() == 1);
 }
 
 TEST_CASE("La pause ignore le temps ecoule sans perdre la fraction deja accumulee", "[clock]") {
@@ -60,7 +60,7 @@ TEST_CASE("Tab parcourt les vitesses puis revient a x1", "[clock]") {
     SimulationClock clock;
     for (const int expected : {2, 5, 10, 1}) {
         clock.CycleSpeed();
-        REQUIRE(clock.GetSpeed() == expected);
+        REQUIRE(clock.Speed() == expected);
     }
 }
 

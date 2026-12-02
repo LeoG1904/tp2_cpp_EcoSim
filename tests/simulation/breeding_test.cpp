@@ -18,10 +18,10 @@ namespace {
             animals.push_back(std::make_unique<Species>(animals.size() + 1, CellAt(point), energy));
             Animal& animal = *animals.back();
             animal.Place(point, 0.0);
-            animal.SetSex(sex);
+            animal.SetGender(sex);
             // Vieillir coute de l'energie : on la rend avant le test.
             for (int i = 0; i < age; ++i) animal.SpendGeneration();
-            animal.ReceiveMeal(std::max(0, energy - animal.GetEnergy()));
+            animal.ReceiveMeal(std::max(0, energy - animal.Energy()));
             return animal;
         }
     };
@@ -60,13 +60,13 @@ TEST_CASE("Un couple se forme au contact, avec le male libre le plus proche", "[
     Animal& alone = meadow.Add<Deer>({9.0, 9.0}, Sex::Female);
     GridHabitat habitat{meadow.world, meadow.animals, meadow.stats};
     habitat.FormCouples();
-    REQUIRE(female.GetPartner() == &near);
-    REQUIRE(near.GetPartner() == &female);
-    REQUIRE(far.GetPartner() == nullptr);
-    REQUIRE(alone.GetPartner() == nullptr);
+    REQUIRE(female.Partner() == &near);
+    REQUIRE(near.Partner() == &female);
+    REQUIRE(far.Partner() == nullptr);
+    REQUIRE(alone.Partner() == nullptr);
 
     female.StartPath(); // nouvelle generation
-    REQUIRE(female.GetPartner() == nullptr);
+    REQUIRE(female.Partner() == nullptr);
 }
 
 TEST_CASE("Un animal pret se dirige vers un partenaire eloigne", "[breeding]") {
@@ -85,7 +85,7 @@ TEST_CASE("Au-dela de sa portee de recherche, il ne le repere pas", "[breeding]"
     Animal& female = meadow.Add<Deer>({2.0, 2.0}, Sex::Female);
     meadow.Add<Deer>({2.0 + Animal::MateSight + 1.0, 2.0}, Sex::Male);
     const GridHabitat habitat{meadow.world, meadow.animals, meadow.stats};
-    REQUIRE_FALSE(habitat.NearestMate(female, female.GetLocation(), Animal::MateSight).has_value());
+    REQUIRE_FALSE(habitat.NearestMate(female, female.Location(), Animal::MateSight).has_value());
 }
 
 TEST_CASE("Un animal seul ne se reproduit jamais", "[breeding]") {
@@ -126,7 +126,7 @@ TEST_CASE("Le male et la femelle se reposent le meme nombre de generations", "[b
 
 TEST_CASE("La taille d'une portee depend de l'espece", "[breeding]") {
     for (const AnimalKind kind : {AnimalKind::Deer, AnimalKind::Rabbit}) {
-        const SpeciesTraits traits = SpeciesOf(kind).create(1, {0, 0}, 50, {})->GetTraits();
+        const SpeciesTraits traits = SpeciesOf(kind).create(1, {0, 0}, 50, {})->Characteristics();
         std::set<std::size_t> sizes;
         for (std::uint32_t seed = 1; seed <= 40; ++seed) sizes.insert(Born(kind, seed));
         CAPTURE(SpeciesOf(kind).name);

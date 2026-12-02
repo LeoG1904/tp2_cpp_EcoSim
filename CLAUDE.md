@@ -88,6 +88,8 @@ La première configuration télécharge Catch2. `EcoSim.exe` ouvre une fenêtre 
 - `std::wstring` et littéraux `L"…"` réservés aux appels Windows ; la conversion des textes
   se fait uniquement dans `src/render/gdi/canvas.cpp`.
 - Aucun `new` ni `delete`.
+- Un accesseur porte le nom de ce qu'il donne, sans `Get` (`energy.Energy()`, `world.At(p)`) ; un mutateur garde `Set`.
+  Le nom d'un type ou d'une constante de la classe ne peut pas servir : voir la liste dans le README (`Gender`, `Genome`, `CellUnder`…).
 - Une fonction qui renvoie un résultat sans rien modifier (accesseur, fonction const, fabrique) est `[[nodiscard]]`.
   Un accesseur qui ne fait que lire un membre est `noexcept` (jamais une fonction virtuelle : ses redéfinitions devraient l'être aussi).
   Un modèle est contraint par un concept dès que son type ou son comparateur a des exigences.

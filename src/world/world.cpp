@@ -68,17 +68,17 @@ namespace {
 
     /// @brief Les groupes de prairies reliées par un côté, chacun sous forme de liste de cases.
     std::vector<std::vector<ecosim::Position>> PrairieRegions(const ecosim::World& world) {
-        const int width = world.GetWidth();
-        std::vector<bool> seen(static_cast<std::size_t>(width) * world.GetHeight(), false);
+        const int width = world.Width();
+        std::vector<bool> seen(static_cast<std::size_t>(width) * world.Height(), false);
         const auto visit = [&](const ecosim::Position cell, std::vector<ecosim::Position>& region) {
             const auto index = static_cast<std::size_t>(cell.y) * width + cell.x;
-            if (seen[index] || !world.GetCell(cell).IsAccessible()) return;
+            if (seen[index] || !world.At(cell).IsAccessible()) return;
             seen[index] = true;
             region.push_back(cell);
         };
 
         std::vector<std::vector<ecosim::Position>> regions;
-        for (int y = 0; y < world.GetHeight(); ++y) {
+        for (int y = 0; y < world.Height(); ++y) {
             for (int x = 0; x < width; ++x) {
                 std::vector<ecosim::Position> region;
                 visit({x, y}, region);
@@ -123,11 +123,11 @@ namespace {
         for (auto region = regions.begin(); region != regions.end(); ++region) {
             if (region == largest) continue;
             for (const ecosim::Position cell : *region) {
-                bool low = altitude[static_cast<std::size_t>(cell.y) * world.GetWidth() + cell.x] < median;
+                bool low = altitude[static_cast<std::size_t>(cell.y) * world.Width() + cell.x] < median;
                 // Un terrain que l'utilisateur a mis à 0 % n'est jamais ajouté.
                 if (waterPercent == 0) low = false;
                 if (obstaclePercent == 0) low = true;
-                world.GetCell(cell) = ecosim::Cell{low ? ecosim::Terrain::Eau : ecosim::Terrain::Obstacle};
+                world.At(cell) = ecosim::Cell{low ? ecosim::Terrain::Eau : ecosim::Terrain::Obstacle};
             }
         }
     }
@@ -139,15 +139,15 @@ namespace {
     void RaiseLand(ecosim::World& world, const std::span<const double> altitude, const int reliefLevels) {
         if (reliefLevels == 0) return;
         const auto cellAt = [&world](const std::size_t index) {
-            return ecosim::Position{static_cast<int>(index % world.GetWidth()),
-                                    static_cast<int>(index / world.GetWidth())};
+            return ecosim::Position{static_cast<int>(index % world.Width()),
+                                    static_cast<int>(index / world.Width())};
         };
         std::vector<std::size_t> land = Ascending(altitude);
         std::erase_if(land, [&](const std::size_t index) {
-            return world.GetCell(cellAt(index)).GetTerrain() == ecosim::Terrain::Eau;
+            return world.At(cellAt(index)).Ground() == ecosim::Terrain::Eau;
         });
         for (std::size_t rank = 0; rank < land.size(); ++rank) {
-            world.GetCell(cellAt(land[rank])).SetElevation(
+            world.At(cellAt(land[rank])).SetElevation(
                 static_cast<int>(rank * (reliefLevels + 1) / land.size()));
         }
     }
@@ -181,17 +181,17 @@ namespace {
         for (std::size_t rank = 0; rank < count; ++rank) {
             const int vegetation = count < 2 ? Cell::MaxVegetation / 2
                 : static_cast<int>(rank * Cell::MaxVegetation / (count - 1));
-            world.GetCell(cellAt(dryToWet[rank])) = Cell{Terrain::Prairie, vegetation};
+            world.At(cellAt(dryToWet[rank])) = Cell{Terrain::Prairie, vegetation};
         }
         // Les cases les plus basses sont noyées, les plus hautes sont des obstacles.
         const std::vector<std::size_t> lowToHigh = Ascending(altitude);
         const std::size_t water = (count * waterPercent + 50) / 100;
         const std::size_t obstacles = std::min(count - water, (count * obstaclePercent + 50) / 100);
         for (std::size_t i = 0; i < water; ++i) {
-            world.GetCell(cellAt(lowToHigh[i])) = Cell{Terrain::Eau};
+            world.At(cellAt(lowToHigh[i])) = Cell{Terrain::Eau};
         }
         for (std::size_t i = count - obstacles; i < count; ++i) {
-            world.GetCell(cellAt(lowToHigh[i])) = Cell{Terrain::Obstacle};
+            world.At(cellAt(lowToHigh[i])) = Cell{Terrain::Obstacle};
         }
         const double share = LargestShare(world);
         return {std::move(world), std::move(altitude), share};
@@ -202,11 +202,11 @@ namespace ecosim {
     Cell::Cell(const Terrain terrain, const int vegetation)
         : terrain{terrain}, vegetation{std::clamp(vegetation, 0, MaxVegetation)} {}
 
-    Terrain Cell::GetTerrain() const noexcept { return terrain; }
-    int Cell::GetVegetation() const noexcept { return vegetation; }
+    Terrain Cell::Ground() const noexcept { return terrain; }
+    int Cell::Vegetation() const noexcept { return vegetation; }
     void Cell::SetVegetation(const int value) { vegetation = std::clamp(value, 0, MaxVegetation); }
     bool Cell::IsAccessible() const noexcept { return terrain == Terrain::Prairie; }
-    int Cell::GetElevation() const noexcept { return elevation; }
+    int Cell::Elevation() const noexcept { return elevation; }
     void Cell::SetElevation(const int value) { elevation = std::clamp(value, 0, MaxElevation); }
 
     World::World(const int width, const int height)
@@ -214,8 +214,8 @@ namespace ecosim {
           height{ValidDimension(height)},
           cells(static_cast<std::size_t>(width) * static_cast<std::size_t>(height)) {}
 
-    int World::GetWidth() const noexcept { return width; }
-    int World::GetHeight() const noexcept { return height; }
+    int World::Width() const noexcept { return width; }
+    int World::Height() const noexcept { return height; }
 
     bool World::IsInside(const Position position) const {
         return position.x >= 0 && position.x < width && position.y >= 0 && position.y < height;
@@ -223,11 +223,11 @@ namespace ecosim {
 
     bool World::IsWalkable(const Point point) const {
         const Position cell = CellAt(point);
-        return IsInside(cell) && GetCell(cell).IsAccessible();
+        return IsInside(cell) && At(cell).IsAccessible();
     }
 
-    Cell& World::GetCell(const Position position) { return cells[Index(position)]; }
-    const Cell& World::GetCell(const Position position) const { return cells[Index(position)]; }
+    Cell& World::At(const Position position) { return cells[Index(position)]; }
+    const Cell& World::At(const Position position) const { return cells[Index(position)]; }
 
     std::vector<Position> World::Neighbors(const Position position) const {
         constexpr std::array<Position, 4> offsets{{{0, -1}, {0, 1}, {-1, 0}, {1, 0}}};
@@ -251,7 +251,7 @@ namespace ecosim {
     }
 
     WaterRoutes::WaterRoutes(const World& world)
-        : width{world.GetWidth()}, height{world.GetHeight()},
+        : width{world.Width()}, height{world.Height()},
           steps(static_cast<std::size_t>(width) * height, Unreachable) {
         const auto index = [this](const Position cell) {
             return static_cast<std::size_t>(cell.y) * width + cell.x;
@@ -260,9 +260,9 @@ namespace ecosim {
         std::vector<Position> queue;
         for (int y = 0; y < height; ++y) {
             for (int x = 0; x < width; ++x) {
-                if (!world.GetCell({x, y}).IsAccessible()) continue;
+                if (!world.At({x, y}).IsAccessible()) continue;
                 const bool bank = std::ranges::any_of(world.Neighbors({x, y}), [&world](const Position next) {
-                    return world.GetCell(next).GetTerrain() == Terrain::Eau;
+                    return world.At(next).Ground() == Terrain::Eau;
                 });
                 if (!bank) continue;
                 steps[index({x, y})] = 0;
@@ -272,7 +272,7 @@ namespace ecosim {
         for (std::size_t head = 0; head < queue.size(); ++head) {
             const Position cell = queue[head];
             for (const Position next : world.Neighbors(cell)) {
-                if (!world.GetCell(next).IsAccessible() || steps[index(next)] != Unreachable) continue;
+                if (!world.At(next).IsAccessible() || steps[index(next)] != Unreachable) continue;
                 steps[index(next)] = steps[index(cell)] + 1;
                 queue.push_back(next);
             }

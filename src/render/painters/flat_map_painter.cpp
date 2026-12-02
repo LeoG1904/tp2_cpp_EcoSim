@@ -19,19 +19,19 @@ import ecosim.flat_scene;
 namespace {
     /// @brief Couleur d'une case sans tenir compte de sa hauteur, selon le terrain et l'herbe.
     ecosim::Color TerrainColor(const ecosim::Cell& cell) {
-        switch (cell.GetTerrain()) {
+        switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {60, 120, 200};
             case ecosim::Terrain::Obstacle: return {90, 90, 90};
             case ecosim::Terrain::Prairie: break;
         }
-        const double ratio = static_cast<double>(ecosim::ShownVegetation(cell.GetVegetation()))
+        const double ratio = static_cast<double>(ecosim::ShownVegetation(cell.Vegetation()))
                              / ecosim::Cell::MaxVegetation;
         return {static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
     }
 
     /// @brief Couleur d'une case en 2D : son terrain, éclairci selon son palier.
     ecosim::Color ColorOf(const ecosim::Cell& cell) {
-        return ecosim::LevelTint(TerrainColor(cell), cell.GetElevation());
+        return ecosim::LevelTint(TerrainColor(cell), cell.Elevation());
     }
 
     /// @brief Dessine l'ombre au pied d'une case plus haute, à l'intérieur de la case basse.
@@ -41,13 +41,13 @@ namespace {
     /// @param area Rectangle de la case basse, en pixels.
     void DrawSlopeShadows(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::Position cell,
                           const ecosim::UiRect area) {
-        const int elevation = world.GetCell(cell).GetElevation();
+        const int elevation = world.At(cell).Elevation();
         const int thickness = std::max(1, area.width / 9);
         // La couleur de la case assombrie : une ombre, et non un mur.
-        const ecosim::Color base = ColorOf(world.GetCell(cell));
+        const ecosim::Color base = ColorOf(world.At(cell));
         const ecosim::Color shade{base.red * 3 / 5, base.green * 3 / 5, base.blue * 3 / 5};
         for (const ecosim::Position neighbor : world.Neighbors(cell)) {
-            if (world.GetCell(neighbor).GetElevation() <= elevation) continue;
+            if (world.At(neighbor).Elevation() <= elevation) continue;
             ecosim::UiRect shadow = area;
             if (neighbor.x != cell.x) {
                 shadow.width = thickness;
@@ -75,7 +75,7 @@ namespace {
     void DrawCell(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view,
                   const ecosim::Position cell) {
         const ecosim::UiRect area = CellArea(view, cell);
-        canvas.Fill(area, ColorOf(world.GetCell(cell)));
+        canvas.Fill(area, ColorOf(world.At(cell)));
         DrawSlopeShadows(canvas, world, cell, area);
     }
 
@@ -102,7 +102,7 @@ namespace {
             for (int x = 0; x < wide; ++x) {
                 const auto cell = view.PickCell({left + x, top + y});
                 if (!cell) continue;
-                const ecosim::Color color = ColorOf(world.GetCell(*cell));
+                const ecosim::Color color = ColorOf(world.At(*cell));
                 pixels[static_cast<std::size_t>(y) * wide + x] =
                     static_cast<std::uint32_t>(color.red << 16 | color.green << 8 | color.blue);
             }
@@ -168,7 +168,7 @@ namespace {
 namespace ecosim {
     void GroundCache::Update(Canvas& canvas, const World& world, const FlatView& view) {
         const std::array<double, 3> placed{view.CellSize(), view.ScreenX(0.0), view.ScreenY(0.0)};
-        const std::array<int, 2> size{world.GetWidth(), world.GetHeight()};
+        const std::array<int, 2> size{world.Width(), world.Height()};
         // Comparer les cases coûte bien moins que les dessiner. Une case de plus tout autour : ses voisines font des ombres.
         const CellRange visible = view.VisibleCells();
         const CellRange read{std::max(0, visible.left - 1), std::max(0, visible.top - 1),
@@ -176,10 +176,10 @@ namespace ecosim {
         current.clear();
         for (int y = read.top; y < read.bottom; ++y) {
             for (int x = read.left; x < read.right; ++x) {
-                const Cell& cell = world.GetCell(Position{x, y});
+                const Cell& cell = world.At(Position{x, y});
                 const Color color = ColorOf(cell);
                 current.push_back(static_cast<std::uint32_t>(color.red << 24 | color.green << 16
-                                                             | color.blue << 8 | cell.GetElevation()));
+                                                             | color.blue << 8 | cell.Elevation()));
             }
         }
         const bool resized = !image || image->Width() != canvas.Width() || image->Height() != canvas.Height();

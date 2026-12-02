@@ -14,8 +14,8 @@ namespace {
     // Une bande de prairie, avec de l'eau sur la case la plus a l'ouest.
     World Strip(const int length) {
         World world{length, 1};
-        world.GetCell({0, 0}) = Cell{Terrain::Eau};
-        for (int x = 1; x < length; ++x) world.GetCell({x, 0}).SetVegetation(Cell::MaxVegetation);
+        world.At({0, 0}) = Cell{Terrain::Eau};
+        for (int x = 1; x < length; ++x) world.At({x, 0}).SetVegetation(Cell::MaxVegetation);
         return world;
     }
 
@@ -27,8 +27,8 @@ namespace {
 TEST_CASE("Le chemin vers l'eau contourne les obstacles case par case", "[thirst]") {
     // Un mur separe la gauche et la droite, sauf sur la derniere ligne.
     World world{5, 4};
-    world.GetCell({0, 0}) = Cell{Terrain::Eau};
-    for (int y = 0; y < 3; ++y) world.GetCell({2, y}) = Cell{Terrain::Obstacle};
+    world.At({0, 0}) = Cell{Terrain::Eau};
+    for (int y = 0; y < 3; ++y) world.At({2, y}) = Cell{Terrain::Obstacle};
     const WaterRoutes routes{world};
 
     REQUIRE(routes.CanDrink({1, 0}));
@@ -45,7 +45,7 @@ TEST_CASE("Le chemin vers l'eau contourne les obstacles case par case", "[thirst
     while (const auto next = routes.NextStep(here)) {
         const Position cell = CellAt(*next);
         REQUIRE(std::abs(cell.x - here.x) + std::abs(cell.y - here.y) == 1);
-        REQUIRE(world.GetCell(cell).IsAccessible());
+        REQUIRE(world.At(cell).IsAccessible());
         REQUIRE(*routes.StepsToDrink(cell) == --steps);
         here = cell;
     }
@@ -55,15 +55,15 @@ TEST_CASE("Le chemin vers l'eau contourne les obstacles case par case", "[thirst
 TEST_CASE("Sans eau accessible, la soif reste active et finit par tuer", "[thirst]") {
     // De l'eau entouree d'obstacles ne touche aucune prairie.
     World closed{3, 3};
-    for (const Position cell : {Position{1, 0}, Position{0, 1}}) closed.GetCell(cell) = Cell{Terrain::Obstacle};
-    closed.GetCell({0, 0}) = Cell{Terrain::Eau};
+    for (const Position cell : {Position{1, 0}, Position{0, 1}}) closed.At(cell) = Cell{Terrain::Obstacle};
+    closed.At({0, 0}) = Cell{Terrain::Eau};
     const WaterRoutes routes{closed};
     REQUIRE_FALSE(routes.StepsToDrink({2, 2}).has_value());
     REQUIRE_FALSE(routes.NextStep({2, 2}).has_value());
 
     World dry{4, 4};
     for (int y = 0; y < 4; ++y) {
-        for (int x = 0; x < 4; ++x) dry.GetCell({x, y}).SetVegetation(Cell::MaxVegetation);
+        for (int x = 0; x < 4; ++x) dry.At({x, y}).SetVegetation(Cell::MaxVegetation);
     }
     Simulation simulation{std::move(dry), std::mt19937{1}};
     REQUIRE(simulation.HasThirst());
@@ -80,16 +80,16 @@ TEST_CASE("Sans eau accessible, la soif reste active et finit par tuer", "[thirs
 
 TEST_CASE("Un animal assoiffe a soif sous le seuil, boit, et meurt a zero", "[thirst]") {
     Deer deer{1, {3, 0}};
-    REQUIRE(deer.GetHydration() == Animal::MaxHydration);
+    REQUIRE(deer.Hydration() == Animal::MaxHydration);
     REQUIRE_FALSE(deer.IsThirsty());
     Dry(deer, (Animal::MaxHydration - Animal::ThirstThreshold) / Deer::Traits.waterLoss);
-    REQUIRE(deer.GetHydration() > Animal::ThirstThreshold);
+    REQUIRE(deer.Hydration() > Animal::ThirstThreshold);
     Dry(deer, 1);
     REQUIRE(deer.IsThirsty());
     deer.Drink();
-    REQUIRE(deer.GetHydration() == Animal::MaxHydration);
+    REQUIRE(deer.Hydration() == Animal::MaxHydration);
     Dry(deer, Animal::MaxHydration);
-    REQUIRE(deer.GetHydration() == 0);
+    REQUIRE(deer.Hydration() == 0);
     REQUIRE_FALSE(deer.IsAlive());
 }
 
@@ -97,11 +97,11 @@ TEST_CASE("Un nouveau-ne commence avec moins d'eau et nait assoiffe", "[thirst]"
     const Deer mother{1, {3, 0}};
     const auto child = mother.CreateOffspring(2, Sex::Male);
     REQUIRE(Animal::NewbornHydration == 50);
-    REQUIRE(child->GetHydration() == Animal::NewbornHydration);
+    REQUIRE(child->Hydration() == Animal::NewbornHydration);
     REQUIRE(child->IsThirsty());
-    REQUIRE(mother.GetHydration() == Animal::MaxHydration);
+    REQUIRE(mother.Hydration() == Animal::MaxHydration);
     child->Drink();
-    REQUIRE(child->GetHydration() == Animal::MaxHydration);
+    REQUIRE(child->Hydration() == Animal::MaxHydration);
 }
 
 TEST_CASE("Un animal assoiffe ne se reproduit pas", "[thirst]") {
@@ -112,8 +112,8 @@ TEST_CASE("Un animal assoiffe ne se reproduit pas", "[thirst]") {
     animals.push_back(std::make_unique<Deer>(2, Position{5, 0}, Animal::MaxEnergy));
     Animal& female = *animals[0];
     Animal& male = *animals[1];
-    female.SetSex(Sex::Female);
-    male.SetSex(Sex::Male);
+    female.SetGender(Sex::Female);
+    male.SetGender(Sex::Male);
     for (int i = 0; i < Animal::AdultAge; ++i) {
         female.SpendGeneration();
         male.SpendGeneration();
@@ -126,13 +126,13 @@ TEST_CASE("Un animal assoiffe ne se reproduit pas", "[thirst]") {
     REQUIRE_FALSE(male.CanReproduce());
     REQUIRE_FALSE(female.CanBreedWith(male));
     GridHabitat habitat{world, animals, stats};
-    REQUIRE_FALSE(habitat.NearestMate(female, female.GetLocation(), Animal::MateSight).has_value());
+    REQUIRE_FALSE(habitat.NearestMate(female, female.Location(), Animal::MateSight).has_value());
     habitat.FormCouples();
-    REQUIRE(female.GetPartner() == nullptr);
+    REQUIRE(female.Partner() == nullptr);
 
     male.Drink();
     habitat.FormCouples();
-    REQUIRE(female.GetPartner() == &male);
+    REQUIRE(female.Partner() == &male);
 }
 
 TEST_CASE("Les petits naissent desalteres quand la soif est coupee", "[thirst]") {
@@ -259,24 +259,24 @@ TEST_CASE("Sur des cartes generees, chaque prairie permet de marcher jusqu'a l'e
         std::mt19937 rng{seed};
         const World world = GenerateRandomWorld(42, 26, rng, 10, 20, 3);
         const WaterRoutes routes{world};
-        for (int y = 0; y < world.GetHeight(); ++y) {
-            for (int x = 0; x < world.GetWidth(); ++x) {
-                if (!world.GetCell({x, y}).IsAccessible()) continue;
+        for (int y = 0; y < world.Height(); ++y) {
+            for (int x = 0; x < world.Width(); ++x) {
+                if (!world.At({x, y}).IsAccessible()) continue;
                 const auto steps = routes.StepsToDrink({x, y});
                 REQUIRE(steps.has_value());
                 // Un cerf suit le chemin avec ses vrais deplacements, virages et obstacles compris.
                 Deer walker{1, {x, y}};
                 int ticks = 0;
                 const int limit = 40 + *steps * 40;
-                while (!routes.CanDrink(walker.GetPosition()) && ticks < limit) {
-                    const Point target = *routes.NextStep(walker.GetPosition());
-                    const double heading = std::atan2(target.y - walker.GetLocation().y,
-                                                      target.x - walker.GetLocation().x);
+                while (!routes.CanDrink(walker.CellUnder()) && ticks < limit) {
+                    const Point target = *routes.NextStep(walker.CellUnder());
+                    const double heading = std::atan2(target.y - walker.Location().y,
+                                                      target.x - walker.Location().x);
                     walker.Advance(world, {heading, 0.8}, ticks % TicksPerGeneration);
                     ++ticks;
                 }
                 INFO("graine " << seed << ", case " << x << ' ' << y << ", pas " << *steps);
-                REQUIRE(routes.CanDrink(walker.GetPosition()));
+                REQUIRE(routes.CanDrink(walker.CellUnder()));
             }
         }
     }

@@ -17,17 +17,17 @@ namespace {
 
 TEST_CASE("Deux herbivores partagent une case et mangent la végétation disponible", "[herbivore]") {
     World world{1, 1};
-    world.GetCell({0, 0}).SetVegetation(20);
+    world.At({0, 0}).SetVegetation(20);
     Simulation simulation{std::move(world), std::mt19937{1}, WithoutGenetics()};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
 
     simulation.Step();
 
-    REQUIRE(simulation.GetGeneration() == 1);
+    REQUIRE(simulation.Generation() == 1);
     REQUIRE(simulation.Count(AnimalKind::Deer) == 2);
     // 21 points d'herbe : un cerf en mange 12, l'autre 4, et les 5 derniers restent au sol.
-    REQUIRE(simulation.GetWorld().GetCell({0, 0}).GetVegetation() == 5);
+    REQUIRE(simulation.Map().At({0, 0}).Vegetation() == 5);
     const auto animals = simulation.Animals();
     REQUIRE(animals[0].energy + animals[1].energy == 62 + 54 - 2 * Deer::Traits.energyLoss);
     for (const auto& animal : animals) {
@@ -38,7 +38,7 @@ TEST_CASE("Deux herbivores partagent une case et mangent la végétation disponi
 
 TEST_CASE("Un herbivore rejoint une prairie voisine plus riche", "[herbivore]") {
     World world{2, 1};
-    world.GetCell({1, 0}).SetVegetation(50);
+    world.At({1, 0}).SetVegetation(50);
     Simulation simulation{std::move(world), std::mt19937{2}};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0});
 
@@ -60,7 +60,7 @@ TEST_CASE("Un herbivore meurt quand son énergie est épuisée", "[herbivore]") 
 
 TEST_CASE("La case doit être accessible même si plusieurs animaux peuvent l'occuper", "[herbivore]") {
     World world{1, 1};
-    world.GetCell({0, 0}) = Cell{Terrain::Eau};
+    world.At({0, 0}) = Cell{Terrain::Eau};
     Simulation simulation{std::move(world), std::mt19937{4}};
 
     REQUIRE_THROWS_AS(simulation.AddAnimal(AnimalKind::Deer, {0, 0}), std::invalid_argument);
@@ -69,7 +69,7 @@ TEST_CASE("La case doit être accessible même si plusieurs animaux peuvent l'oc
 
 TEST_CASE("La naissance cree des petits distincts qui attendent la generation suivante", "[herbivore]") {
     World world{1, 1};
-    world.GetCell({0, 0}).SetVegetation(100);
+    world.At({0, 0}).SetVegetation(100);
     SimulationSettings settings;
     settings.vegetationGrowth = 20;
     settings.species[AnimalKind::Deer].options.birthPercent = 100;
@@ -112,7 +112,7 @@ TEST_CASE("Le trajet d'une generation est continu et reste sur les prairies", "[
                 // Le pas de l'animal, plus au maximum la poussée d'une collision.
                 REQUIRE(Distance(animal.path[i - 1], animal.path[i])
                         <= Deer::Traits.speed / 100.0 / TicksPerGeneration + MaxPushPerSeparation + 1e-9);
-                REQUIRE(simulation.GetWorld().IsWalkable(animal.path[i]));
+                REQUIRE(simulation.Map().IsWalkable(animal.path[i]));
             }
             REQUIRE(animal.position == CellAt(animal.path.back()));
             previous[animal.id] = animal.path.back();

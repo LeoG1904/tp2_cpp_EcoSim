@@ -77,9 +77,9 @@ export namespace ecosim {
         Simulation(World world, std::mt19937 rng, const SimulationSettings& settings = {});
 
         /// @brief La carte, en lecture.
-        [[nodiscard]] const World& GetWorld() const noexcept;
+        [[nodiscard]] const World& Map() const noexcept;
         /// @brief Numéro de la génération actuelle.
-        [[nodiscard]] int GetGeneration() const noexcept;
+        [[nodiscard]] int Generation() const noexcept;
         /// @brief Nombre d'animaux vivants d'une espèce.
         [[nodiscard]] std::size_t Count(AnimalKind kind) const;
         /// @brief Vrai quand il ne reste plus aucun animal.

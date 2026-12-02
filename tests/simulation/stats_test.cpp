@@ -7,9 +7,9 @@ using namespace ecosim;
 
 TEST_CASE("La generation 0 mesure les animaux et la vegetation des prairies", "[stats]") {
     World world{3, 1};
-    world.GetCell({0, 0}).SetVegetation(30);
-    world.GetCell({1, 0}).SetVegetation(20);
-    world.GetCell({2, 0}) = Cell{Terrain::Eau, 90};
+    world.At({0, 0}).SetVegetation(30);
+    world.At({1, 0}).SetVegetation(20);
+    world.At({2, 0}) = Cell{Terrain::Eau, 90};
     Simulation simulation{std::move(world), std::mt19937{1}};
     simulation.AddAnimal(AnimalKind::Deer, {0, 0}, 40);
     simulation.AddAnimal(AnimalKind::Deer, {0, 0}, 60);
@@ -77,7 +77,7 @@ TEST_CASE("A chaque generation, effectifs = anciens + naissances - morts", "[sta
         Simulation simulation{std::move(world), std::mt19937{rng()}};
         simulation.Seed(AnimalKind::Deer, 60);
         simulation.Seed(AnimalKind::Wolf, 8);
-        while (!simulation.IsFinished() && simulation.GetGeneration() < 300) {
+        while (!simulation.IsFinished() && simulation.Generation() < 300) {
             const std::size_t herbivores = simulation.Count(AnimalKind::Deer);
             const std::size_t predators = simulation.Count(AnimalKind::Wolf);
             simulation.Step();

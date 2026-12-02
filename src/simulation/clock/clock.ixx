@@ -22,7 +22,7 @@ export namespace ecosim {
         /// @throws std::invalid_argument si elle n'est pas dans Speeds.
         void SetSpeed(int multiplier);
         /// @brief Multiplicateur actuel.
-        [[nodiscard]] int GetSpeed() const noexcept;
+        [[nodiscard]] int Speed() const noexcept;
         /// @brief Passe à la vitesse suivante, puis revient à la première.
         void CycleSpeed();
         /// @brief Met en pause ou reprend.

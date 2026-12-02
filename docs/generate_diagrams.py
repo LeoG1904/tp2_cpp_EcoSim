@@ -186,7 +186,7 @@ d.box("SimulationSettings", 60, 40, 250, ["eau, relief, soif, génétique…", "
 d.box("Simulation", 600, 40, 280, ["Step()", "AddAnimal(), Seed()", "Animals(), Count()"])
 d.box("SimulationStats", 1150, 40, 260, ["RecordBirth(), RecordDeath()", "History(), Total()"])
 
-d.box("World", 60, 300, 250, ["largeur, hauteur", "GetCell(), IsWalkable()"])
+d.box("World", 60, 300, 250, ["largeur, hauteur", "At(), IsWalkable()"])
 d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie", "position, direction, trajet", "caractéristiques, réglages, gènes",
                                  "Advance()", "Steer()  (abstraite)", "Act()  (abstraite)"], "abstraite", "abstract")
 d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe", "énergie, événements"], "structure")

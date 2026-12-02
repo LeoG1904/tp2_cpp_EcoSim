@@ -10,11 +10,11 @@ TEST_CASE("Les proportions de terrain sont respectees", "[settings]") {
     const World world = GenerateRandomWorld(20, 20, rng, 0, 0);
     for (int y = 0; y < 20; ++y) {
         for (int x = 0; x < 20; ++x) {
-            REQUIRE(world.GetCell({x, y}).GetTerrain() == Terrain::Prairie);
+            REQUIRE(world.At({x, y}).Ground() == Terrain::Prairie);
         }
     }
     const World lake = GenerateRandomWorld(5, 5, rng, 100, 0);
-    REQUIRE(lake.GetCell({2, 2}).GetTerrain() == Terrain::Eau);
+    REQUIRE(lake.At({2, 2}).Ground() == Terrain::Eau);
     REQUIRE_THROWS_AS(GenerateRandomWorld(5, 5, rng, 60, 50), std::invalid_argument);
 }
 
@@ -29,7 +29,7 @@ TEST_CASE("La simulation applique la repousse et les caracteristiques de l'espec
 
     // 50 au départ, 12 mangés, 1 perdu.
     REQUIRE(simulation.Animals().front().energy == 61);
-    REQUIRE(simulation.GetWorld().GetCell({0, 0}).GetVegetation() == 8);
+    REQUIRE(simulation.Map().At({0, 0}).Vegetation() == 8);
 }
 
 TEST_CASE("Chaque proie nourrit le predateur selon sa taille", "[settings]") {
@@ -60,7 +60,7 @@ TEST_CASE("La chance de naissance peut etre nulle ou certaine, et s'herite", "[s
     REQUIRE(after(100) <= 2 + Deer::Traits.litterMax);
 
     const Deer parent{1, {0, 0}, 90, {.birthPercent = 100}};
-    REQUIRE(parent.CreateOffspring(2, Sex::Female)->GetOptions().birthPercent == 100);
+    REQUIRE(parent.CreateOffspring(2, Sex::Female)->Options().birthPercent == 100);
 }
 
 TEST_CASE("Changer la taille adapte les populations et garde les autres reglages", "[settings]") {

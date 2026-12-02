@@ -17,14 +17,14 @@ namespace ecosim {
 
     void Herbivore::BeginGeneration(std::mt19937& rng) {
         alert = false;
-        if (const int reflex = GetOptions().instinct; reflex > 0) {
+        if (const int reflex = Options().instinct; reflex > 0) {
             std::bernoulli_distribution react{std::min(reflex, 100) / 100.0};
             alert = react(rng);
         }
     }
 
     Steering Herbivore::Steer(const Habitat& habitat, DecisionRng& rng) const {
-        const Point here = GetLocation();
+        const Point here = Location();
         if (alert) {
             // Chaque chasseur repousse, d'autant plus fort qu'il est proche.
             double awayX = 0.0;
@@ -43,21 +43,21 @@ namespace ecosim {
         // Bien nourri, il part à la recherche d'un partenaire.
         if (const std::optional<Steering> courtship = SeekMate(habitat)) return *courtship;
 
-        const World& world = habitat.GetWorld();
-        if (world.GetCell(GetPosition()).GetVegetation() >= grazingVegetation) {
-            return {GetHeading() + Jitter(rng, 0.8), 0.2};
+        const World& world = habitat.Map();
+        if (world.At(CellUnder()).Vegetation() >= grazingVegetation) {
+            return {Heading() + Jitter(rng, 0.8), 0.2};
         }
         // Huit directions à deux distances : de l'herbe riche, proche et devant soi.
         std::uniform_real_distribution<double> hesitation{0.0, 12.0};
         double bestScore = -std::numeric_limits<double>::infinity();
-        double bestHeading = GetHeading() + std::numbers::pi;
+        double bestHeading = Heading() + std::numbers::pi;
         for (int direction = 0; direction < 8; ++direction) {
-            const double angle = GetHeading() + direction * std::numbers::pi / 4.0;
-            const double turn = std::abs(std::remainder(angle - GetHeading(), 2.0 * std::numbers::pi));
+            const double angle = Heading() + direction * std::numbers::pi / 4.0;
+            const double turn = std::abs(std::remainder(angle - Heading(), 2.0 * std::numbers::pi));
             for (const double reach : {Seen(FoodSight) / 2.0, Seen(FoodSight)}) {
                 const Point target{here.x + std::cos(angle) * reach, here.y + std::sin(angle) * reach};
                 if (!world.IsWalkable(target)) continue;
-                const double score = world.GetCell(CellAt(target)).GetVegetation()
+                const double score = world.At(CellAt(target)).Vegetation()
                                    - 5.0 * reach - 6.0 * turn + hesitation(rng);
                 if (score > bestScore) {
                     bestScore = score;
@@ -70,13 +70,13 @@ namespace ecosim {
 
     void Herbivore::Act(Habitat& habitat, const int tick) {
         if (tick != TicksPerGeneration - 1) return;
-        Cell& cell = habitat.GetWorld().GetCell(GetPosition());
+        Cell& cell = habitat.Map().At(CellUnder());
         if (!cell.IsAccessible()) return;
-        const int reachable = std::max(0, cell.GetVegetation() - ungrazableVegetation);
+        const int reachable = std::max(0, cell.Vegetation() - ungrazableVegetation);
         // Un grand herbivore prend de plus grosses bouchées.
-        const int bite = GetTraits().foodEnergy * GetGenes().size / Genes::Normal;
-        const int consumed = std::min({bite, reachable, GetMaxEnergy() - GetEnergy()});
-        cell.SetVegetation(cell.GetVegetation() - consumed);
+        const int bite = Characteristics().foodEnergy * Genome().size / Genes::Normal;
+        const int consumed = std::min({bite, reachable, EnergyCapacity() - Energy()});
+        cell.SetVegetation(cell.Vegetation() - consumed);
         ReceiveMeal(consumed);
     }
 }

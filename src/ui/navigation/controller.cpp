@@ -333,7 +333,7 @@ namespace ecosim {
         if (!cell) return UiAction::None;
         if (placing) {
             // Sur l'eau ou un obstacle, il ne se passe rien.
-            if (!world || !world->IsInside(*cell) || !world->GetCell(*cell).IsAccessible()) return UiAction::None;
+            if (!world || !world->IsInside(*cell) || !world->At(*cell).IsAccessible()) return UiAction::None;
             placement = AnimalPlacement{*placing, *cell};
             return UiAction::AddAnimal;
         }

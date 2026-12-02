@@ -19,8 +19,8 @@ namespace {
         int mealPercent{100};
         std::optional<Point> partner;
 
-        World& GetWorld() override { return world; }
-        const World& GetWorld() const override { return world; }
+        World& Map() override { return world; }
+        const World& Map() const override { return world; }
         std::optional<Point> NearestPrey(const Animal&, const Point from,
                                          const double radius) const override {
             return Closest(from, radius);
@@ -68,43 +68,43 @@ namespace {
 
 TEST_CASE("Chaque espece se nourrit a sa facon", "[species]") {
     FakeHabitat habitat;
-    habitat.world.GetCell({6, 6}).SetVegetation(80);
+    habitat.world.At({6, 6}).SetVegetation(80);
     habitat.prey = {{6.7, 6.5}};
     Deer herbivore{1, {6, 6}};
     Wolf predator{2, {6, 6}};
 
     herbivore.Act(habitat, 0);
-    REQUIRE(herbivore.GetEnergy() == 50); // il ne mange qu'au dernier petit pas
+    REQUIRE(herbivore.Energy() == 50); // il ne mange qu'au dernier petit pas
     herbivore.Act(habitat, TicksPerGeneration - 1);
-    REQUIRE(herbivore.GetEnergy() == 62);
+    REQUIRE(herbivore.Energy() == 62);
 
     predator.Act(habitat, 3);
     predator.Act(habitat, 4); // une seule capture par generation
-    REQUIRE(predator.GetEnergy() == 75);
+    REQUIRE(predator.Energy() == 75);
     REQUIRE(habitat.captures == 1);
 }
 
 TEST_CASE("Un lapin offre un repas deux fois plus petit qu'un cerf", "[species]") {
     const Deer deer{1, {0, 0}};
     const Rabbit rabbit{2, {0, 0}};
-    REQUIRE(deer.GetTraits().mealPercent == 100);
-    REQUIRE(rabbit.GetTraits().mealPercent == 50);
+    REQUIRE(deer.Characteristics().mealPercent == 100);
+    REQUIRE(rabbit.Characteristics().mealPercent == 50);
 
     FakeHabitat habitat;
     habitat.prey = {{6.7, 6.5}};
-    habitat.mealPercent = rabbit.GetTraits().mealPercent;
+    habitat.mealPercent = rabbit.Characteristics().mealPercent;
     Wolf predator{3, {6, 6}};
     predator.Act(habitat, 0);
-    REQUIRE(predator.GetEnergy()
+    REQUIRE(predator.Energy()
             == 50 + Wolf::Traits.foodEnergy * Rabbit::Traits.mealPercent / 100);
 }
 
 TEST_CASE("Sur une herbe rase, le lapin reste et le cerf repart", "[species]") {
     FakeHabitat habitat;
     const int shortGrass = (Rabbit::GrazingThreshold + Deer::GrazingThreshold) / 2;
-    for (int y = 0; y < habitat.world.GetHeight(); ++y) {
-        for (int x = 0; x < habitat.world.GetWidth(); ++x) {
-            habitat.world.GetCell({x, y}).SetVegetation(shortGrass);
+    for (int y = 0; y < habitat.world.Height(); ++y) {
+        for (int x = 0; x < habitat.world.Width(); ++x) {
+            habitat.world.At({x, y}).SetVegetation(shortGrass);
         }
     }
     DecisionRng rng{1};
@@ -115,21 +115,21 @@ TEST_CASE("Sur une herbe rase, le lapin reste et le cerf repart", "[species]") {
 
 TEST_CASE("L'herbe au ras du sol reste aux lapins", "[species]") {
     FakeHabitat habitat;
-    habitat.world.GetCell({6, 6}).SetVegetation(Deer::UngrazableVegetation);
+    habitat.world.At({6, 6}).SetVegetation(Deer::UngrazableVegetation);
     Deer deer{1, {6, 6}};
     Rabbit rabbit{2, {6, 6}};
     deer.Act(habitat, TicksPerGeneration - 1);
-    REQUIRE(deer.GetEnergy() == Animal::StartingEnergy);
+    REQUIRE(deer.Energy() == Animal::StartingEnergy);
     rabbit.Act(habitat, TicksPerGeneration - 1);
-    REQUIRE(rabbit.GetEnergy() == Animal::StartingEnergy + Deer::UngrazableVegetation);
-    REQUIRE(habitat.world.GetCell({6, 6}).GetVegetation() == 0);
+    REQUIRE(rabbit.Energy() == Animal::StartingEnergy + Deer::UngrazableVegetation);
+    REQUIRE(habitat.world.At({6, 6}).Vegetation() == 0);
 }
 
 TEST_CASE("Le petit d'un lapin est un lapin", "[species]") {
     const Rabbit parent{4, {0, 0}, 90};
     const auto child = parent.CreateOffspring(5, Sex::Male);
-    REQUIRE(child->GetKind() == AnimalKind::Rabbit);
-    REQUIRE(child->GetTraits() == Rabbit::Traits);
+    REQUIRE(child->Kind() == AnimalKind::Rabbit);
+    REQUIRE(child->Characteristics() == Rabbit::Traits);
 }
 
 TEST_CASE("Le loup mange cerfs et lapins, le renard seulement les lapins", "[species]") {
@@ -148,8 +148,8 @@ TEST_CASE("Le loup mange cerfs et lapins, le renard seulement les lapins", "[spe
 TEST_CASE("Le petit d'un renard est un renard", "[species]") {
     const Fox parent{4, {0, 0}, 90};
     const auto child = parent.CreateOffspring(5, Sex::Female);
-    REQUIRE(child->GetKind() == AnimalKind::Fox);
-    REQUIRE(child->GetTraits() == Fox::Traits);
+    REQUIRE(child->Kind() == AnimalKind::Fox);
+    REQUIRE(child->Characteristics() == Fox::Traits);
 }
 
 TEST_CASE("Les cerfs et les lapins sont des proies, pas les chasseurs", "[species]") {
@@ -164,9 +164,9 @@ TEST_CASE("Les cerfs et les lapins sont des proies, pas les chasseurs", "[specie
 TEST_CASE("Un descendant connait son parent et nait aupres de lui", "[species]") {
     Deer parent{7, {0, 0}, 90};
     parent.Place({0.2, 0.8}, 1.0);
-    REQUIRE_FALSE(parent.GetParentId().has_value());
+    REQUIRE_FALSE(parent.ParentId().has_value());
     const auto child = parent.CreateOffspring(8, Sex::Male);
-    REQUIRE(child->GetSex() == Sex::Male);
-    REQUIRE(child->GetParentId() == 7);
-    REQUIRE(child->GetLocation() == parent.GetLocation());
+    REQUIRE(child->Gender() == Sex::Male);
+    REQUIRE(child->ParentId() == 7);
+    REQUIRE(child->Location() == parent.Location());
 }

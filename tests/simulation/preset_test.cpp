@@ -14,7 +14,7 @@ namespace {
         SimulationSettings settings = PresetSettings(preset, width, height);
         settings.workersEnabled = workers;
         Simulation simulation = CreateRandomSimulation(width, height, settings, seed);
-        while (!simulation.IsFinished() && simulation.GetGeneration() < generations) simulation.Step();
+        while (!simulation.IsFinished() && simulation.Generation() < generations) simulation.Step();
         return simulation;
     }
 

@@ -126,7 +126,7 @@ namespace {
 
     /// @brief La hauteur du dessus d'une case.
     double TopOf(const ecosim::World& world, const ecosim::Position cell) {
-        return world.GetCell(cell).GetElevation() * ecosim::LevelHeight;
+        return world.At(cell).Elevation() * ecosim::LevelHeight;
     }
 
     /// @brief Ajoute les flancs visibles d'une case : ceux qui dominent une voisine, ou le bord de la carte, du côté de la caméra.
@@ -157,7 +157,7 @@ namespace {
             if (!side.faces) continue;
             const double bottom = world.IsInside(side.neighbor) ? TopOf(world, side.neighbor) : 0.0;
             if (bottom >= top) continue;
-            const Color soil = Shade(ecosim::LevelTint({112, 86, 56}, world.GetCell(cell).GetElevation()),
+            const Color soil = Shade(ecosim::LevelTint({112, 86, 56}, world.At(cell).Elevation()),
                                      side.light);
             AddFace(context, std::array<Vec3, 4>{{{side.from.first, bottom, side.from.second},
                                                   {side.to.first, bottom, side.to.second},
@@ -200,12 +200,12 @@ namespace {
 
     /// @brief Couleur du sol selon le terrain et l'herbe.
     Color GroundColor(const ecosim::Cell& cell) {
-        switch (cell.GetTerrain()) {
+        switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {55, 112, 190};
             case ecosim::Terrain::Obstacle: return {78, 78, 74};
             case ecosim::Terrain::Prairie: break;
         }
-        const double ratio = static_cast<double>(cell.GetVegetation()) / ecosim::Cell::MaxVegetation;
+        const double ratio = static_cast<double>(cell.Vegetation()) / ecosim::Cell::MaxVegetation;
         return {static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
     }
 
@@ -424,9 +424,9 @@ namespace {
     /// @param selected Case choisie, le cas échéant.
     void AddGround(const Context& context, const ecosim::World& world, const ecosim::Position position,
                    const std::optional<ecosim::Position> selected) {
-        const ecosim::Cell& cell = world.GetCell(position);
+        const ecosim::Cell& cell = world.At(position);
         const double ground = TopOf(world, position);
-        const Color color = ecosim::LevelTint(GroundColor(cell), cell.GetElevation());
+        const Color color = ecosim::LevelTint(GroundColor(cell), cell.Elevation());
         AddCliffs(context, world, position);
         if (selected == position) {
             AddTile(context, position.x, position.y, 0.0, ground, {255, 255, 255}, FaceKind::Selection);
@@ -449,7 +449,7 @@ namespace {
 
     /// @brief Le rang d'une case dans le tableau des cases, rangées ligne par ligne.
     std::size_t IndexOf(const ecosim::World& world, const ecosim::Position cell) {
-        return static_cast<std::size_t>(cell.y) * world.GetWidth() + cell.x;
+        return static_cast<std::size_t>(cell.y) * world.Width() + cell.x;
     }
 
     /// @brief Tout ce qu'une image de la scène lit sans le modifier : il est rempli une fois par Build et partagé par ses étapes.
@@ -593,12 +593,12 @@ namespace ecosim {
     void SceneBuilder::State::ArrangeCells(const SceneInputs& in) {
         const World& world = in.world;
         order.clear();
-        order.reserve(static_cast<std::size_t>(world.GetWidth()) * static_cast<std::size_t>(world.GetHeight()));
+        order.reserve(static_cast<std::size_t>(world.Width()) * static_cast<std::size_t>(world.Height()));
         flat = true;
-        for (int z = 0; z < world.GetHeight(); ++z) {
-            for (int x = 0; x < world.GetWidth(); ++x) {
+        for (int z = 0; z < world.Height(); ++z) {
+            for (int x = 0; x < world.Width(); ++x) {
                 order.push_back({x, z});
-                flat = flat && world.GetCell(order.back()).GetElevation() == 0;
+                flat = flat && world.At(order.back()).Elevation() == 0;
             }
         }
         // Avec du relief, les cases sont rangées de la plus lointaine à la plus proche. Cet écart en
@@ -637,11 +637,11 @@ namespace ecosim {
                 // le sol voisin ne le recouvre pas, mais une hauteur placée devant lui le cache.
                 std::size_t group = 0;
                 if (!flat && world.IsInside(CellAt(point))) {
-                    const int level = world.GetCell(CellAt(point)).GetElevation();
+                    const int level = world.At(CellAt(point)).Elevation();
                     for (const double dx : {-BodyReach, 0.0, BodyReach}) {
                         for (const double dz : {-BodyReach, 0.0, BodyReach}) {
                             const Position under = CellAt({point.x + dx, point.y + dz});
-                            if (!world.IsInside(under) || world.GetCell(under).GetElevation() > level) continue;
+                            if (!world.IsInside(under) || world.At(under).Elevation() > level) continue;
                             group = std::max(group, groupOf[IndexOf(world, under)]);
                         }
                     }
@@ -660,11 +660,11 @@ namespace ecosim {
         carried.resize(order.size());
         RunInPackets(in.workers, order.size(), [&](const std::size_t first, const std::size_t last) {
             for (std::size_t rank = first; rank < last; ++rank) {
-                const Cell& cell = in.world.GetCell(order[rank]);
+                const Cell& cell = in.world.At(order[rank]);
                 std::size_t count = 0;
-                if (cell.GetTerrain() == Terrain::Prairie) {
-                    count = static_cast<std::size_t>(GrassTuftCount(cell.GetVegetation()));
-                } else if (cell.GetTerrain() == Terrain::Obstacle) {
+                if (cell.Ground() == Terrain::Prairie) {
+                    count = static_cast<std::size_t>(GrassTuftCount(cell.Vegetation()));
+                } else if (cell.Ground() == Terrain::Obstacle) {
                     count = 1;
                 }
                 carried[rank] = static_cast<std::uint8_t>(count);
@@ -694,13 +694,13 @@ namespace ecosim {
         RunInPackets(in.workers, order.size(), [&](const std::size_t first, const std::size_t last) {
             for (std::size_t rank = first; rank < last; ++rank) {
                 const Position position = order[rank];
-                const Cell& cell = world.GetCell(position);
+                const Cell& cell = world.At(position);
                 Object* slots = content[GroupOfRank(rank)].data() + placeOf[rank];
                 const double ground = TopOf(world, position);
-                if (cell.GetTerrain() == Terrain::Prairie) {
-                    AddGrass(in.context, slots, position.x, position.y, cell.GetVegetation(), ground);
+                if (cell.Ground() == Terrain::Prairie) {
+                    AddGrass(in.context, slots, position.x, position.y, cell.Vegetation(), ground);
                 }
-                if (cell.GetTerrain() == Terrain::Obstacle) {
+                if (cell.Ground() == Terrain::Obstacle) {
                     const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, ground + 0.55, 0.0,
                                    {132, 132, 126}, FaceKind::Obstacle, std::nullopt};
                     slots[0].distance = SquaredDistance(in.context.eye, {rock.x, ground + 0.27, rock.z});

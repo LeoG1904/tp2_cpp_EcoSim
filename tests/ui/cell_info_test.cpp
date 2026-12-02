@@ -8,8 +8,8 @@ using namespace ecosim;
 
 TEST_CASE("Le panneau decrit le terrain et les animaux de la case", "[cell_info]") {
     World world{2, 1};
-    world.GetCell({0, 0}).SetVegetation(42);
-    world.GetCell({1, 0}) = Cell{Terrain::Eau};
+    world.At({0, 0}).SetVegetation(42);
+    world.At({1, 0}) = Cell{Terrain::Eau};
     SimulationSettings plain;
     plain.geneticsEnabled = false;
     Simulation simulation{std::move(world), std::mt19937{1}, plain};
@@ -44,7 +44,7 @@ TEST_CASE("Soif coupee, le panneau ne parle pas d'eau", "[cell_info]") {
 
 TEST_CASE("Le panneau precise le palier au-dessus du sol", "[cell_info]") {
     World world{1, 1};
-    world.GetCell({0, 0}).SetElevation(2);
+    world.At({0, 0}).SetElevation(2);
     Simulation simulation{std::move(world), std::mt19937{1}};
     REQUIRE(DescribeCell(simulation.Snapshot(), {0, 0})[1] == "Terrain : Prairie, palier 2");
 }

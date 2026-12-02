@@ -34,7 +34,7 @@ namespace {
         SimulationSnapshot snapshot = simulation.Snapshot();
         if (flat) {
             for (int z = 0; z < height; ++z) {
-                for (int x = 0; x < width; ++x) snapshot.world.GetCell({x, z}).SetElevation(0);
+                for (int x = 0; x < width; ++x) snapshot.world.At({x, z}).SetElevation(0);
             }
         }
         return snapshot;
@@ -76,8 +76,8 @@ TEST_CASE("Un constructeur réutilise ses tampons sans changer le résultat", "[
     SceneBuilder together;
     SceneBuilder alone;
     for (const SimulationSnapshot* snapshot : {&large, &small, &level, &large, &level, &small}) {
-        const int width = snapshot->world.GetWidth();
-        const int height = snapshot->world.GetHeight();
+        const int width = snapshot->world.Width();
+        const int height = snapshot->world.Height();
         const OrbitCamera camera = Turned(width, height, 0.7, 0.1);
         const auto expected = BuildScene(snapshot->world, snapshot->animals, 0.5, camera, Screen, std::nullopt);
         CAPTURE(width, height);

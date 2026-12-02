@@ -118,7 +118,7 @@ namespace ecosim {
             if (x < 0.0 || z < 0.0 || x >= mapWidth || z >= mapHeight) continue;
             const Position cell{static_cast<int>(x), static_cast<int>(z)};
             // Le rayon est arrivé à cette hauteur dans une case au moins aussi haute : il la touche.
-            if (!world || level == 0 || world->GetCell(cell).GetElevation() >= level) return cell;
+            if (!world || level == 0 || world->At(cell).Elevation() >= level) return cell;
         }
         return std::nullopt;
     }

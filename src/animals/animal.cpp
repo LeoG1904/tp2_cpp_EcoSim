@@ -17,7 +17,7 @@ namespace {
         const ecosim::Position b = ecosim::CellAt(to);
         if (a.x == b.x || a.y == b.y) return true;
         const auto open = [&world](const ecosim::Position cell) {
-            return world.IsInside(cell) && world.GetCell(cell).IsAccessible();
+            return world.IsInside(cell) && world.At(cell).IsAccessible();
         };
         return open({a.x, b.y}) || open({b.x, a.y});
     }
@@ -67,18 +67,18 @@ namespace ecosim {
         return child;
     }
 
-    const Genes& Animal::GetGenes() const noexcept { return genes; }
+    const Genes& Animal::Genome() const noexcept { return genes; }
 
-    void Animal::SetGenes(const Genes& value) {
+    void Animal::SetGenome(const Genes& value) {
         const auto bounded = [](const int gene) { return std::clamp(gene, Genes::Minimum, Genes::Maximum); };
         genes = {bounded(value.speed), bounded(value.vision), bounded(value.size)};
-        energy = std::min(energy, GetMaxEnergy());
+        energy = std::min(energy, EnergyCapacity());
     }
 
-    int Animal::GetMaxEnergy() const noexcept { return MaxEnergy * genes.size / Genes::Normal; }
-    double Animal::GetBodyRadius() const noexcept { return traits.bodyRadius * genes.size / Genes::Normal; }
-    int Animal::GetReproductionEnergy() const noexcept { return traits.reproductionEnergy * genes.size / Genes::Normal; }
-    int Animal::GetUpkeepPercent() const {
+    int Animal::EnergyCapacity() const noexcept { return MaxEnergy * genes.size / Genes::Normal; }
+    double Animal::BodyRadius() const noexcept { return traits.bodyRadius * genes.size / Genes::Normal; }
+    int Animal::ReproductionEnergy() const noexcept { return traits.reproductionEnergy * genes.size / Genes::Normal; }
+    int Animal::UpkeepPercent() const {
         return Genes::Normal + (genes.speed - Genes::Normal) + (genes.vision - Genes::Normal) / 2
                + (genes.size - Genes::Normal);
     }
@@ -96,23 +96,23 @@ namespace ecosim {
         path.fill(location);
     }
 
-    std::uint64_t Animal::GetId() const noexcept { return id; }
-    std::optional<std::uint64_t> Animal::GetParentId() const noexcept { return parentId; }
-    Sex Animal::GetSex() const noexcept { return sex; }
-    void Animal::SetSex(const Sex value) { sex = value; }
-    Animal* Animal::GetPartner() const noexcept { return partner; }
-    Point Animal::GetLocation() const noexcept { return location; }
-    Position Animal::GetPosition() const { return CellAt(location); }
-    double Animal::GetHeading() const noexcept { return heading; }
-    const Path& Animal::GetPath() const noexcept { return path; }
-    int Animal::GetAge() const noexcept { return age; }
-    int Animal::GetEnergy() const noexcept { return energy; }
-    int Animal::GetHydration() const noexcept { return hydration; }
+    std::uint64_t Animal::Id() const noexcept { return id; }
+    std::optional<std::uint64_t> Animal::ParentId() const noexcept { return parentId; }
+    Sex Animal::Gender() const noexcept { return sex; }
+    void Animal::SetGender(const Sex value) { sex = value; }
+    Animal* Animal::Partner() const noexcept { return partner; }
+    Point Animal::Location() const noexcept { return location; }
+    Position Animal::CellUnder() const { return CellAt(location); }
+    double Animal::Heading() const noexcept { return heading; }
+    const Path& Animal::Trajectory() const noexcept { return path; }
+    int Animal::Age() const noexcept { return age; }
+    int Animal::Energy() const noexcept { return energy; }
+    int Animal::Hydration() const noexcept { return hydration; }
     bool Animal::IsThirsty() const noexcept { return hydration <= ThirstThreshold; }
     void Animal::Drink() { hydration = MaxHydration; }
     void Animal::LoseWater() { hydration = std::max(0, hydration - traits.waterLoss); }
-    const SpeciesTraits& Animal::GetTraits() const noexcept { return traits; }
-    const AnimalOptions& Animal::GetOptions() const noexcept { return options; }
+    const SpeciesTraits& Animal::Characteristics() const noexcept { return traits; }
+    const AnimalOptions& Animal::Options() const noexcept { return options; }
     bool Animal::IsAlive() const noexcept { return energy > 0 && hydration > 0 && age < traits.maxAge; }
 
     void Animal::Place(const Point point, const double direction) {
@@ -142,8 +142,8 @@ namespace ecosim {
                 const Point slope{location.x + std::cos(angle) * ClimbReach,
                                   location.y + std::sin(angle) * ClimbReach};
                 const bool climbing = world.IsWalkable(slope)
-                    && world.GetCell(CellAt(slope)).GetElevation()
-                           > world.GetCell(CellAt(location)).GetElevation();
+                    && world.At(CellAt(slope)).Elevation()
+                           > world.At(CellAt(location)).Elevation();
                 const double step = climbing ? length * ClimbPace : length;
                 const Point next{location.x + std::cos(angle) * step,
                                  location.y + std::sin(angle) * step};
@@ -186,7 +186,7 @@ namespace ecosim {
 
     void Animal::SpendGeneration() {
         ++age;
-        energyDebt += traits.energyLoss * GetUpkeepPercent();
+        energyDebt += traits.energyLoss * UpkeepPercent();
         energy = std::max(0, energy - energyDebt / 100);
         energyDebt %= 100;
         if (restLeft > 0) --restLeft;
@@ -195,11 +195,11 @@ namespace ecosim {
 
     bool Animal::CanReproduce() const {
         return IsAlive() && !IsThirsty() && age >= AdultAge && restLeft == 0
-               && energy >= GetReproductionEnergy();
+               && energy >= ReproductionEnergy();
     }
 
     bool Animal::CanBreedWith(const Animal& other) const {
-        return GetKind() == other.GetKind() && sex != other.sex && CanReproduce() && other.CanReproduce();
+        return Kind() == other.Kind() && sex != other.sex && CanReproduce() && other.CanReproduce();
     }
 
     void Animal::PairWith(Animal& other) {
@@ -211,7 +211,7 @@ namespace ecosim {
         energy = std::max(0, energy - ReproductionCost);
         restLeft = traits.breedingRest;
     }
-    void Animal::ReceiveMeal(const int amount) { energy = std::min(GetMaxEnergy(), energy + amount); }
+    void Animal::ReceiveMeal(const int amount) { energy = std::min(EnergyCapacity(), energy + amount); }
 
     bool Animal::IsPrey() const { return false; }
     bool Animal::Eats(AnimalKind) const { return false; }

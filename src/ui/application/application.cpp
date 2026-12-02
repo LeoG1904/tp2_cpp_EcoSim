@@ -114,7 +114,7 @@ namespace ecosim {
         const RunnerState state = runner->State();
         // En attendant la suite, les animaux restent au bout du trajet connu au lieu de le rejouer.
         const double progress = state.busy || due > 0 ? 1.0 : clock.Progress();
-        view.DrawSimulation(*state.snapshot, {clock.GetSpeed(), clock.IsPaused(), progress,
+        view.DrawSimulation(*state.snapshot, {clock.Speed(), clock.IsPaused(), progress,
                                               state.timing, state.threadsUsed, state.threadsAvailable,
                                               CurrentBenchmark()});
         return true;

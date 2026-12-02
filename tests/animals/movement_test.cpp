@@ -13,7 +13,7 @@ namespace {
         Species animal{1, {2, 6}};
         animal.Place({2.5, 6.5}, 0.0);
         for (int tick = 0; tick < TicksPerGeneration; ++tick) animal.Advance(world, {0.0, pace}, tick);
-        return Distance({2.5, 6.5}, animal.GetLocation());
+        return Distance({2.5, 6.5}, animal.Location());
     }
 }
 
@@ -29,22 +29,22 @@ TEST_CASE("Un animal tourne progressivement", "[movement]") {
     Deer animal{1, {6, 6}};
     animal.Place({6.5, 6.5}, 0.0);
     animal.Advance(world, {3.0, 1.0}, 0);
-    REQUIRE(animal.GetHeading() == Catch::Approx(Animal::MaxTurnPerTick));
+    REQUIRE(animal.Heading() == Catch::Approx(Animal::MaxTurnPerTick));
 }
 
 TEST_CASE("Un animal contourne un obstacle sans jamais y entrer", "[movement]") {
     World world{5, 3};
-    world.GetCell({2, 1}) = Cell{Terrain::Obstacle};
+    world.At({2, 1}) = Cell{Terrain::Obstacle};
     Wolf animal{1, {0, 1}};
     animal.Place({1.5, 1.5}, 0.0);
     for (int generation = 0; generation < 3; ++generation) {
         animal.StartPath();
         for (int tick = 0; tick < TicksPerGeneration; ++tick) {
             animal.Advance(world, {0.0, 1.0}, tick);
-            REQUIRE(world.IsWalkable(animal.GetLocation()));
+            REQUIRE(world.IsWalkable(animal.Location()));
         }
     }
-    REQUIRE(Distance({1.5, 1.5}, animal.GetLocation()) > 0.5);
+    REQUIRE(Distance({1.5, 1.5}, animal.Location()) > 0.5);
 }
 
 TEST_CASE("Monter ralentit un animal, descendre non", "[movement]") {
@@ -52,12 +52,12 @@ TEST_CASE("Monter ralentit un animal, descendre non", "[movement]") {
     const auto travel = [](const int leftLevel, const int rightLevel) {
         World world{12, 12};
         for (int y = 0; y < 12; ++y) {
-            for (int x = 0; x < 12; ++x) world.GetCell({x, y}).SetElevation(x < 3 ? leftLevel : rightLevel);
+            for (int x = 0; x < 12; ++x) world.At({x, y}).SetElevation(x < 3 ? leftLevel : rightLevel);
         }
         Deer animal{1, {2, 6}};
         animal.Place({2.5, 6.5}, 0.0);
         for (int tick = 0; tick < TicksPerGeneration; ++tick) animal.Advance(world, {0.0, 1.0}, tick);
-        return Distance({2.5, 6.5}, animal.GetLocation());
+        return Distance({2.5, 6.5}, animal.Location());
     };
     const double flat = travel(0, 0);
     REQUIRE(flat == Catch::Approx(Deer::Traits.speed / 100.0));

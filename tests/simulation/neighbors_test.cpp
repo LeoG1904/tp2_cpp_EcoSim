@@ -43,19 +43,19 @@ TEST_CASE("La recherche des voisins donne les memes animaux qu'une recherche com
     for (int query = 0; query < 4000; ++query) {
         const Point from{x(rng), y(rng)};
         // Une fois sur deux, un loup est exactement a la limite du rayon.
-        const double radius = query % 2 == 0 ? Distance(from, wolves[pick(rng)]->GetLocation()) : reach(rng);
+        const double radius = query % 2 == 0 ? Distance(from, wolves[pick(rng)]->Location()) : reach(rng);
         std::vector<Point> threats;
         std::vector<Point> mates;
         for (const Animal* wolf : wolves) {
-            if (Distance(from, wolf->GetLocation()) > radius) continue;
-            threats.push_back(wolf->GetLocation());
+            if (Distance(from, wolf->Location()) > radius) continue;
+            threats.push_back(wolf->Location());
             // Un loup ne se compte pas parmi ses congeneres.
-            if (wolf != wolves.front()) mates.push_back(wolf->GetLocation());
+            if (wolf != wolves.front()) mates.push_back(wolf->Location());
         }
         CAPTURE(query, from.x, from.y, radius);
         REQUIRE(Sorted(habitat.ThreatsNear(rabbit, from, radius)) == Sorted(threats));
         REQUIRE(Sorted(habitat.MatesNear(*wolves.front(), from, radius)) == Sorted(mates));
-        const bool rabbitSeen = Distance(from, rabbit.GetLocation()) <= radius;
+        const bool rabbitSeen = Distance(from, rabbit.Location()) <= radius;
         REQUIRE(habitat.NearestPrey(*wolves.front(), from, radius).has_value() == rabbitSeen);
     }
 }

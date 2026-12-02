@@ -70,7 +70,7 @@ export namespace ecosim {
 
     /// @brief Le patrimoine d'un animal : chaque gène est un pourcentage de la valeur normale de son espèce.
     ///
-    /// Tout avantage a un prix : la vitesse, la vue et la taille augmentent l'énergie perdue (Animal::GetUpkeepPercent).
+    /// Tout avantage a un prix : la vitesse, la vue et la taille augmentent l'énergie perdue (Animal::UpkeepPercent).
     /// @ingroup moteur
     struct Genes {
         /// @brief Plus petite valeur d'un gène.
@@ -173,9 +173,9 @@ export namespace ecosim {
     public:
         virtual ~Habitat() = default;
         /// @brief La carte, modifiable (pour brouter).
-        virtual World& GetWorld() = 0;
+        virtual World& Map() = 0;
         /// @brief La carte, en lecture.
-        [[nodiscard]] virtual const World& GetWorld() const = 0;
+        [[nodiscard]] virtual const World& Map() const = 0;
         /// @brief La proie la plus proche que ce chasseur mange (Animal::Eats), s'il y en a une dans le rayon.
         /// @param hunter Chasseur qui cherche.
         /// @param from Centre de la recherche.
@@ -249,47 +249,47 @@ export namespace ecosim {
         Animal& operator=(const Animal&) = delete;
 
         /// @brief Identifiant unique.
-        [[nodiscard]] std::uint64_t GetId() const noexcept;
+        [[nodiscard]] std::uint64_t Id() const noexcept;
         /// @brief Identifiant de la mère ; vide pour un animal placé au départ.
-        [[nodiscard]] std::optional<std::uint64_t> GetParentId() const noexcept;
+        [[nodiscard]] std::optional<std::uint64_t> ParentId() const noexcept;
         /// @brief Le sexe.
-        [[nodiscard]] Sex GetSex() const noexcept;
+        [[nodiscard]] Sex Gender() const noexcept;
         /// @brief Choisit le sexe, à la création de l'animal.
-        void SetSex(Sex value);
+        void SetGender(Sex value);
         /// @brief Le partenaire trouvé pendant cette génération, ou nullptr. Il n'est pas possédé et ne vaut que jusqu'à la fin de la génération.
-        [[nodiscard]] Animal* GetPartner() const noexcept;
+        [[nodiscard]] Animal* Partner() const noexcept;
         /// @brief Position libre actuelle.
-        [[nodiscard]] Point GetLocation() const noexcept;
+        [[nodiscard]] Point Location() const noexcept;
         /// @brief Case située sous l'animal.
-        [[nodiscard]] Position GetPosition() const;
+        [[nodiscard]] Position CellUnder() const;
         /// @brief Direction actuelle, en radians.
-        [[nodiscard]] double GetHeading() const noexcept;
+        [[nodiscard]] double Heading() const noexcept;
         /// @brief Trajet de la dernière génération.
-        [[nodiscard]] const Path& GetPath() const noexcept;
+        [[nodiscard]] const Path& Trajectory() const noexcept;
         /// @brief Âge, en générations.
-        [[nodiscard]] int GetAge() const noexcept;
+        [[nodiscard]] int Age() const noexcept;
         /// @brief Énergie restante.
-        [[nodiscard]] int GetEnergy() const noexcept;
+        [[nodiscard]] int Energy() const noexcept;
         /// @brief Hydratation restante, de 0 à MaxHydration ; elle ne baisse que si la soif est active.
-        [[nodiscard]] int GetHydration() const noexcept;
+        [[nodiscard]] int Hydration() const noexcept;
         /// @brief Vrai quand l'hydratation est tombée à ThirstThreshold ou moins.
         [[nodiscard]] bool IsThirsty() const noexcept;
         /// @brief Les caractéristiques de son espèce.
-        [[nodiscard]] const SpeciesTraits& GetTraits() const noexcept;
+        [[nodiscard]] const SpeciesTraits& Characteristics() const noexcept;
         /// @brief Ses gènes.
-        [[nodiscard]] const Genes& GetGenes() const noexcept;
+        [[nodiscard]] const Genes& Genome() const noexcept;
         /// @brief Choisit les gènes, à la création de l'animal ; chacun est ramené entre ses limites, et l'énergie sous la nouvelle réserve.
-        void SetGenes(const Genes& value);
+        void SetGenome(const Genes& value);
         /// @brief Réserve d'énergie de cet individu : MaxEnergy selon son gène de taille.
-        [[nodiscard]] int GetMaxEnergy() const noexcept;
+        [[nodiscard]] int EnergyCapacity() const noexcept;
         /// @brief Rayon de son corps, en cases, selon son gène de taille.
-        [[nodiscard]] double GetBodyRadius() const noexcept;
+        [[nodiscard]] double BodyRadius() const noexcept;
         /// @brief Énergie minimale pour qu'il se reproduise, selon son gène de taille.
-        [[nodiscard]] int GetReproductionEnergy() const noexcept;
+        [[nodiscard]] int ReproductionEnergy() const noexcept;
         /// @brief Part de l'énergie de base qu'il perd par génération, en % : 100 plus le surcoût de ses gènes ; la vue compte pour moitié.
-        [[nodiscard]] int GetUpkeepPercent() const;
+        [[nodiscard]] int UpkeepPercent() const;
         /// @brief Les réglages de cet individu, transmis à ses petits.
-        [[nodiscard]] const AnimalOptions& GetOptions() const noexcept;
+        [[nodiscard]] const AnimalOptions& Options() const noexcept;
         /// @brief Vrai s'il lui reste de l'énergie et de l'eau, et qu'il n'a pas atteint l'âge maximum.
         [[nodiscard]] bool IsAlive() const noexcept;
 
@@ -331,11 +331,11 @@ export namespace ecosim {
         /// @param id Identifiant du nouveau-né.
         /// @param sex Sexe du nouveau-né.
         [[nodiscard]] std::unique_ptr<Animal> CreateOffspring(std::uint64_t id, Sex sex) const;
-        /// @brief Gagne de l'énergie en mangeant, sans dépasser sa réserve (GetMaxEnergy).
+        /// @brief Gagne de l'énergie en mangeant, sans dépasser sa réserve (EnergyCapacity).
         void ReceiveMeal(int energy);
 
         /// @brief L'espèce de l'animal.
-        [[nodiscard]] virtual AnimalKind GetKind() const = 0;
+        [[nodiscard]] virtual AnimalKind Kind() const = 0;
         /// @brief Vrai pour une proie. Les proies jouent avant les chasseurs.
         [[nodiscard]] virtual bool IsPrey() const;
         /// @brief Vrai si les animaux de cette espèce font partie de son régime ; faux par défaut.

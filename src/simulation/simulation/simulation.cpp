@@ -9,11 +9,11 @@ import ecosim.grid_habitat;
 
 namespace ecosim {
     void GrowVegetation(World& world, const int growth) {
-        for (int y = 0; y < world.GetHeight(); ++y) {
-            for (int x = 0; x < world.GetWidth(); ++x) {
-                Cell& cell = world.GetCell(Position{x, y});
-                if (cell.GetTerrain() == Terrain::Prairie) {
-                    cell.SetVegetation(cell.GetVegetation() + growth);
+        for (int y = 0; y < world.Height(); ++y) {
+            for (int x = 0; x < world.Width(); ++x) {
+                Cell& cell = world.At(Position{x, y});
+                if (cell.Ground() == Terrain::Prairie) {
+                    cell.SetVegetation(cell.Vegetation() + growth);
                 }
             }
         }
@@ -60,7 +60,7 @@ namespace ecosim {
         const std::size_t deciding = RunInPackets(workers.get(), movers.size(),
             [&](const std::size_t first, const std::size_t last) {
                 for (std::size_t i = first; i < last; ++i) {
-                    DecisionRng choice{DecisionSeed(decisionSeed, movers[i]->GetId(), generation, tick)};
+                    DecisionRng choice{DecisionSeed(decisionSeed, movers[i]->Id(), generation, tick)};
                     turn.decisions[i] = movers[i]->Steer(turn.habitat, choice);
                 }
             });
@@ -71,10 +71,10 @@ namespace ecosim {
             [&](const std::size_t first, const std::size_t last) {
                 for (std::size_t i = first; i < last; ++i) {
                     Animal& animal = *movers[i];
-                    turn.before[i] = animal.GetPosition();
+                    turn.before[i] = animal.CellUnder();
                     animal.Advance(world, turn.decisions[i], tick);
                     // Passer sur une berge suffit pour boire.
-                    if (thirst && water.CanDrink(animal.GetPosition())) animal.Drink();
+                    if (thirst && water.CanDrink(animal.CellUnder())) animal.Drink();
                 }
             });
         threadsUsed = std::max(threadsUsed, advancing);
@@ -109,7 +109,7 @@ namespace ecosim {
 
     void Simulation::GiveBirth(const Animal& mother, const Animal& father,
                                std::vector<std::unique_ptr<Animal>>& newborns) {
-        const SpeciesTraits& traits = mother.GetTraits();
+        const SpeciesTraits& traits = mother.Characteristics();
         std::uniform_int_distribution<int> litter{traits.litterMin, traits.litterMax};
         std::bernoulli_distribution female{0.5};
         const int size = litter(rng);
@@ -117,11 +117,11 @@ namespace ecosim {
             const Sex sex = female(rng) ? Sex::Female : Sex::Male;
             newborns.push_back(mother.CreateOffspring(nextId++, sex));
             if (HasGenetics()) {
-                newborns.back()->SetGenes(InheritGenes(mother.GetGenes(), father.GetGenes(), geneRng));
+                newborns.back()->SetGenome(InheritGenes(mother.Genome(), father.Genome(), geneRng));
             }
             // Sans la soif, personne ne boit : le petit naît désaltéré, sinon il resterait stérile.
             if (!HasThirst()) newborns.back()->Drink();
-            stats.RecordBirth(mother.GetKind());
+            stats.RecordBirth(mother.Kind());
         }
     }
 
@@ -139,9 +139,9 @@ namespace ecosim {
         std::vector<std::unique_ptr<Animal>> newborns;
         for (Animal* animal : living) {
             // La femelle d'un couple met la portée au monde, si son partenaire a survécu.
-            Animal* const partner = animal->GetPartner();
-            if (animal->GetSex() == Sex::Female && partner && partner->IsAlive() && animal->IsAlive()) {
-                std::bernoulli_distribution birth{animal->GetOptions().birthPercent / 100.0};
+            Animal* const partner = animal->Partner();
+            if (animal->Gender() == Sex::Female && partner && partner->IsAlive() && animal->IsAlive()) {
+                std::bernoulli_distribution birth{animal->Options().birthPercent / 100.0};
                 if (birth(rng)) {
                     GiveBirth(*animal, *partner, newborns);
                     animal->PayReproductionCost();
@@ -153,8 +153,8 @@ namespace ecosim {
         for (const Animal* animal : living) {
             if (!animal->IsAlive()) {
                 // Une seule cause est comptée : la faim, puis la soif, puis la vieillesse.
-                stats.RecordDeath(animal->GetKind(), animal->GetEnergy() <= 0 ? DeathCause::Starvation
-                    : animal->GetHydration() <= 0 ? DeathCause::Thirst : DeathCause::OldAge);
+                stats.RecordDeath(animal->Kind(), animal->Energy() <= 0 ? DeathCause::Starvation
+                    : animal->Hydration() <= 0 ? DeathCause::Thirst : DeathCause::OldAge);
             }
         }
 

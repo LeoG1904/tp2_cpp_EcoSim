@@ -13,10 +13,10 @@ TEST_CASE("Le catalogue decrit chaque espece de facon coherente", "[catalog]") {
         REQUIRE(static_cast<std::size_t>(info.kind) == i);
         REQUIRE_FALSE(info.name.empty());
         const auto animal = info.create(1, {0, 0}, 50, {info.defaultBirthPercent});
-        REQUIRE(animal->GetKind() == info.kind);
+        REQUIRE(animal->Kind() == info.kind);
         REQUIRE(animal->IsPrey() == info.canBeEaten);
-        REQUIRE(animal->GetTraits().bodyRadius == info.bodyRadius);
-        REQUIRE(animal->GetOptions().birthPercent == info.defaultBirthPercent);
+        REQUIRE(animal->Characteristics().bodyRadius == info.bodyRadius);
+        REQUIRE(animal->Options().birthPercent == info.defaultBirthPercent);
     }
 }
 

@@ -9,9 +9,9 @@ using namespace ecosim;
 namespace {
     int CountTerrain(const World& world, const Terrain terrain) {
         int count = 0;
-        for (int y = 0; y < world.GetHeight(); ++y) {
-            for (int x = 0; x < world.GetWidth(); ++x) {
-                count += world.GetCell({x, y}).GetTerrain() == terrain;
+        for (int y = 0; y < world.Height(); ++y) {
+            for (int x = 0; x < world.Width(); ++x) {
+                count += world.At({x, y}).Ground() == terrain;
             }
         }
         return count;
@@ -20,14 +20,14 @@ namespace {
     // Prairies atteintes en partant de la première, d'un côté à l'autre.
     int ReachablePrairies(const World& world) {
         std::vector<Position> reached;
-        for (int y = 0; y < world.GetHeight() && reached.empty(); ++y) {
-            for (int x = 0; x < world.GetWidth() && reached.empty(); ++x) {
-                if (world.GetCell({x, y}).IsAccessible()) reached.push_back({x, y});
+        for (int y = 0; y < world.Height() && reached.empty(); ++y) {
+            for (int x = 0; x < world.Width() && reached.empty(); ++x) {
+                if (world.At({x, y}).IsAccessible()) reached.push_back({x, y});
             }
         }
         for (std::size_t next = 0; next < reached.size(); ++next) {
             for (const Position neighbor : world.Neighbors(reached[next])) {
-                if (world.GetCell(neighbor).IsAccessible()
+                if (world.At(neighbor).IsAccessible()
                     && std::ranges::find(reached, neighbor) == reached.end()) {
                     reached.push_back(neighbor);
                 }
@@ -40,8 +40,8 @@ namespace {
 TEST_CASE("La carte générée a les dimensions demandées", "[generation]") {
     std::mt19937 rng{42};
     const World world = GenerateRandomWorld(30, 20, rng);
-    REQUIRE(world.GetWidth() == 30);
-    REQUIRE(world.GetHeight() == 20);
+    REQUIRE(world.Width() == 30);
+    REQUIRE(world.Height() == 20);
 }
 
 TEST_CASE("Même graine, même carte", "[generation]") {
@@ -52,10 +52,10 @@ TEST_CASE("Même graine, même carte", "[generation]") {
 
     for (int y = 0; y < 10; ++y) {
         for (int x = 0; x < 10; ++x) {
-            const Cell& ca = a.GetCell(Position{x, y});
-            const Cell& cb = b.GetCell(Position{x, y});
-            REQUIRE(ca.GetTerrain() == cb.GetTerrain());
-            REQUIRE(ca.GetVegetation() == cb.GetVegetation());
+            const Cell& ca = a.At(Position{x, y});
+            const Cell& cb = b.At(Position{x, y});
+            REQUIRE(ca.Ground() == cb.Ground());
+            REQUIRE(ca.Vegetation() == cb.Vegetation());
         }
     }
 }
@@ -102,10 +102,10 @@ TEST_CASE("L'eau forme des etendues au lieu de cases dispersees", "[generation]"
         const World world = GenerateRandomWorld(42, 26, rng, 10, 10);
         for (int y = 0; y < 26; ++y) {
             for (int x = 0; x < 42; ++x) {
-                if (world.GetCell({x, y}).GetTerrain() != Terrain::Eau) continue;
+                if (world.At({x, y}).Ground() != Terrain::Eau) continue;
                 for (const Position neighbor : world.Neighbors({x, y})) {
                     ++pairs;
-                    wetPairs += world.GetCell(neighbor).GetTerrain() == Terrain::Eau;
+                    wetPairs += world.At(neighbor).Ground() == Terrain::Eau;
                 }
             }
         }
@@ -122,10 +122,10 @@ TEST_CASE("L'herbe de depart varie doucement d'une case a l'autre", "[generation
     int pairs = 0;
     for (int y = 0; y < 26; ++y) {
         for (int x = 0; x < 42; ++x) {
-            total += world.GetCell({x, y}).GetVegetation();
+            total += world.At({x, y}).Vegetation();
             if (x == 0) continue;
-            difference += std::abs(world.GetCell({x, y}).GetVegetation()
-                                   - world.GetCell({x - 1, y}).GetVegetation());
+            difference += std::abs(world.At({x, y}).Vegetation()
+                                   - world.At({x - 1, y}).Vegetation());
             ++pairs;
         }
     }
@@ -145,14 +145,14 @@ TEST_CASE("Le relief ne change pas les terrains et decoupe la terre en paliers",
     REQUIRE(first == second);
 
     std::array<int, Cell::MaxElevation + 1> land{};
-    for (int y = 0; y < flat.GetHeight(); ++y) {
-        for (int x = 0; x < flat.GetWidth(); ++x) {
-            const Cell& cell = hilly.GetCell({x, y});
-            REQUIRE(flat.GetCell({x, y}).GetElevation() == 0);
-            REQUIRE(cell.GetTerrain() == flat.GetCell({x, y}).GetTerrain());
-            REQUIRE(cell.GetVegetation() == flat.GetCell({x, y}).GetVegetation());
-            if (cell.GetTerrain() == Terrain::Eau) REQUIRE(cell.GetElevation() == 0);
-            else ++land[cell.GetElevation()];
+    for (int y = 0; y < flat.Height(); ++y) {
+        for (int x = 0; x < flat.Width(); ++x) {
+            const Cell& cell = hilly.At({x, y});
+            REQUIRE(flat.At({x, y}).Elevation() == 0);
+            REQUIRE(cell.Ground() == flat.At({x, y}).Ground());
+            REQUIRE(cell.Vegetation() == flat.At({x, y}).Vegetation());
+            if (cell.Ground() == Terrain::Eau) REQUIRE(cell.Elevation() == 0);
+            else ++land[cell.Elevation()];
         }
     }
     // Quatre paliers de surfaces égales, à une case près, et rien au-dessus.
@@ -163,9 +163,9 @@ TEST_CASE("Le relief ne change pas les terrains et decoupe la terre en paliers",
 TEST_CASE("La hauteur reste dans ses limites", "[generation]") {
     Cell cell;
     cell.SetElevation(-2);
-    REQUIRE(cell.GetElevation() == 0);
+    REQUIRE(cell.Elevation() == 0);
     cell.SetElevation(99);
-    REQUIRE(cell.GetElevation() == Cell::MaxElevation);
+    REQUIRE(cell.Elevation() == Cell::MaxElevation);
 
     std::mt19937 rng{1};
     REQUIRE_THROWS_AS(GenerateRandomWorld(20, 20, rng, 10, 10, -1), std::invalid_argument);

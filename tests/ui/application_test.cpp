@@ -86,12 +86,12 @@ TEST_CASE("La confirmation fige la simulation et ignore les vitesses", "[applica
     scenario.input.next = {UiAction::None, 10, true};
     scenario.application.RunFrame(5.0);
     REQUIRE(scenario.Generation() == 0);
-    REQUIRE(scenario.application.Clock().GetSpeed() == 1);
+    REQUIRE(scenario.application.Clock().Speed() == 1);
 
     scenario.input.next = {UiAction::None, 10, false};
     scenario.application.RunFrame(0.1);
     scenario.application.WaitForSimulation();
-    REQUIRE(scenario.application.Clock().GetSpeed() == 10);
+    REQUIRE(scenario.application.Clock().Speed() == 10);
     REQUIRE(scenario.Generation() == 1);
 }
 
@@ -105,7 +105,7 @@ TEST_CASE("Recommencer remet le temps a zero et garde les reglages", "[applicati
     const int herbivores = scenario.application.Settings().species[AnimalKind::Deer].initialCount;
     scenario.Frame(UiAction::StartOrRestart);
     REQUIRE(scenario.Generation() == 0);
-    REQUIRE(scenario.application.Clock().GetSpeed() == 1);
+    REQUIRE(scenario.application.Clock().Speed() == 1);
     REQUIRE(scenario.application.CurrentSimulation()->Count(AnimalKind::Deer)
             == static_cast<std::size_t>(herbivores));
 }
@@ -129,8 +129,8 @@ TEST_CASE("La simulation prend la taille choisie", "[application]") {
     Scenario scenario;
     REQUIRE(scenario.application.Settings().mapWidth == 20);
     scenario.Frame(UiAction::StartOrRestart);
-    REQUIRE(scenario.application.CurrentSimulation()->world.GetWidth() == 20);
-    REQUIRE(scenario.application.CurrentSimulation()->world.GetHeight() == 12);
+    REQUIRE(scenario.application.CurrentSimulation()->world.Width() == 20);
+    REQUIRE(scenario.application.CurrentSimulation()->world.Height() == 12);
 }
 
 TEST_CASE("Une carte trop grande pour la memoire laisse sur l'accueil avec un message", "[application]") {

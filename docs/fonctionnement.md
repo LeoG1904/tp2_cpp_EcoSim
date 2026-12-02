@@ -208,7 +208,7 @@ Chaque animal porte trois gènes (ecosim::Genes), de 70 à 130 % de la valeur de
 
 - La **vitesse** allonge le trajet, la **vue** la distance de repérage, la **taille** le corps,
   la réserve, les bouchées, le repas offert au chasseur et le seuil de reproduction.
-- Chacun a un **prix** en énergie (ecosim::Animal::GetUpkeepPercent) : sans lui, tous les
+- Chacun a un **prix** en énergie (ecosim::Animal::UpkeepPercent) : sans lui, tous les
   animaux finiraient avec les valeurs les plus hautes.
 - Personne ne choisit les bons gènes : ceux qui permettent de vivre et d'avoir des petits se
   retrouvent simplement plus souvent. C'est la **sélection**.

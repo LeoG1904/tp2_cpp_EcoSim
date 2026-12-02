@@ -238,8 +238,8 @@ TEST_CASE("Un bouton d'ajout choisit l'espece, puis chaque clic sur une prairie 
     UiController controller{Width, Height, CellSize};
     SimulationSettings settings;
     World world{Width / CellSize, Height / CellSize};
-    world.GetCell({3, 4}) = Cell{Terrain::Eau};
-    world.GetCell({4, 4}) = Cell{Terrain::Obstacle};
+    world.At({3, 4}) = Cell{Terrain::Eau};
+    world.At({4, 4}) = Cell{Terrain::Obstacle};
     const auto click = [&](const RawInput& input) {
         return controller.Handle(input, false, false, settings, &world);
     };
@@ -314,7 +314,7 @@ TEST_CASE("En 3D aussi, un clic place l'animal sur la case visee, meme en hauteu
     SimulationSettings settings;
     World world{Width / CellSize, Height / CellSize};
     const Position hill{20, 12};
-    world.GetCell(hill).SetElevation(3);
+    world.At(hill).SetElevation(3);
     const auto click = [&](const RawInput& input) {
         return controller.Handle(input, false, false, settings, &world);
     };

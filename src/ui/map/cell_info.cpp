@@ -21,7 +21,7 @@ namespace {
 
 namespace ecosim {
     std::vector<std::string> DescribeCell(const SimulationSnapshot& simulation, const Position position) {
-        const Cell& cell = simulation.world.GetCell(position);
+        const Cell& cell = simulation.world.At(position);
         // Seuls les animaux de la case sont copiés.
         std::vector<AnimalSnapshot> present;
         std::ranges::copy_if(simulation.animals, std::back_inserter(present),
@@ -39,11 +39,11 @@ namespace ecosim {
             // Colonnes et lignes numérotées à partir de 1 pour l'affichage.
             std::format("Case : colonne {}, ligne {}", position.x + 1, position.y + 1),
             // La hauteur n'est précisée qu'au-dessus du sol.
-            cell.GetElevation() == 0
-                ? std::format("Terrain : {}", TerrainName(cell.GetTerrain()))
-                : std::format("Terrain : {}, palier {}", TerrainName(cell.GetTerrain()), cell.GetElevation()),
+            cell.Elevation() == 0
+                ? std::format("Terrain : {}", TerrainName(cell.Ground()))
+                : std::format("Terrain : {}, palier {}", TerrainName(cell.Ground()), cell.Elevation()),
             cell.IsAccessible()
-                ? std::format("Végétation : {} / {}", cell.GetVegetation(), Cell::MaxVegetation)
+                ? std::format("Végétation : {} / {}", cell.Vegetation(), Cell::MaxVegetation)
                 : std::string{"Inaccessible aux animaux"},
             counts,
         };

@@ -15,7 +15,7 @@ namespace {
 
 TEST_CASE("Le sol est dessine avant les volumes", "[scene3d]") {
     World world{6, 4};
-    world.GetCell({2, 1}) = Cell{Terrain::Obstacle};
+    world.At({2, 1}) = Cell{Terrain::Obstacle};
     const auto faces = BuildScene(world, {}, 1.0, OrbitCamera{6, 4}, Screen, std::nullopt);
 
     REQUIRE(CountFaces(faces, FaceKind::Ground) == 24);
@@ -30,17 +30,17 @@ TEST_CASE("Seul le relief ajoute des flancs", "[scene3d]") {
                           FaceKind::Cliff);
     };
     REQUIRE(cliffs() == 0);
-    world.GetCell({2, 2}).SetElevation(2);
+    world.At({2, 2}).SetElevation(2);
     // La caméra de départ est au sud, dans l'axe du milieu : elle ne voit que le flanc de devant.
     REQUIRE(cliffs() == 1);
-    world.GetCell({2, 3}).SetElevation(2);
+    world.At({2, 3}).SetElevation(2);
     // La case de devant cache le flanc de la première, qui n'a plus de raison d'être dessiné.
     REQUIRE(cliffs() == 1);
 }
 
 TEST_CASE("Une hauteur est dessinee apres ce qu'elle cache, et porte ses animaux", "[scene3d]") {
     World world{5, 7};
-    world.GetCell({2, 4}).SetElevation(4);
+    world.At({2, 4}).SetElevation(4);
     const auto sceneWith = [&world](const Point at) {
         Path path;
         path.fill(at);
@@ -67,7 +67,7 @@ TEST_CASE("Une hauteur est dessinee apres ce qu'elle cache, et porte ses animaux
         return top;
     };
     const int raised = highest(sceneWith({2.5, 4.5}));
-    world.GetCell({2, 4}).SetElevation(0);
+    world.At({2, 4}).SetElevation(0);
     REQUIRE(raised < highest(sceneWith({2.5, 4.5})));
 }
 
@@ -203,19 +203,19 @@ TEST_CASE("L'herbe ne pousse en 3D que sur les prairies, et suit la repousse", "
                           FaceKind::Grass);
     };
     World world{3, 3};
-    world.GetCell({0, 0}) = Cell{Terrain::Eau, 100};
-    world.GetCell({1, 0}) = Cell{Terrain::Obstacle, 100};
+    world.At({0, 0}) = Cell{Terrain::Eau, 100};
+    world.At({1, 0}) = Cell{Terrain::Obstacle, 100};
     REQUIRE(tufts(world) == 0);
 
-    world.GetCell({1, 1}).SetVegetation(30);
+    world.At({1, 1}).SetVegetation(30);
     const auto young = tufts(world);
     REQUIRE(young > 0);
-    world.GetCell({1, 1}).SetVegetation(Cell::MaxVegetation);
+    world.At({1, 1}).SetVegetation(Cell::MaxVegetation);
     REQUIRE(tufts(world) == MaxGrassTufts);
     REQUIRE(tufts(world) > young);
 
     // Un herbivore qui broute la case la rase de nouveau.
-    world.GetCell({1, 1}).SetVegetation(0);
+    world.At({1, 1}).SetVegetation(0);
     REQUIRE(tufts(world) == 0);
 }
 
@@ -293,11 +293,11 @@ TEST_CASE("Un polygone aplati ou trop petit est decoupe sans erreur", "[scene3d]
 
 TEST_CASE("Toutes les faces de la scene se decoupent en triangles exacts", "[scene3d]") {
     World world{8, 6};
-    world.GetCell({3, 2}) = Cell{Terrain::Obstacle};
-    world.GetCell({4, 3}).SetElevation(2);
+    world.At({3, 2}) = Cell{Terrain::Obstacle};
+    world.At({4, 3}).SetElevation(2);
     for (int y = 0; y < 6; ++y) {
         for (int x = 0; x < 8; ++x) {
-            if (world.GetCell({x, y}).GetTerrain() == Terrain::Prairie) world.GetCell({x, y}).SetVegetation(90);
+            if (world.At({x, y}).Ground() == Terrain::Prairie) world.At({x, y}).SetVegetation(90);
         }
     }
     for (const Face& face : BuildScene(world, {}, 1.0, OrbitCamera{8, 6}, Screen, std::nullopt)) {

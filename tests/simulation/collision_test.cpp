@@ -29,7 +29,7 @@ namespace {
     };
 
     double Touching(const Animal& a, const Animal& b) {
-        return a.GetTraits().bodyRadius + b.GetTraits().bodyRadius;
+        return a.Characteristics().bodyRadius + b.Characteristics().bodyRadius;
     }
 }
 
@@ -50,12 +50,12 @@ TEST_CASE("Deux animaux superposes sont ecartes jusqu'a laisser leur zone de con
     Animal& b = crowd.Add<Deer>({6.1, 6.0});
     crowd.Separate(5);
     // Les corps ne se touchent pas : la zone de contact reste libre entre eux.
-    const double apart = Distance(a.GetLocation(), b.GetLocation());
+    const double apart = Distance(a.Location(), b.Location());
     REQUIRE(apart == Catch::Approx(Touching(a, b) + 2.0 * ContactMargin));
     REQUIRE(apart > Touching(a, b));
     // Deux corps egaux reculent autant : leur milieu ne bouge pas.
-    REQUIRE((a.GetLocation().x + b.GetLocation().x) / 2.0 == Catch::Approx(6.05));
-    REQUIRE(a.GetLocation().y == Catch::Approx(6.0));
+    REQUIRE((a.Location().x + b.Location().x) / 2.0 == Catch::Approx(6.05));
+    REQUIRE(a.Location().y == Catch::Approx(6.0));
 }
 
 TEST_CASE("Un chasseur et sa proie peuvent se toucher : pas de zone de contact entre eux", "[collision]") {
@@ -63,13 +63,13 @@ TEST_CASE("Un chasseur et sa proie peuvent se toucher : pas de zone de contact e
     Animal& wolf = crowd.Add<Wolf>({6.0, 6.0});
     Animal& deer = crowd.Add<Deer>({6.1, 6.0});
     crowd.Separate(5);
-    REQUIRE(Distance(wolf.GetLocation(), deer.GetLocation()) == Catch::Approx(Touching(wolf, deer)));
+    REQUIRE(Distance(wolf.Location(), deer.Location()) == Catch::Approx(Touching(wolf, deer)));
     // Deux chasseurs de meme espece n'ont pas cette exception.
     Crowd pack;
     Animal& first = pack.Add<Wolf>({6.0, 6.0});
     Animal& second = pack.Add<Wolf>({6.1, 6.0});
     pack.Separate(5);
-    REQUIRE(Distance(first.GetLocation(), second.GetLocation()) == Catch::Approx(Touching(first, second) + 2.0 * ContactMargin));
+    REQUIRE(Distance(first.Location(), second.Location()) == Catch::Approx(Touching(first, second) + 2.0 * ContactMargin));
 }
 
 TEST_CASE("Le petit corps recule davantage que le gros", "[collision]") {
@@ -77,8 +77,8 @@ TEST_CASE("Le petit corps recule davantage que le gros", "[collision]") {
     Animal& wolf = crowd.Add<Wolf>({6.0, 6.0});
     Animal& rabbit = crowd.Add<Rabbit>({6.2, 6.0});
     crowd.Separate();
-    const double wolfMove = 6.0 - wolf.GetLocation().x;
-    const double rabbitMove = rabbit.GetLocation().x - 6.2;
+    const double wolfMove = 6.0 - wolf.Location().x;
+    const double rabbitMove = rabbit.Location().x - 6.2;
     REQUIRE(wolfMove > 0.0);
     REQUIRE(rabbitMove > wolfMove);
 }
@@ -89,7 +89,7 @@ TEST_CASE("Deux animaux au meme point partent en sens opposes, toujours de la me
         crowd.Add<Deer>({6.5, 6.5});
         crowd.Add<Deer>({6.5, 6.5});
         crowd.Separate();
-        return std::pair{crowd.animals[0]->GetLocation(), crowd.animals[1]->GetLocation()};
+        return std::pair{crowd.animals[0]->Location(), crowd.animals[1]->Location()};
     };
     const auto [first, second] = separate();
     REQUIRE(Distance(first, second) > 0.0);
@@ -102,28 +102,28 @@ TEST_CASE("Des animaux qui ne se touchent pas ne bougent pas", "[collision]") {
     Animal& a = crowd.Add<Deer>({6.0, 6.0});
     crowd.Add<Deer>({7.0, 6.0});
     crowd.Separate();
-    REQUIRE(a.GetLocation() == Point{6.0, 6.0});
+    REQUIRE(a.Location() == Point{6.0, 6.0});
 }
 
 TEST_CASE("Une poussee reste limitee, meme dans une foule", "[collision]") {
     Crowd crowd;
     for (int i = 0; i < 12; ++i) crowd.Add<Deer>({6.0 + 0.001 * i, 6.0});
     std::vector<Point> before;
-    for (const auto& animal : crowd.animals) before.push_back(animal->GetLocation());
+    for (const auto& animal : crowd.animals) before.push_back(animal->Location());
     crowd.Separate();
     for (std::size_t i = 0; i < before.size(); ++i) {
-        REQUIRE(Distance(before[i], crowd.animals[i]->GetLocation()) <= MaxPushPerSeparation + 1e-9);
+        REQUIRE(Distance(before[i], crowd.animals[i]->Location()) <= MaxPushPerSeparation + 1e-9);
     }
 }
 
 TEST_CASE("Personne n'est pousse dans l'eau ni hors de la carte", "[collision]") {
     Crowd crowd;
-    for (int y = 0; y < 12; ++y) crowd.world.GetCell({4, y}) = Cell{Terrain::Eau};
+    for (int y = 0; y < 12; ++y) crowd.world.At({4, y}) = Cell{Terrain::Eau};
     for (int i = 0; i < 6; ++i) crowd.Add<Deer>({5.13 + 0.01 * i, 0.13 + 0.01 * i});
     for (int round = 0; round < 30; ++round) {
         crowd.Separate();
         for (const auto& animal : crowd.animals) {
-            REQUIRE(crowd.world.IsWalkable(animal->GetLocation()));
+            REQUIRE(crowd.world.IsWalkable(animal->Location()));
         }
     }
 }
@@ -133,8 +133,8 @@ TEST_CASE("La poussee est inscrite dans le trajet", "[collision]") {
     Animal& a = crowd.Add<Deer>({6.0, 6.0});
     crowd.Add<Deer>({6.1, 6.0});
     crowd.Separate();
-    REQUIRE(a.GetPath().back() == a.GetLocation());
-    REQUIRE(a.GetPath().front() == Point{6.0, 6.0});
+    REQUIRE(a.Trajectory().back() == a.Location());
+    REQUIRE(a.Trajectory().front() == Point{6.0, 6.0});
 }
 
 TEST_CASE("Un chasseur qui touche sa proie peut toujours l'attraper", "[collision]") {

@@ -170,7 +170,7 @@ TEST_CASE("L'application enchaine les deux parties a la vitesse x10, puis montre
     const Benchmark* benchmark = scenario.application.CurrentBenchmark();
     REQUIRE(benchmark);
     REQUIRE(benchmark->generations == 15);
-    REQUIRE(scenario.application.Clock().GetSpeed() == BenchmarkSpeed);
+    REQUIRE(scenario.application.Clock().Speed() == BenchmarkSpeed);
     REQUIRE(scenario.view.last.benchmark == benchmark);
 
     // Pause, vitesse, pas a pas et ajouts sont ignores.
@@ -181,7 +181,7 @@ TEST_CASE("L'application enchaine les deux parties a la vitesse x10, puis montre
     slower.speed = 1;
     scenario.Frame(slower);
     REQUIRE_FALSE(scenario.application.Clock().IsPaused());
-    REQUIRE(scenario.application.Clock().GetSpeed() == BenchmarkSpeed);
+    REQUIRE(scenario.application.Clock().Speed() == BenchmarkSpeed);
 
     scenario.Finish();
     benchmark = scenario.application.CurrentBenchmark();
@@ -214,7 +214,7 @@ TEST_CASE("L'application enchaine les deux parties a la vitesse x10, puis montre
     scenario.Frame(start);
     REQUIRE_FALSE(scenario.application.CurrentBenchmark());
     REQUIRE_FALSE(scenario.view.last.benchmark);
-    REQUIRE(scenario.application.Clock().GetSpeed() == SimulationClock::Speeds.front());
+    REQUIRE(scenario.application.Clock().Speed() == SimulationClock::Speeds.front());
 }
 
 TEST_CASE("Les boutons du test : accueil, courbes, menu, et commandes verrouillees", "[benchmark]") {

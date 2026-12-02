@@ -11,10 +11,10 @@ namespace ecosim {
              const AnimalOptions& options)
         : Predator{id, cell, energy, Traits, options, Sight} {}
 
-    AnimalKind Fox::GetKind() const noexcept { return AnimalKind::Fox; }
+    AnimalKind Fox::Kind() const noexcept { return AnimalKind::Fox; }
     bool Fox::Eats(const AnimalKind kind) const noexcept { return kind == AnimalKind::Rabbit; }
 
     std::unique_ptr<Animal> Fox::MakeOffspring(const std::uint64_t id) const {
-        return std::make_unique<Fox>(id, GetPosition(), NewbornEnergy, GetOptions());
+        return std::make_unique<Fox>(id, CellUnder(), NewbornEnergy, Options());
     }
 }

@@ -7,7 +7,7 @@ using namespace ecosim;
 
 TEST_CASE("Un prédateur chasse une proie présente sur sa case", "[predator]") {
     World world{1, 1};
-    world.GetCell({0, 0}).SetVegetation(10);
+    world.At({0, 0}).SetVegetation(10);
     // Énergies exactes : sans gènes différents d'un individu à l'autre.
     SimulationSettings settings;
     settings.geneticsEnabled = false;
@@ -21,7 +21,7 @@ TEST_CASE("Un prédateur chasse une proie présente sur sa case", "[predator]") 
     REQUIRE(simulation.Count(AnimalKind::Wolf) == 1);
     REQUIRE(simulation.Animals().front().energy == 73); // 50 + 25 pour la proie - 2 pour le temps
     // Capturée en chemin, la proie n'a pas eu le temps de manger.
-    REQUIRE(simulation.GetWorld().GetCell({0, 0}).GetVegetation() == 11);
+    REQUIRE(simulation.Map().At({0, 0}).Vegetation() == 11);
 }
 
 TEST_CASE("Une proie ne peut être capturée qu'une fois", "[predator]") {
@@ -43,7 +43,7 @@ TEST_CASE("Une proie ne peut être capturée qu'une fois", "[predator]") {
 
 TEST_CASE("Un prédateur se dirige vers une proie sur la case voisine", "[predator]") {
     World world{2, 1};
-    world.GetCell({1, 0}).SetVegetation(50);
+    world.At({1, 0}).SetVegetation(50);
     Simulation simulation{std::move(world), std::mt19937{12}};
     simulation.AddAnimal(AnimalKind::Deer, {1, 0});
     simulation.AddAnimal(AnimalKind::Wolf, {0, 0});
@@ -66,7 +66,7 @@ TEST_CASE("Un prédateur sans proie finit par mourir", "[predator]") {
 
 TEST_CASE("Les prédateurs naissent sur une prairie et peuvent partager une case", "[predator]") {
     World world{2, 1};
-    world.GetCell({1, 0}) = Cell{Terrain::Eau};
+    world.At({1, 0}) = Cell{Terrain::Eau};
     Simulation simulation{std::move(world), std::mt19937{14}};
     simulation.Seed(AnimalKind::Wolf, 3);
 
@@ -87,12 +87,12 @@ TEST_CASE("Un descendant prédateur est un individu distinct", "[predator]") {
     auto offspring = adult.CreateOffspring(2, Sex::Male);
     adult.PayReproductionCost();
 
-    REQUIRE(offspring->GetId() == 2);
-    REQUIRE(offspring->GetKind() == AnimalKind::Wolf);
-    REQUIRE(offspring->GetAge() == 0);
-    REQUIRE(offspring->GetEnergy() == 30);
+    REQUIRE(offspring->Id() == 2);
+    REQUIRE(offspring->Kind() == AnimalKind::Wolf);
+    REQUIRE(offspring->Age() == 0);
+    REQUIRE(offspring->Energy() == 30);
     // 90, moins 5 générations à 2, moins le coût d'une portée.
-    REQUIRE(adult.GetEnergy() == 90 - 5 * Wolf::Traits.energyLoss - Animal::ReproductionCost);
+    REQUIRE(adult.Energy() == 90 - 5 * Wolf::Traits.energyLoss - Animal::ReproductionCost);
     // Après une portée, il faut se reposer.
     REQUIRE_FALSE(adult.CanReproduce());
 }
@@ -117,7 +117,7 @@ TEST_CASE("Seuls les chasseurs qui le mangent menacent un herbivore", "[predator
     const auto path = [&settings](const bool withFox) {
         World world{12, 12};
         for (int y = 0; y < 12; ++y) {
-            for (int x = 0; x < 12; ++x) world.GetCell({x, y}).SetVegetation(100);
+            for (int x = 0; x < 12; ++x) world.At({x, y}).SetVegetation(100);
         }
         Simulation simulation{std::move(world), std::mt19937{16}, settings};
         simulation.AddAnimal(AnimalKind::Deer, {5, 5});

@@ -16,8 +16,8 @@ namespace {
         int mealPercent{100};
         std::optional<Point> partner;
 
-        World& GetWorld() override { return world; }
-        const World& GetWorld() const override { return world; }
+        World& Map() override { return world; }
+        const World& Map() const override { return world; }
         std::optional<Point> NearestPrey(const Animal&, const Point from,
                                          const double radius) const override {
             return Closest(from, radius);
@@ -68,7 +68,7 @@ namespace {
 
     Steering HerbivoreSteering(const int reflex, const Point hunter) {
         FakeHabitat habitat;
-        habitat.world.GetCell({5, 6}).SetVegetation(100); // l'herbe est du cote du chasseur
+        habitat.world.At({5, 6}).SetVegetation(100); // l'herbe est du cote du chasseur
         habitat.hunters = {hunter};
         Deer herbivore{1, {6, 6}, 50, Instinct(reflex)};
         herbivore.Place({6.5, 6.5}, std::numbers::pi);

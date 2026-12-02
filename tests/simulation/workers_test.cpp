@@ -43,9 +43,9 @@ namespace {
                 return false;
             }
         }
-        for (int y = 0; y < a.world.GetHeight(); ++y) {
-            for (int x = 0; x < a.world.GetWidth(); ++x) {
-                if (a.world.GetCell({x, y}).GetVegetation() != b.world.GetCell({x, y}).GetVegetation()) return false;
+        for (int y = 0; y < a.world.Height(); ++y) {
+            for (int x = 0; x < a.world.Width(); ++x) {
+                if (a.world.At({x, y}).Vegetation() != b.world.At({x, y}).Vegetation()) return false;
             }
         }
         return true;
@@ -178,7 +178,7 @@ TEST_CASE("Alterner petits et grands travaux ne perd ni paquet ni reveil", "[wor
 
 TEST_CASE("Avancer en meme temps donne le meme resultat qu'un par un", "[workers]") {
     World world{20, 20};
-    for (int y = 0; y < 20; ++y) world.GetCell({10, y}).SetElevation(y % 3);
+    for (int y = 0; y < 20; ++y) world.At({10, y}).SetElevation(y % 3);
     const auto herd = [] {
         std::vector<std::unique_ptr<Rabbit>> animals;
         for (int i = 0; i < 600; ++i) {
@@ -200,8 +200,8 @@ TEST_CASE("Avancer en meme temps donne le meme resultat qu'un par un", "[workers
     }
     for (std::size_t i = 0; i < together.size(); ++i) {
         CAPTURE(i);
-        REQUIRE(together[i]->GetPath() == oneByOne[i]->GetPath());
-        REQUIRE(together[i]->GetHeading() == oneByOne[i]->GetHeading());
+        REQUIRE(together[i]->Trajectory() == oneByOne[i]->Trajectory());
+        REQUIRE(together[i]->Heading() == oneByOne[i]->Heading());
     }
 }
 

@@ -103,7 +103,7 @@ TEST_CASE("Detruire le pilote pendant un calcul l'arrete sans blocage", "[runner
 
 TEST_CASE("Le thread ajoute les animaux demandes et ignore les cases fermees", "[runner]") {
     World world{4, 1};
-    world.GetCell({3, 0}) = Cell{Terrain::Eau};
+    world.At({3, 0}) = Cell{Terrain::Eau};
     SimulationRunner runner{Simulation{std::move(world), std::mt19937{1}}};
     const std::shared_ptr<const SimulationSnapshot> before = runner.State().snapshot;
     REQUIRE(before->IsFinished());

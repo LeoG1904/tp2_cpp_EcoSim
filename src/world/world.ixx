@@ -68,15 +68,15 @@ export namespace ecosim {
         explicit Cell(Terrain terrain = Terrain::Prairie, int vegetation = 0);
 
         /// @brief La nature de la case.
-        [[nodiscard]] Terrain GetTerrain() const noexcept;
+        [[nodiscard]] Terrain Ground() const noexcept;
         /// @brief La quantité d'herbe.
-        [[nodiscard]] int GetVegetation() const noexcept;
+        [[nodiscard]] int Vegetation() const noexcept;
         /// @brief Change la quantité d'herbe, ramenée entre 0 et MaxVegetation.
         void SetVegetation(int value);
         /// @brief Vrai pour une prairie.
         [[nodiscard]] bool IsAccessible() const noexcept;
         /// @brief La hauteur de la case, en paliers.
-        [[nodiscard]] int GetElevation() const noexcept;
+        [[nodiscard]] int Elevation() const noexcept;
         /// @brief Change la hauteur de la case, ramenée entre 0 et MaxElevation.
         void SetElevation(int value);
 
@@ -100,19 +100,19 @@ export namespace ecosim {
         World(int width, int height);
 
         /// @brief Nombre de colonnes.
-        [[nodiscard]] int GetWidth() const noexcept;
+        [[nodiscard]] int Width() const noexcept;
         /// @brief Nombre de lignes.
-        [[nodiscard]] int GetHeight() const noexcept;
+        [[nodiscard]] int Height() const noexcept;
         /// @brief Vrai si la case existe sur la carte.
         [[nodiscard]] bool IsInside(Position position) const;
         /// @brief Vrai si un animal peut se tenir en ce point : dans la carte et sur une prairie.
         [[nodiscard]] bool IsWalkable(Point point) const;
         /// @brief Accède à une case pour la modifier.
         /// @throws std::out_of_range si la position est hors de la grille.
-        Cell& GetCell(Position position);
+        Cell& At(Position position);
         /// @brief Lit une case.
         /// @throws std::out_of_range si la position est hors de la grille.
-        [[nodiscard]] const Cell& GetCell(Position position) const;
+        [[nodiscard]] const Cell& At(Position position) const;
         /// @brief Les cases voisines (haut, bas, gauche, droite) situées dans la carte.
         [[nodiscard]] std::vector<Position> Neighbors(Position position) const;
 

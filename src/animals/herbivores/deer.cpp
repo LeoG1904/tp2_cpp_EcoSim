@@ -11,9 +11,9 @@ namespace ecosim {
                const AnimalOptions& options)
         : Herbivore{id, cell, energy, Traits, options, GrazingThreshold, UngrazableVegetation} {}
 
-    AnimalKind Deer::GetKind() const noexcept { return AnimalKind::Deer; }
+    AnimalKind Deer::Kind() const noexcept { return AnimalKind::Deer; }
 
     std::unique_ptr<Animal> Deer::MakeOffspring(const std::uint64_t id) const {
-        return std::make_unique<Deer>(id, GetPosition(), NewbornEnergy, GetOptions());
+        return std::make_unique<Deer>(id, CellUnder(), NewbornEnergy, Options());
     }
 }

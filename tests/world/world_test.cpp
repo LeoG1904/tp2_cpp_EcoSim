@@ -8,20 +8,20 @@ using namespace ecosim;
 
 TEST_CASE("Une cellule par défaut est une prairie vide", "[world][cell]") {
     const Cell cell{};
-    REQUIRE(cell.GetTerrain() == Terrain::Prairie);
-    REQUIRE(cell.GetVegetation() == 0);
+    REQUIRE(cell.Ground() == Terrain::Prairie);
+    REQUIRE(cell.Vegetation() == 0);
     REQUIRE(cell.IsAccessible());
 }
 
 TEST_CASE("La végétation reste dans les bornes", "[world][cell]") {
     Cell cell{Terrain::Prairie, 50};
-    REQUIRE(cell.GetVegetation() == 50);
+    REQUIRE(cell.Vegetation() == 50);
 
     cell.SetVegetation(150);
-    REQUIRE(cell.GetVegetation() == Cell::MaxVegetation);
+    REQUIRE(cell.Vegetation() == Cell::MaxVegetation);
 
     cell.SetVegetation(-10);
-    REQUIRE(cell.GetVegetation() == 0);
+    REQUIRE(cell.Vegetation() == 0);
 }
 
 TEST_CASE("Eau et obstacles ne sont pas accessibles", "[world][cell]") {
@@ -36,18 +36,18 @@ TEST_CASE("Dimensions invalides refusées", "[world]") {
 
 TEST_CASE("Accès aux cellules et bornes de la grille", "[world]") {
     World world{4, 3};
-    REQUIRE(world.GetWidth() == 4);
-    REQUIRE(world.GetHeight() == 3);
+    REQUIRE(world.Width() == 4);
+    REQUIRE(world.Height() == 3);
 
     REQUIRE(world.IsInside(Position{3, 2}));
     REQUIRE_FALSE(world.IsInside(Position{4, 0}));
     REQUIRE_FALSE(world.IsInside(Position{0, -1}));
 
-    world.GetCell(Position{1, 2}).SetVegetation(40);
-    REQUIRE(std::as_const(world).GetCell(Position{1, 2}).GetVegetation() == 40);
-    REQUIRE(world.GetCell(Position{0, 0}).GetVegetation() == 0);
+    world.At(Position{1, 2}).SetVegetation(40);
+    REQUIRE(std::as_const(world).At(Position{1, 2}).Vegetation() == 40);
+    REQUIRE(world.At(Position{0, 0}).Vegetation() == 0);
 
-    REQUIRE_THROWS_AS(world.GetCell(Position{4, 0}), std::out_of_range);
+    REQUIRE_THROWS_AS(world.At(Position{4, 0}), std::out_of_range);
 }
 
 TEST_CASE("Nombre de voisins selon la position", "[world]") {

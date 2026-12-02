@@ -7,12 +7,12 @@ module ecosim.simulation;
 import std;
 
 namespace ecosim {
-    const World& Simulation::GetWorld() const noexcept { return world; }
-    int Simulation::GetGeneration() const noexcept { return generation; }
+    const World& Simulation::Map() const noexcept { return world; }
+    int Simulation::Generation() const noexcept { return generation; }
 
     std::size_t Simulation::Count(const AnimalKind kind) const {
         return static_cast<std::size_t>(std::ranges::count_if(animals, [kind](const auto& animal) {
-            return animal->GetKind() == kind;
+            return animal->Kind() == kind;
         }));
     }
 
@@ -24,11 +24,11 @@ namespace ecosim {
         const bool thirst = HasThirst();
         const bool genetics = HasGenetics();
         for (const auto& animal : animals) {
-            result.push_back({animal->GetId(), animal->GetPosition(), animal->GetKind(),
-                              animal->GetAge(), animal->GetEnergy(),
-                              animal->GetPath(), animal->GetParentId(), animal->GetSex(),
-                              thirst ? std::optional<int>{animal->GetHydration()} : std::nullopt,
-                              genetics ? std::optional<Genes>{animal->GetGenes()} : std::nullopt});
+            result.push_back({animal->Id(), animal->CellUnder(), animal->Kind(),
+                              animal->Age(), animal->Energy(),
+                              animal->Trajectory(), animal->ParentId(), animal->Gender(),
+                              thirst ? std::optional<int>{animal->Hydration()} : std::nullopt,
+                              genetics ? std::optional<Genes>{animal->Genome()} : std::nullopt});
         }
         return result;
     }
@@ -48,12 +48,12 @@ namespace ecosim {
     PopulationSample Simulation::Measure() const {
         PopulationSample sample{generation};
         for (const auto& animal : animals) {
-            SpeciesSample& species = sample.species[animal->GetKind()];
+            SpeciesSample& species = sample.species[animal->Kind()];
             ++species.population;
-            species.energy += animal->GetEnergy();
-            species.speedGene += animal->GetGenes().speed;
-            species.visionGene += animal->GetGenes().vision;
-            species.sizeGene += animal->GetGenes().size;
+            species.energy += animal->Energy();
+            species.speedGene += animal->Genome().speed;
+            species.visionGene += animal->Genome().vision;
+            species.sizeGene += animal->Genome().size;
         }
         for (SpeciesSample& species : sample.species.values) {
             if (species.population == 0) continue;
@@ -62,10 +62,10 @@ namespace ecosim {
                 *mean /= count;
             }
         }
-        for (int y = 0; y < world.GetHeight(); ++y) {
-            for (int x = 0; x < world.GetWidth(); ++x) {
-                const Cell& cell = world.GetCell(Position{x, y});
-                if (cell.IsAccessible()) sample.vegetation += cell.GetVegetation();
+        for (int y = 0; y < world.Height(); ++y) {
+            for (int x = 0; x < world.Width(); ++x) {
+                const Cell& cell = world.At(Position{x, y});
+                if (cell.IsAccessible()) sample.vegetation += cell.Vegetation();
             }
         }
         return sample;
@@ -79,14 +79,14 @@ namespace ecosim {
 
     void Simulation::Spawn(const AnimalKind kind, const Position position,
                            const std::optional<int> energy) {
-        if (!world.IsInside(position) || !world.GetCell(position).IsAccessible()) {
+        if (!world.IsInside(position) || !world.At(position).IsAccessible()) {
             throw std::invalid_argument{"Un animal doit naître sur une prairie"};
         }
         animals.push_back(SpeciesOf(kind).create(nextId, position,
                                                  energy.value_or(Animal::StartingEnergy),
                                                  settings.species[kind].options));
-        animals.back()->SetSex(placed[kind]++ % 2 == 0 ? Sex::Female : Sex::Male);
-        if (HasGenetics()) animals.back()->SetGenes(RandomFounderGenes(geneRng));
+        animals.back()->SetGender(placed[kind]++ % 2 == 0 ? Sex::Female : Sex::Male);
+        if (HasGenetics()) animals.back()->SetGenome(RandomFounderGenes(geneRng));
         ++nextId;
     }
 
@@ -95,10 +95,10 @@ namespace ecosim {
         if (count == 0) return;
 
         std::vector<Position> accessible;
-        for (int y = 0; y < world.GetHeight(); ++y) {
-            for (int x = 0; x < world.GetWidth(); ++x) {
+        for (int y = 0; y < world.Height(); ++y) {
+            for (int x = 0; x < world.Width(); ++x) {
                 const Position position{x, y};
-                if (world.GetCell(position).IsAccessible()) accessible.push_back(position);
+                if (world.At(position).IsAccessible()) accessible.push_back(position);
             }
         }
         if (accessible.empty()) throw std::runtime_error{"Aucune prairie pour les animaux"};
