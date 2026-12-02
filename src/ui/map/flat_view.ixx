@@ -43,19 +43,19 @@ export namespace ecosim {
         void Pan(int dx, int dy);
 
         /// @brief Côté d'une case à l'écran, en pixels ; inférieur à 1 pour une carte immense.
-        double CellSize() const;
+        [[nodiscard]] double CellSize() const noexcept;
         /// @brief Abscisse à l'écran d'une abscisse de la carte, en cases.
-        double ScreenX(double mapX) const;
+        [[nodiscard]] double ScreenX(double mapX) const noexcept;
         /// @brief Ordonnée à l'écran d'une ordonnée de la carte, en cases.
-        double ScreenY(double mapY) const;
+        [[nodiscard]] double ScreenY(double mapY) const noexcept;
         /// @brief La case située sous un point de l'écran, s'il y en a une.
-        std::optional<Position> PickCell(ScreenPoint screen) const;
+        [[nodiscard]] std::optional<Position> PickCell(ScreenPoint screen) const;
         /// @brief Les cases au moins en partie visibles.
-        CellRange VisibleCells() const;
+        [[nodiscard]] CellRange VisibleCells() const;
 
     private:
         /// @brief Côté d'une case qui fait tenir toute la carte.
-        double FitSize() const;
+        [[nodiscard]] double FitSize() const;
         /// @brief Centre la carte ou l'empêche de laisser un vide au bord.
         void Clamp();
 

@@ -91,7 +91,7 @@ namespace ecosim {
     }
 
     World& GridHabitat::GetWorld() { return world; }
-    const World& GridHabitat::GetWorld() const { return world; }
+    const World& GridHabitat::GetWorld() const noexcept { return world; }
 
     std::size_t GridHabitat::Index(const Position position) const {
         return static_cast<std::size_t>(position.y) * world.GetWidth()

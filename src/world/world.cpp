@@ -202,11 +202,11 @@ namespace ecosim {
     Cell::Cell(const Terrain terrain, const int vegetation)
         : terrain{terrain}, vegetation{std::clamp(vegetation, 0, MaxVegetation)} {}
 
-    Terrain Cell::GetTerrain() const { return terrain; }
-    int Cell::GetVegetation() const { return vegetation; }
+    Terrain Cell::GetTerrain() const noexcept { return terrain; }
+    int Cell::GetVegetation() const noexcept { return vegetation; }
     void Cell::SetVegetation(const int value) { vegetation = std::clamp(value, 0, MaxVegetation); }
-    bool Cell::IsAccessible() const { return terrain == Terrain::Prairie; }
-    int Cell::GetElevation() const { return elevation; }
+    bool Cell::IsAccessible() const noexcept { return terrain == Terrain::Prairie; }
+    int Cell::GetElevation() const noexcept { return elevation; }
     void Cell::SetElevation(const int value) { elevation = std::clamp(value, 0, MaxElevation); }
 
     World::World(const int width, const int height)
@@ -214,8 +214,8 @@ namespace ecosim {
           height{ValidDimension(height)},
           cells(static_cast<std::size_t>(width) * static_cast<std::size_t>(height)) {}
 
-    int World::GetWidth() const { return width; }
-    int World::GetHeight() const { return height; }
+    int World::GetWidth() const noexcept { return width; }
+    int World::GetHeight() const noexcept { return height; }
 
     bool World::IsInside(const Position position) const {
         return position.x >= 0 && position.x < width && position.y >= 0 && position.y < height;

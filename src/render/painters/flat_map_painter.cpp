@@ -217,9 +217,9 @@ namespace ecosim {
                static_cast<HDC>(image->Context()), 0, 0, SRCCOPY);
     }
 
-    std::uint64_t GroundCache::Version() const { return version; }
+    std::uint64_t GroundCache::Version() const noexcept { return version; }
 
-    const Canvas& GroundCache::Image() const { return *image; }
+    const Canvas& GroundCache::Image() const noexcept { return *image; }
 
     void DrawFlatMap(Canvas& canvas, const SimulationSnapshot& simulation, const double progress,
                      const std::optional<Position> selected, const FlatView& view, GroundCache& ground,

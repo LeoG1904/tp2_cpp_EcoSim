@@ -28,9 +28,10 @@ export namespace ecosim {
     };
 
     /// @brief Une valeur pour chaque espèce, désignée par son nom plutôt que par un numéro.
-    /// @tparam T Type de la valeur.
+    /// @tparam T Type de la valeur ; il doit se construire sans argument, pour que chaque espèce ait une valeur de départ.
     /// @ingroup moteur
     template <typename T>
+        requires std::default_initializable<T>
     struct PerSpecies {
         /// @brief Les valeurs, dans l'ordre d'AnimalKind.
         std::array<T, SpeciesCount> values{};
@@ -96,13 +97,13 @@ export namespace ecosim {
 
     /// @brief Les gènes d'un animal placé au départ, un peu différents d'un individu à l'autre.
     /// @ingroup moteur
-    Genes RandomFounderGenes(std::mt19937& rng);
+    [[nodiscard]] Genes RandomFounderGenes(std::mt19937& rng);
     /// @brief Les gènes d'un petit : chacun vient au hasard de la mère ou du père, puis mute légèrement.
     /// @param mother Gènes de la mère.
     /// @param father Gènes du père.
     /// @param rng Générateur de hasard.
     /// @ingroup moteur
-    Genes InheritGenes(const Genes& mother, const Genes& father, std::mt19937& rng);
+    [[nodiscard]] Genes InheritGenes(const Genes& mother, const Genes& father, std::mt19937& rng);
 
     /// @brief Ce qui fait une espèce : des caractéristiques fixes, que l'utilisateur ne règle pas.
     /// @ingroup moteur
@@ -160,7 +161,7 @@ export namespace ecosim {
     /// @param generation Génération en cours.
     /// @param tick Petit pas.
     /// @ingroup moteur
-    std::uint32_t DecisionSeed(std::uint32_t simulationSeed, std::uint64_t animal, int generation, int tick);
+    [[nodiscard]] std::uint32_t DecisionSeed(std::uint32_t simulationSeed, std::uint64_t animal, int generation, int tick);
 
     class Animal;
 
@@ -174,34 +175,34 @@ export namespace ecosim {
         /// @brief La carte, modifiable (pour brouter).
         virtual World& GetWorld() = 0;
         /// @brief La carte, en lecture.
-        virtual const World& GetWorld() const = 0;
+        [[nodiscard]] virtual const World& GetWorld() const = 0;
         /// @brief La proie la plus proche que ce chasseur mange (Animal::Eats), s'il y en a une dans le rayon.
         /// @param hunter Chasseur qui cherche.
         /// @param from Centre de la recherche.
         /// @param radius Rayon, en cases.
-        virtual std::optional<Point> NearestPrey(const Animal& hunter, Point from,
+        [[nodiscard]] virtual std::optional<Point> NearestPrey(const Animal& hunter, Point from,
                                                  double radius) const = 0;
         /// @brief Les positions des chasseurs qui mangent cette proie, dans le rayon.
         /// @param prey Animal menacé.
         /// @param from Centre de la recherche.
         /// @param radius Rayon, en cases.
-        virtual std::vector<Point> ThreatsNear(const Animal& prey, Point from,
+        [[nodiscard]] virtual std::vector<Point> ThreatsNear(const Animal& prey, Point from,
                                                double radius) const = 0;
         /// @brief Les positions des autres animaux vivants de la même espèce, dans le rayon.
         /// @param animal Animal qui cherche ; il n'est pas compté.
         /// @param from Centre de la recherche.
         /// @param radius Rayon, en cases.
-        virtual std::vector<Point> MatesNear(const Animal& animal, Point from,
+        [[nodiscard]] virtual std::vector<Point> MatesNear(const Animal& animal, Point from,
                                              double radius) const = 0;
         /// @brief Le partenaire possible le plus proche (Animal::CanBreedWith) et encore sans couple, dans le rayon.
         /// @param seeker Animal qui cherche.
         /// @param from Centre de la recherche.
         /// @param radius Rayon, en cases.
-        virtual std::optional<Point> NearestMate(const Animal& seeker, Point from,
+        [[nodiscard]] virtual std::optional<Point> NearestMate(const Animal& seeker, Point from,
                                                  double radius) const = 0;
         /// @brief Le prochain point à viser pour rejoindre l'eau ; vide si la soif est inactive, sur une berge ou sans chemin.
         /// @param from Position de l'animal.
-        virtual std::optional<Point> TowardWater(Point from) const = 0;
+        [[nodiscard]] virtual std::optional<Point> TowardWater(Point from) const = 0;
         /// @brief Capture la proie à portée la plus proche parmi celles que ce chasseur mange.
         /// @return La taille du repas qu'offre la proie (SpeciesTraits::mealPercent, selon son gène de taille), ou rien sans capture.
         virtual std::optional<int> CatchPrey(const Animal& hunter, Point from, double reach) = 0;
@@ -248,49 +249,49 @@ export namespace ecosim {
         Animal& operator=(const Animal&) = delete;
 
         /// @brief Identifiant unique.
-        std::uint64_t GetId() const;
+        [[nodiscard]] std::uint64_t GetId() const noexcept;
         /// @brief Identifiant de la mère ; vide pour un animal placé au départ.
-        std::optional<std::uint64_t> GetParentId() const;
+        [[nodiscard]] std::optional<std::uint64_t> GetParentId() const noexcept;
         /// @brief Le sexe.
-        Sex GetSex() const;
+        [[nodiscard]] Sex GetSex() const noexcept;
         /// @brief Choisit le sexe, à la création de l'animal.
         void SetSex(Sex value);
         /// @brief Le partenaire trouvé pendant cette génération, ou nullptr. Il n'est pas possédé et ne vaut que jusqu'à la fin de la génération.
-        Animal* GetPartner() const;
+        [[nodiscard]] Animal* GetPartner() const noexcept;
         /// @brief Position libre actuelle.
-        Point GetLocation() const;
+        [[nodiscard]] Point GetLocation() const noexcept;
         /// @brief Case située sous l'animal.
-        Position GetPosition() const;
+        [[nodiscard]] Position GetPosition() const;
         /// @brief Direction actuelle, en radians.
-        double GetHeading() const;
+        [[nodiscard]] double GetHeading() const noexcept;
         /// @brief Trajet de la dernière génération.
-        const Path& GetPath() const;
+        [[nodiscard]] const Path& GetPath() const noexcept;
         /// @brief Âge, en générations.
-        int GetAge() const;
+        [[nodiscard]] int GetAge() const noexcept;
         /// @brief Énergie restante.
-        int GetEnergy() const;
+        [[nodiscard]] int GetEnergy() const noexcept;
         /// @brief Hydratation restante, de 0 à MaxHydration ; elle ne baisse que si la soif est active.
-        int GetHydration() const;
+        [[nodiscard]] int GetHydration() const noexcept;
         /// @brief Vrai quand l'hydratation est tombée à ThirstThreshold ou moins.
-        bool IsThirsty() const;
+        [[nodiscard]] bool IsThirsty() const noexcept;
         /// @brief Les caractéristiques de son espèce.
-        const SpeciesTraits& GetTraits() const;
+        [[nodiscard]] const SpeciesTraits& GetTraits() const noexcept;
         /// @brief Ses gènes.
-        const Genes& GetGenes() const;
+        [[nodiscard]] const Genes& GetGenes() const noexcept;
         /// @brief Choisit les gènes, à la création de l'animal ; chacun est ramené entre ses limites, et l'énergie sous la nouvelle réserve.
         void SetGenes(const Genes& value);
         /// @brief Réserve d'énergie de cet individu : MaxEnergy selon son gène de taille.
-        int GetMaxEnergy() const;
+        [[nodiscard]] int GetMaxEnergy() const noexcept;
         /// @brief Rayon de son corps, en cases, selon son gène de taille.
-        double GetBodyRadius() const;
+        [[nodiscard]] double GetBodyRadius() const noexcept;
         /// @brief Énergie minimale pour qu'il se reproduise, selon son gène de taille.
-        int GetReproductionEnergy() const;
+        [[nodiscard]] int GetReproductionEnergy() const noexcept;
         /// @brief Part de l'énergie de base qu'il perd par génération, en % : 100 plus le surcoût de ses gènes ; la vue compte pour moitié.
-        int GetUpkeepPercent() const;
+        [[nodiscard]] int GetUpkeepPercent() const;
         /// @brief Les réglages de cet individu, transmis à ses petits.
-        const AnimalOptions& GetOptions() const;
+        [[nodiscard]] const AnimalOptions& GetOptions() const noexcept;
         /// @brief Vrai s'il lui reste de l'énergie et de l'eau, et qu'il n'a pas atteint l'âge maximum.
-        bool IsAlive() const;
+        [[nodiscard]] bool IsAlive() const noexcept;
 
         /// @brief Installe l'animal à un endroit, sans trajet.
         void Place(Point point, double direction);
@@ -319,9 +320,9 @@ export namespace ecosim {
         /// @brief Tue l'animal.
         void Die();
         /// @brief Vrai s'il est vivant, sans soif, adulte, assez nourri et reposé depuis sa dernière portée.
-        bool CanReproduce() const;
+        [[nodiscard]] bool CanReproduce() const;
         /// @brief Vrai si les deux sont de la même espèce, de sexes différents et prêts à se reproduire.
-        bool CanBreedWith(const Animal& other) const;
+        [[nodiscard]] bool CanBreedWith(const Animal& other) const;
         /// @brief Forme un couple pour cette génération : chacun devient le partenaire de l'autre.
         void PairWith(Animal& other);
         /// @brief Dépense ReproductionCost et commence le temps de repos.
@@ -329,22 +330,22 @@ export namespace ecosim {
         /// @brief Crée un petit auprès de cet animal, sa mère.
         /// @param id Identifiant du nouveau-né.
         /// @param sex Sexe du nouveau-né.
-        std::unique_ptr<Animal> CreateOffspring(std::uint64_t id, Sex sex) const;
+        [[nodiscard]] std::unique_ptr<Animal> CreateOffspring(std::uint64_t id, Sex sex) const;
         /// @brief Gagne de l'énergie en mangeant, sans dépasser sa réserve (GetMaxEnergy).
         void ReceiveMeal(int energy);
 
         /// @brief L'espèce de l'animal.
-        virtual AnimalKind GetKind() const = 0;
+        [[nodiscard]] virtual AnimalKind GetKind() const = 0;
         /// @brief Vrai pour une proie. Les proies jouent avant les chasseurs.
-        virtual bool IsPrey() const;
+        [[nodiscard]] virtual bool IsPrey() const;
         /// @brief Vrai si les animaux de cette espèce font partie de son régime ; faux par défaut.
-        virtual bool Eats(AnimalKind kind) const;
+        [[nodiscard]] virtual bool Eats(AnimalKind kind) const;
         /// @brief Décisions prises une seule fois au début d'une génération.
         virtual void BeginGeneration(std::mt19937& rng);
         /// @brief Choisit la direction et l'allure du prochain petit pas.
         ///
         /// Elle ne modifie rien : plusieurs animaux peuvent décider en même temps, dans des threads différents.
-        virtual Steering Steer(const Habitat& habitat, DecisionRng& rng) const = 0;
+        [[nodiscard]] virtual Steering Steer(const Habitat& habitat, DecisionRng& rng) const = 0;
         /// @brief Agit après un petit pas : manger ou chasser.
         virtual void Act(Habitat& habitat, int tick) = 0;
 
@@ -356,15 +357,15 @@ export namespace ecosim {
         /// @brief La direction qui mène d'un point à un autre, en radians.
         static double HeadingTo(Point from, Point to);
         /// @brief Une distance de vue, allongée ou raccourcie par le gène de vue.
-        double Seen(double distance) const;
+        [[nodiscard]] double Seen(double distance) const noexcept;
         /// @brief La marche vers l'eau, si l'animal a soif et connaît un chemin.
-        std::optional<Steering> SeekWater(const Habitat& habitat) const;
+        [[nodiscard]] std::optional<Steering> SeekWater(const Habitat& habitat) const;
         /// @brief La direction vers un partenaire, si l'animal est prêt, sans couple, et qu'il en repère un.
-        std::optional<Steering> SeekMate(const Habitat& habitat) const;
+        [[nodiscard]] std::optional<Steering> SeekMate(const Habitat& habitat) const;
         /// @brief Un écart aléatoire entre -spread et +spread radians.
         static double Jitter(DecisionRng& rng, double spread);
         /// @brief Crée un petit de la même espèce.
-        virtual std::unique_ptr<Animal> MakeOffspring(std::uint64_t id) const = 0;
+        [[nodiscard]] virtual std::unique_ptr<Animal> MakeOffspring(std::uint64_t id) const = 0;
 
     private:
         /// @brief Écrit la position actuelle dans le trajet, du petit pas donné jusqu'à la fin.

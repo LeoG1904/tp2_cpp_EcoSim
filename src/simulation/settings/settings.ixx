@@ -22,7 +22,7 @@ export namespace ecosim {
 
     /// @brief Les valeurs d'origine de chaque espèce, d'après le catalogue.
     /// @ingroup moteur
-    PerSpecies<SpeciesSettings> DefaultSpeciesSettings();
+    [[nodiscard]] PerSpecies<SpeciesSettings> DefaultSpeciesSettings();
 
     /// @brief Plus petite largeur et plus petite hauteur d'une carte, en cases.
     /// @ingroup moteur
@@ -76,13 +76,13 @@ export namespace ecosim {
     ///
     /// Les populations de départ suivent la taille ; fuite et meutes sont activées.
     /// @ingroup moteur
-    SimulationSettings DefaultSettings(int width, int height);
+    [[nodiscard]] SimulationSettings DefaultSettings(int width, int height);
     /// @brief Réglages d'un scénario pour une carte de cette taille.
     /// @ingroup moteur
-    SimulationSettings PresetSettings(Preset preset, int width, int height);
+    [[nodiscard]] SimulationSettings PresetSettings(Preset preset, int width, int height);
     /// @brief Vrai si les deux réglages décrivent la même partie : tout est identique, sauf éventuellement l'usage des workers.
     /// @ingroup moteur
-    bool SameScenario(const SimulationSettings& a, SimulationSettings b);
+    [[nodiscard]] bool SameScenario(const SimulationSettings& a, SimulationSettings b);
     /// @brief Change la taille de la carte et adapte les populations de départ à sa surface.
     ///
     /// Un préréglage encore intact reste actif, recalculé pour la nouvelle taille. Sinon les nombres d'animaux sont recalculés et les autres réglages conservés. Sans changement de taille, rien n'est modifié.

@@ -67,7 +67,7 @@ namespace ecosim {
         return child;
     }
 
-    const Genes& Animal::GetGenes() const { return genes; }
+    const Genes& Animal::GetGenes() const noexcept { return genes; }
 
     void Animal::SetGenes(const Genes& value) {
         const auto bounded = [](const int gene) { return std::clamp(gene, Genes::Minimum, Genes::Maximum); };
@@ -75,14 +75,14 @@ namespace ecosim {
         energy = std::min(energy, GetMaxEnergy());
     }
 
-    int Animal::GetMaxEnergy() const { return MaxEnergy * genes.size / Genes::Normal; }
-    double Animal::GetBodyRadius() const { return traits.bodyRadius * genes.size / Genes::Normal; }
-    int Animal::GetReproductionEnergy() const { return traits.reproductionEnergy * genes.size / Genes::Normal; }
+    int Animal::GetMaxEnergy() const noexcept { return MaxEnergy * genes.size / Genes::Normal; }
+    double Animal::GetBodyRadius() const noexcept { return traits.bodyRadius * genes.size / Genes::Normal; }
+    int Animal::GetReproductionEnergy() const noexcept { return traits.reproductionEnergy * genes.size / Genes::Normal; }
     int Animal::GetUpkeepPercent() const {
         return Genes::Normal + (genes.speed - Genes::Normal) + (genes.vision - Genes::Normal) / 2
                + (genes.size - Genes::Normal);
     }
-    double Animal::Seen(const double distance) const { return distance * genes.vision / Genes::Normal; }
+    double Animal::Seen(const double distance) const noexcept { return distance * genes.vision / Genes::Normal; }
 
     Animal::Animal(const std::uint64_t id, const Position cell, const int energy,
                    const SpeciesTraits& traits, const AnimalOptions& options)
@@ -96,24 +96,24 @@ namespace ecosim {
         path.fill(location);
     }
 
-    std::uint64_t Animal::GetId() const { return id; }
-    std::optional<std::uint64_t> Animal::GetParentId() const { return parentId; }
-    Sex Animal::GetSex() const { return sex; }
+    std::uint64_t Animal::GetId() const noexcept { return id; }
+    std::optional<std::uint64_t> Animal::GetParentId() const noexcept { return parentId; }
+    Sex Animal::GetSex() const noexcept { return sex; }
     void Animal::SetSex(const Sex value) { sex = value; }
-    Animal* Animal::GetPartner() const { return partner; }
-    Point Animal::GetLocation() const { return location; }
+    Animal* Animal::GetPartner() const noexcept { return partner; }
+    Point Animal::GetLocation() const noexcept { return location; }
     Position Animal::GetPosition() const { return CellAt(location); }
-    double Animal::GetHeading() const { return heading; }
-    const Path& Animal::GetPath() const { return path; }
-    int Animal::GetAge() const { return age; }
-    int Animal::GetEnergy() const { return energy; }
-    int Animal::GetHydration() const { return hydration; }
-    bool Animal::IsThirsty() const { return hydration <= ThirstThreshold; }
+    double Animal::GetHeading() const noexcept { return heading; }
+    const Path& Animal::GetPath() const noexcept { return path; }
+    int Animal::GetAge() const noexcept { return age; }
+    int Animal::GetEnergy() const noexcept { return energy; }
+    int Animal::GetHydration() const noexcept { return hydration; }
+    bool Animal::IsThirsty() const noexcept { return hydration <= ThirstThreshold; }
     void Animal::Drink() { hydration = MaxHydration; }
     void Animal::LoseWater() { hydration = std::max(0, hydration - traits.waterLoss); }
-    const SpeciesTraits& Animal::GetTraits() const { return traits; }
-    const AnimalOptions& Animal::GetOptions() const { return options; }
-    bool Animal::IsAlive() const { return energy > 0 && hydration > 0 && age < traits.maxAge; }
+    const SpeciesTraits& Animal::GetTraits() const noexcept { return traits; }
+    const AnimalOptions& Animal::GetOptions() const noexcept { return options; }
+    bool Animal::IsAlive() const noexcept { return energy > 0 && hydration > 0 && age < traits.maxAge; }
 
     void Animal::Place(const Point point, const double direction) {
         location = point;

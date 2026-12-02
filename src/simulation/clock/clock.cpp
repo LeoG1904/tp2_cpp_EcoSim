@@ -14,7 +14,7 @@ namespace ecosim {
         speed = multiplier;
     }
 
-    int SimulationClock::GetSpeed() const { return speed; }
+    int SimulationClock::GetSpeed() const noexcept { return speed; }
 
     void SimulationClock::CycleSpeed() {
         auto next = std::ranges::find(Speeds, speed) + 1;
@@ -22,7 +22,7 @@ namespace ecosim {
     }
 
     void SimulationClock::SetPaused(const bool value) { paused = value; }
-    bool SimulationClock::IsPaused() const { return paused; }
+    bool SimulationClock::IsPaused() const noexcept { return paused; }
 
     int SimulationClock::Advance(const double realSeconds) {
         if (paused) return 0;

@@ -10,15 +10,18 @@ namespace {
     using ecosim::SettingField;
     using ecosim::SimulationSettings;
 
-    /// @brief Un réglage qui est simplement un membre des réglages : un entier, ou un booléen saisi comme 0 ou 1.
-    /// @tparam T Type du membre : int ou bool.
+    /// @brief Le type d'un réglage que le formulaire saisit comme un entier : un entier, ou un booléen saisi comme 0 ou 1.
+    template <typename T>
+    concept SettingValue = std::same_as<T, int> || std::same_as<T, bool>;
+
+    /// @brief Un réglage qui est simplement un membre des réglages.
+    /// @tparam T Type du membre ; il vérifie SettingValue.
     /// @param column Colonne du formulaire.
     /// @param label Nom affiché.
     /// @param minimum Plus petite valeur autorisée.
     /// @param maximum Plus grande valeur autorisée.
     /// @param member Membre des réglages qui porte la valeur.
-    template <typename T>
-        requires std::is_same_v<T, int> || std::is_same_v<T, bool>
+    template <SettingValue T>
     SettingField Member(const std::size_t column, std::string label, const int minimum, const int maximum,
                         T SimulationSettings::* const member) {
         return {column, std::move(label), minimum, maximum,
@@ -137,7 +140,7 @@ namespace ecosim {
         selected = false;
     }
 
-    std::optional<std::size_t> SettingEditor::Field() const { return field; }
-    const std::string& SettingEditor::Text() const { return text; }
-    bool SettingEditor::IsSelected() const { return selected; }
+    std::optional<std::size_t> SettingEditor::Field() const noexcept { return field; }
+    const std::string& SettingEditor::Text() const noexcept { return text; }
+    bool SettingEditor::IsSelected() const noexcept { return selected; }
 }

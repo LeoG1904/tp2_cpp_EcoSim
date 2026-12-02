@@ -59,10 +59,10 @@ export namespace ecosim {
 
     /// @brief L'apparence d'une espèce.
     /// @ingroup interface
-    const SpeciesStyle& StyleOf(AnimalKind kind);
+    [[nodiscard]] const SpeciesStyle& StyleOf(AnimalKind kind);
     /// @brief L'échelle du dessin d'après le gène de taille ; 1 sans génétique.
     /// @ingroup interface
-    double SizeScale(const std::optional<Genes>& genes);
+    [[nodiscard]] double SizeScale(const std::optional<Genes>& genes);
 
     /// @brief Nombre de paliers de couleur de l'herbe en 2D, entre une case nue et une case pleine.
     /// @ingroup interface
@@ -72,16 +72,16 @@ export namespace ecosim {
     /// La simulation garde la quantité exacte. Moins de couleurs différentes, ce sont moins de cases à repeindre quand l'herbe pousse.
     /// @param vegetation Quantité d'herbe de la case, de 0 à Cell::MaxVegetation.
     /// @ingroup interface
-    int ShownVegetation(int vegetation);
+    [[nodiscard]] int ShownVegetation(int vegetation);
 
     /// @brief La couleur d'un sol, d'autant plus claire que son palier est haut.
     /// @ingroup interface
-    Color LevelTint(Color ground, int elevation);
+    [[nodiscard]] Color LevelTint(Color ground, int elevation);
 
     /// @brief Vrai à cet âge pour un jeune, qui ne peut pas encore se reproduire (Animal::AdultAge).
     /// @ingroup interface
-    bool IsYoung(int age);
+    [[nodiscard]] bool IsYoung(int age);
     /// @brief L'apparence d'un animal : celle des jeunes de l'espèce, sinon celle de son sexe.
     /// @ingroup interface
-    const SexLook& LookOf(AnimalKind kind, Sex sex, int age);
+    [[nodiscard]] const SexLook& LookOf(AnimalKind kind, Sex sex, int age);
 }

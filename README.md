@@ -676,6 +676,8 @@ Un paramètre en lecture seule ne dit pas comment l'appelant range ses données 
 
 Deux précautions. Une `std::string_view` ne survit pas à l'appel : elle n'est jamais gardée dans un membre, et une fonction Windows qui attend un texte terminé par un zéro reçoit une `std::string` copiée (voir `Win32Window`). Un `std::span` ne se construit pas depuis une liste entre accolades : l'appelant nomme alors un `std::array`.
 
+Toute fonction qui renvoie un résultat sans rien modifier (accesseurs, fonctions const, fabriques, calculs) est `[[nodiscard]]` : ignorer sa valeur ne compile pas. Un accesseur qui ne fait que lire un membre est `noexcept`. Les modèles sont contraints par des concepts, vérifiés à la compilation : `PerSpecies` exige un type constructible sans argument (`std::default_initializable`), `StableSortInPackets` un comparateur valide (`std::strict_weak_order`), et le formulaire des réglages n'accepte que des `int` ou des `bool` (`SettingValue`). Le test `concepts_test.cpp` le vérifie avec des `static_assert`.
+
 Les réglages vrai ou faux (`thirstEnabled`, `geneticsEnabled`, `workersEnabled`) sont des `bool` ; le formulaire de l'accueil les saisit comme 0 ou 1 grâce à une lecture et une écriture par réglage (`SettingField::read` et `write`).
 
 Avec Clang, le code est compilé avec `-Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor -Woverloaded-virtual` et `-Werror` ; les tests, sans `-Wpedantic` (les macros de Catch2 l'enfreignent). Sous MSVC, la configuration reste `/W2 /WX`, non vérifiée.

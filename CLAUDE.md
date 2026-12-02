@@ -88,6 +88,9 @@ La première configuration télécharge Catch2. `EcoSim.exe` ouvre une fenêtre 
 - `std::wstring` et littéraux `L"…"` réservés aux appels Windows ; la conversion des textes
   se fait uniquement dans `src/render/gdi/canvas.cpp`.
 - Aucun `new` ni `delete`.
+- Une fonction qui renvoie un résultat sans rien modifier (accesseur, fonction const, fabrique) est `[[nodiscard]]`.
+  Un accesseur qui ne fait que lire un membre est `noexcept` (jamais une fonction virtuelle : ses redéfinitions devraient l'être aussi).
+  Un modèle est contraint par un concept dès que son type ou son comparateur a des exigences.
 - Commentaires en français, noms du code principalement en anglais.
 
 ## Pièges connus

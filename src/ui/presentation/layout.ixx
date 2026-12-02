@@ -22,57 +22,57 @@ export namespace ecosim {
         int height;
 
         /// @brief Vrai si le point est dans le rectangle.
-        bool Contains(const int px, const int py) const {
+        [[nodiscard]] bool Contains(const int px, const int py) const {
             return px >= x && px < x + width && py >= y && py < y + height;
         }
     };
 
     /// @brief Bouton « Courbes ».
-    UiRect GraphButton(const int windowWidth) { return {windowWidth - 230, 54, 210, 36}; }
+    [[nodiscard]] UiRect GraphButton(const int windowWidth) { return {windowWidth - 230, 54, 210, 36}; }
     /// @brief Bouton « Recommencer ».
-    UiRect RestartButton(const int windowWidth) { return {windowWidth - 230, 8, 210, 36}; }
+    [[nodiscard]] UiRect RestartButton(const int windowWidth) { return {windowWidth - 230, 8, 210, 36}; }
     /// @brief Bouton « Retour » des graphiques.
-    UiRect BackButton() { return {20, 20, 110, 36}; }
+    [[nodiscard]] UiRect BackButton() { return {20, 20, 110, 36}; }
     /// @brief Bouton de changement de vue 2D ou 3D.
-    UiRect ViewButton(const int width) { return {width - 230, 192, 210, 36}; }
+    [[nodiscard]] UiRect ViewButton(const int width) { return {width - 230, 192, 210, 36}; }
     /// @brief Bouton « Recentrer » de la carte, en 2D comme en 3D.
-    UiRect RecenterButton(const int width) { return {width - 230, 238, 210, 36}; }
+    [[nodiscard]] UiRect RecenterButton(const int width) { return {width - 230, 238, 210, 36}; }
     /// @brief Bouton d'ajout d'un animal, un par espèce : deux par ligne sous « Recentrer ».
     ///
     /// Ils tiennent au-dessus du panneau d'une case sur un écran de 720 pixels de haut.
-    UiRect AddAnimalButton(const int width, const int index) {
+    [[nodiscard]] UiRect AddAnimalButton(const int width, const int index) {
         return {width - 230 + index % 2 * 108, 292 + index / 2 * 46, 102, 36};
     }
     /// @brief Bouton qui active ou coupe les workers, en haut à droite de l'accueil.
-    UiRect WorkersButton(const int width) { return {width - 300, 20, 280, 40}; }
+    [[nodiscard]] UiRect WorkersButton(const int width) { return {width - 300, 20, 280, 40}; }
     /// @brief Bouton qui lance le test des workers, en haut à gauche de l'accueil.
-    UiRect BenchmarkButton() { return {20, 20, 280, 40}; }
+    [[nodiscard]] UiRect BenchmarkButton() { return {20, 20, 280, 40}; }
     /// @brief Bouton qui change la durée du test des workers.
-    UiRect BenchmarkLengthButton() { return {20, 66, 280, 34}; }
+    [[nodiscard]] UiRect BenchmarkLengthButton() { return {20, 66, 280, 34}; }
     /// @brief Bouton qui ouvre l'historique des tests des workers, sous le choix de la durée.
-    UiRect HistoryButton() { return {20, 106, 280, 34}; }
+    [[nodiscard]] UiRect HistoryButton() { return {20, 106, 280, 34}; }
     /// @brief Première ligne de la liste des tests de l'historique, en pixels depuis le haut de l'écran.
     inline constexpr int HistoryListTop{130};
     /// @brief Hauteur d'une ligne de la liste des tests, intervalle compris.
     inline constexpr int HistoryRowStep{38};
     /// @brief Nombre de lignes de la liste des tests qui tiennent à l'écran.
-    int HistoryVisibleRows(const int height) {
+    [[nodiscard]] int HistoryVisibleRows(const int height) {
         const int rows = (height - HistoryListTop - 50) / HistoryRowStep;
         return rows > 1 ? rows : 1;
     }
     /// @brief Ligne de la liste des tests de l'historique.
     /// @param width Largeur de l'écran.
     /// @param row Rang de la ligne affichée, 0 pour la première.
-    UiRect HistoryRowRect(const int width, const int row) {
+    [[nodiscard]] UiRect HistoryRowRect(const int width, const int row) {
         return {20, HistoryListTop + row * HistoryRowStep, width - 40, 34};
     }
     /// @brief Bouton « Menu » du bilan du test des workers.
-    UiRect BenchmarkMenuButton(const int width) { return {width - 190, 54, 170, 36}; }
+    [[nodiscard]] UiRect BenchmarkMenuButton(const int width) { return {width - 190, 54, 170, 36}; }
     /// @brief Emplacement d'une courbe du test : la latence en haut sur toute la largeur, puis le temps cumulé et les animaux côte à côte.
     /// @param width Largeur de l'écran.
     /// @param height Hauteur de l'écran.
     /// @param index 0 pour la latence, 1 pour le temps cumulé, 2 pour les animaux.
-    UiRect BenchmarkChart(const int width, const int height, const int index) {
+    [[nodiscard]] UiRect BenchmarkChart(const int width, const int height, const int index) {
         constexpr int top{336};
         constexpr int gap{10};
         const int available = height - top - 12 - gap;
@@ -88,88 +88,88 @@ export namespace ecosim {
     /// @brief Hauteur d'une ligne de réglage.
     inline constexpr int SettingRowHeight{36};
     /// @brief Largeur d'une colonne de réglages.
-    int SettingColumnWidth(const int width) {
+    [[nodiscard]] int SettingColumnWidth(const int width) {
         const int available = (width - 40) / SettingColumns;
         return available < 390 ? available : 390;
     }
     /// @brief Position horizontale d'une colonne.
-    int SettingColumnX(const int width, const int column) {
+    [[nodiscard]] int SettingColumnX(const int width, const int column) {
         const int columnWidth = SettingColumnWidth(width);
         return width / 2 - columnWidth * SettingColumns / 2 + column * columnWidth;
     }
     /// @brief Position verticale de la première ligne.
-    int SettingsTop(const int height) {
+    [[nodiscard]] int SettingsTop(const int height) {
         const int centered = height / 2 - 150;
         return centered > 170 ? centered : 170;
     }
     /// @brief Case de saisie d'un réglage.
-    UiRect ValueBox(const int width, const int height, const int column, const int row) {
+    [[nodiscard]] UiRect ValueBox(const int width, const int height, const int column, const int row) {
         return {SettingColumnX(width, column) + SettingColumnWidth(width) - 82,
                 SettingsTop(height) + row * SettingRowHeight, 66, 32};
     }
     /// @brief Bouton d'un préréglage.
-    UiRect PresetButton(const int width, const int height, const int index) {
+    [[nodiscard]] UiRect PresetButton(const int width, const int height, const int index) {
         return {width / 2 - 316 + index * 216, SettingsTop(height) + SettingRows * SettingRowHeight + 16,
                 200, 38};
     }
     /// @brief Bouton « Démarrer ».
-    UiRect StartButton(const int width, const int height) {
+    [[nodiscard]] UiRect StartButton(const int width, const int height) {
         return {width / 2 - 10, SettingsTop(height) + SettingRows * SettingRowHeight + 96, 300, 54};
     }
     /// @brief Bouton « Valeurs par défaut ».
-    UiRect ResetButton(const int width, const int height) {
+    [[nodiscard]] UiRect ResetButton(const int width, const int height) {
         return {width / 2 - 290, SettingsTop(height) + SettingRows * SettingRowHeight + 96, 260, 54};
     }
     /// @brief Bouton « Pause » de la carte ou des graphiques.
-    UiRect PauseButton(const int width, const bool graph) {
+    [[nodiscard]] UiRect PauseButton(const int width, const bool graph) {
         return graph ? UiRect{width - 350, 54, 150, 36} : UiRect{width - 230, 100, 210, 36};
     }
     /// @brief Bouton « Génération +1 ».
-    UiRect NextButton(const int width, const bool graph) {
+    [[nodiscard]] UiRect NextButton(const int width, const bool graph) {
         return graph ? UiRect{width - 190, 54, 170, 36} : UiRect{width - 230, 146, 210, 36};
     }
     /// @brief Bouton « Menu » de la confirmation.
-    UiRect ExitMenuButton(const int width, const int height) {
+    [[nodiscard]] UiRect ExitMenuButton(const int width, const int height) {
         return {width / 2 - 220, height / 2 + 45, 140, 40};
     }
     /// @brief Bouton « Quitter » de la confirmation.
-    UiRect ExitQuitButton(const int width, const int height) {
+    [[nodiscard]] UiRect ExitQuitButton(const int width, const int height) {
         return {width / 2 - 65, height / 2 + 45, 130, 40};
     }
     /// @brief Bouton « Annuler » de la confirmation.
-    UiRect ExitCancelButton(const int width, const int height) {
+    [[nodiscard]] UiRect ExitCancelButton(const int width, const int height) {
         return {width / 2 + 80, height / 2 + 45, 140, 40};
     }
     /// @brief Panneau d'information d'une case.
-    UiRect CellPanel(const int width, const int height, const bool onLeft) {
+    [[nodiscard]] UiRect CellPanel(const int width, const int height, const bool onLeft) {
         return {onLeft ? 20 : width - 480, height - 330, 460, 310};
     }
     /// @brief Bouton de fermeture du panneau.
-    UiRect CellPanelClose(const UiRect panel) {
+    [[nodiscard]] UiRect CellPanelClose(const UiRect panel) {
         return {panel.x + panel.width - 40, panel.y + 8, 32, 28};
     }
     /// @brief Case à cocher d'une statistique.
-    UiRect MetricChip(const int width, const int index) {
+    [[nodiscard]] UiRect MetricChip(const int width, const int index) {
         const int available = (width - 40) / static_cast<int>(MetricCount);
         const int step = available < 190 ? available : 190;
         return {20 + index * step, 112, step - 8, 34};
     }
     /// @brief Case à cocher d'une espèce.
-    UiRect SpeciesChip(const int index) { return {20 + index * 180, 154, 172, 34}; }
+    [[nodiscard]] UiRect SpeciesChip(const int index) { return {20 + index * 180, 154, 172, 34}; }
     /// @brief Bouton « total ou par génération ».
-    UiRect CumulativeButton() {
+    [[nodiscard]] UiRect CumulativeButton() {
         return {SpeciesChip(static_cast<int>(SpeciesCount)).x + 24, 154, 280, 34};
     }
     /// @brief Bouton qui passe des populations à l'évolution des gènes.
-    UiRect GeneButton() {
+    [[nodiscard]] UiRect GeneButton() {
         return {CumulativeButton().x + CumulativeButton().width + 12, 154, 200, 34};
     }
     /// @brief Zone réservée aux graphiques.
-    UiRect ChartArea(const int width, const int height) {
+    [[nodiscard]] UiRect ChartArea(const int width, const int height) {
         return {20, 204, width - 40, height - 220};
     }
     /// @brief Emplacement d'un graphique dans la grille.
-    UiRect ChartPanel(const int width, const int height, const int index, const int count) {
+    [[nodiscard]] UiRect ChartPanel(const int width, const int height, const int index, const int count) {
         const UiRect area = ChartArea(width, height);
         const int columns = count <= 2 ? 1 : count <= 4 ? 2 : 3;
         const int rows = (count + columns - 1) / columns;
@@ -180,7 +180,7 @@ export namespace ecosim {
                 area.y + index / columns * (panelHeight + gap), panelWidth, panelHeight};
     }
     /// @brief Zone de tracé d'un graphique.
-    UiRect ChartPlot(const UiRect panel) {
+    [[nodiscard]] UiRect ChartPlot(const UiRect panel) {
         return {panel.x + 70, panel.y + 64, panel.width - 88, panel.height - 92};
     }
 }

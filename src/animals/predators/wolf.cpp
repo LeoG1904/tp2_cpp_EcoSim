@@ -11,7 +11,7 @@ namespace ecosim {
                const AnimalOptions& options)
         : Predator{id, cell, energy, Traits, options, Sight} {}
 
-    AnimalKind Wolf::GetKind() const { return AnimalKind::Wolf; }
+    AnimalKind Wolf::GetKind() const noexcept { return AnimalKind::Wolf; }
 
     bool Wolf::Eats(const AnimalKind kind) const {
         return kind == AnimalKind::Deer || kind == AnimalKind::Rabbit;

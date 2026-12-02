@@ -103,7 +103,7 @@ namespace ecosim {
 
     BenchmarkHistory::BenchmarkHistory(std::string file) : file{std::move(file)} { Load(); }
 
-    const std::vector<BenchmarkRecord>& BenchmarkHistory::Records() const { return records; }
+    const std::vector<BenchmarkRecord>& BenchmarkHistory::Records() const noexcept { return records; }
 
     void BenchmarkHistory::Add(BenchmarkRecord record) {
         records.push_back(std::move(record));

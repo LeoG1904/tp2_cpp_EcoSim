@@ -7,8 +7,8 @@ module ecosim.simulation;
 import std;
 
 namespace ecosim {
-    const World& Simulation::GetWorld() const { return world; }
-    int Simulation::GetGeneration() const { return generation; }
+    const World& Simulation::GetWorld() const noexcept { return world; }
+    int Simulation::GetGeneration() const noexcept { return generation; }
 
     std::size_t Simulation::Count(const AnimalKind kind) const {
         return static_cast<std::size_t>(std::ranges::count_if(animals, [kind](const auto& animal) {
@@ -16,7 +16,7 @@ namespace ecosim {
         }));
     }
 
-    bool Simulation::IsFinished() const { return animals.empty(); }
+    bool Simulation::IsFinished() const noexcept { return animals.empty(); }
 
     std::vector<AnimalSnapshot> Simulation::Animals() const {
         std::vector<AnimalSnapshot> result;
@@ -33,7 +33,7 @@ namespace ecosim {
         return result;
     }
 
-    const SimulationStats& Simulation::Stats() const { return stats; }
+    const SimulationStats& Simulation::Stats() const noexcept { return stats; }
 
     SimulationSnapshot Simulation::Snapshot() const {
         return {world, Animals(), generation, stats.History()};
@@ -43,7 +43,7 @@ namespace ecosim {
         return static_cast<std::size_t>(std::ranges::count(animals, kind, &AnimalSnapshot::kind));
     }
 
-    bool SimulationSnapshot::IsFinished() const { return animals.empty(); }
+    bool SimulationSnapshot::IsFinished() const noexcept { return animals.empty(); }
 
     PopulationSample Simulation::Measure() const {
         PopulationSample sample{generation};

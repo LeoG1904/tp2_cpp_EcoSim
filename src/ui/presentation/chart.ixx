@@ -30,7 +30,7 @@ export namespace ecosim {
 
     /// @brief Les noms des cases à cocher, dans l'ordre de ChartMetric, sans les gènes.
     /// @ingroup interface
-    const std::vector<std::string>& MetricNames();
+    [[nodiscard]] const std::vector<std::string>& MetricNames();
 
     /// @brief Ce que l'utilisateur a choisi d'afficher.
     /// @ingroup interface
@@ -46,7 +46,7 @@ export namespace ecosim {
         bool genes{false};
 
         /// @brief Les statistiques affichées : les trois gènes, ou les statistiques cochées.
-        std::vector<ChartMetric> VisibleMetrics() const;
+        [[nodiscard]] std::vector<ChartMetric> VisibleMetrics() const;
     };
 
     /// @brief Une courbe.
@@ -60,27 +60,27 @@ export namespace ecosim {
 
     /// @brief Vrai pour les naissances et les morts, les seules mesures cumulables.
     /// @ingroup interface
-    bool IsEventMetric(ChartMetric metric);
+    [[nodiscard]] bool IsEventMetric(ChartMetric metric);
     /// @brief Le titre d'un graphique.
     /// @ingroup interface
-    std::string ChartTitle(ChartMetric metric, bool cumulative);
+    [[nodiscard]] std::string ChartTitle(ChartMetric metric, bool cumulative);
     /// @brief Prépare les courbes d'une statistique à partir de l'historique.
     /// @ingroup interface
-    std::vector<ChartSeries> BuildSeries(std::span<const PopulationSample> history,
+    [[nodiscard]] std::vector<ChartSeries> BuildSeries(std::span<const PopulationSample> history,
                                          ChartMetric metric, const ChartSelection& selection);
     /// @brief Vrai pour les graphiques des gènes, dont l'axe est centré sur Genes::Normal.
     /// @ingroup interface
-    bool IsGeneMetric(ChartMetric metric);
+    [[nodiscard]] bool IsGeneMetric(ChartMetric metric);
     /// @brief L'écart de l'axe d'un gène de part et d'autre de Genes::Normal : 10, 20 ou 30, assez pour toutes les valeurs.
     /// @ingroup interface
-    int GeneAxisSpan(std::span<const ChartSeries> series);
+    [[nodiscard]] int GeneAxisSpan(std::span<const ChartSeries> series);
     /// @brief Le haut de l'axe : un nombre rond, divisible en quatre graduations entières.
     /// @ingroup interface
-    long long AxisMaximum(std::span<const ChartSeries> series);
+    [[nodiscard]] long long AxisMaximum(std::span<const ChartSeries> series);
     /// @brief Met une valeur en texte ; « - » si elle n'existe pas.
     /// @ingroup interface
-    std::string FormatValue(ChartMetric metric, std::optional<double> value);
+    [[nodiscard]] std::string FormatValue(ChartMetric metric, std::optional<double> value);
     /// @brief La génération la plus proche d'une position horizontale de la souris.
     /// @ingroup interface
-    std::size_t IndexAt(int x, int plotX, int plotWidth, std::size_t count);
+    [[nodiscard]] std::size_t IndexAt(int x, int plotX, int plotWidth, std::size_t count);
 }

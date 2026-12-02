@@ -387,9 +387,9 @@ namespace ecosim {
 
     GpuScene::~GpuScene() = default;
 
-    bool GpuScene::IsAvailable() const { return device != nullptr; }
+    bool GpuScene::IsAvailable() const noexcept { return device != nullptr; }
 
-    const GpuTimings& GpuScene::LastTimings() const { return timings; }
+    const GpuTimings& GpuScene::LastTimings() const noexcept { return timings; }
 
     bool GpuScene::Draw(void* surface, std::span<const Face> faces, const int width, const int height,
                         const Color background, WorkerPool* workers) {

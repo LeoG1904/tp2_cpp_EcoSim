@@ -42,7 +42,7 @@ namespace ecosim {
         else history.push_back(sample);
     }
 
-    const std::vector<PopulationSample>& SimulationStats::History() const { return history; }
+    const std::vector<PopulationSample>& SimulationStats::History() const noexcept { return history; }
 
     const LifeEvents& SimulationStats::LastGeneration(const AnimalKind kind) const {
         return lastGeneration[kind];

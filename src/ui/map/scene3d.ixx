@@ -56,7 +56,7 @@ export namespace ecosim {
     /// @ingroup interface
     /// @param face Polygone à découper.
     /// @return Les triangles, vides si le polygone a moins de trois sommets.
-    FaceTriangles Triangulate(const Face& face);
+    [[nodiscard]] FaceTriangles Triangulate(const Face& face);
 
     /// @brief Nombre maximal de touffes d'herbe par case.
     /// @ingroup interface
@@ -67,10 +67,10 @@ export namespace ecosim {
 
     /// @brief Nombre de touffes pour une quantité d'herbe.
     /// @ingroup interface
-    int GrassTuftCount(int vegetation);
+    [[nodiscard]] int GrassTuftCount(int vegetation);
     /// @brief Hauteur de l'herbe pour une quantité donnée.
     /// @ingroup interface
-    double GrassHeight(int vegetation);
+    [[nodiscard]] double GrassHeight(int vegetation);
 
     /// @brief Transforme la simulation en polygones, en gardant ses tampons d'une image à l'autre.
     ///
@@ -124,7 +124,7 @@ export namespace ecosim {
     /// @param selected Case choisie, le cas échéant.
     /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
     /// @return Les polygones dans l'ordre de dessin.
-    std::vector<Face> BuildScene(const World& world, std::span<const AnimalSnapshot> animals,
+    [[nodiscard]] std::vector<Face> BuildScene(const World& world, std::span<const AnimalSnapshot> animals,
                                  double progress, const OrbitCamera& camera, Viewport viewport,
                                  std::optional<Position> selected, WorkerPool* workers = nullptr);
 }

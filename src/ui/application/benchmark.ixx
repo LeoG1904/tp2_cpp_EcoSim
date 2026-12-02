@@ -52,11 +52,11 @@ export namespace ecosim {
     /// @brief Résume les mesures d'une partie.
     /// @param samples Une mesure par génération.
     /// @ingroup interface
-    LatencyReport Summarize(std::span<const StepSample> samples);
+    [[nodiscard]] LatencyReport Summarize(std::span<const StepSample> samples);
 
     /// @brief Vrai si deux photos décrivent exactement la même partie : historique des populations et état des animaux.
     /// @ingroup interface
-    bool SameOutcome(const SimulationSnapshot& first, const SimulationSnapshot& second);
+    [[nodiscard]] bool SameOutcome(const SimulationSnapshot& first, const SimulationSnapshot& second);
 
     /// @brief Le test en cours : la même partie jouée avec les workers, puis sans.
     ///
@@ -83,9 +83,9 @@ export namespace ecosim {
         bool identical{false};
 
         /// @brief Les réglages de la partie en cours : avec les workers pendant la première, sans pendant la seconde.
-        SimulationSettings PhaseSettings() const;
+        [[nodiscard]] SimulationSettings PhaseSettings() const;
         /// @brief Vrai quand la partie en cours a joué toutes ses générations, ou qu'il n'y reste plus aucun animal.
-        bool IsRunOver(const SimulationSnapshot& snapshot) const;
+        [[nodiscard]] bool IsRunOver(const SimulationSnapshot& snapshot) const;
         /// @brief Range les mesures de la partie en cours. Sans effet quand le test est fini.
         /// @param samples Toutes les mesures de la partie depuis son début.
         /// @param snapshot Dernière photo de la partie.
@@ -108,26 +108,26 @@ export namespace ecosim {
 
     /// @brief Les lignes du tableau de bilan, dans l'ordre d'affichage.
     /// @ingroup interface
-    std::vector<ReportLine> ReportLines(const Benchmark& benchmark);
+    [[nodiscard]] std::vector<ReportLine> ReportLines(const Benchmark& benchmark);
     /// @brief L'avancement du test en une phrase.
     /// @param benchmark Test.
     /// @param generation Génération atteinte par la partie en cours.
     /// @ingroup interface
-    std::string BenchmarkStatus(const Benchmark& benchmark, int generation);
+    [[nodiscard]] std::string BenchmarkStatus(const Benchmark& benchmark, int generation);
     /// @brief La conclusion : lequel des deux calcule le plus vite, et de combien. Vide tant que le test n'est pas fini.
     /// @ingroup interface
-    std::string BenchmarkVerdict(const Benchmark& benchmark);
+    [[nodiscard]] std::string BenchmarkVerdict(const Benchmark& benchmark);
     /// @brief La conclusion en quelques mots, pour une liste : « x2.3 plus rapide », « x1.4 plus lent » ou « à peu près égal ». Vide tant que le test n'est pas fini.
     /// @ingroup interface
-    std::string ShortVerdict(const Benchmark& benchmark);
+    [[nodiscard]] std::string ShortVerdict(const Benchmark& benchmark);
     /// @brief Une durée en texte ; au-delà d'une seconde, elle est donnée en secondes.
     /// @param milliseconds Durée, en millisecondes.
     /// @ingroup interface
-    std::string FormatDuration(double milliseconds);
+    [[nodiscard]] std::string FormatDuration(double milliseconds);
     /// @brief Les temps de calcul d'une partie, une valeur par génération.
     /// @ingroup interface
-    std::vector<double> Latencies(std::span<const StepSample> samples);
+    [[nodiscard]] std::vector<double> Latencies(std::span<const StepSample> samples);
     /// @brief Les temps de calcul cumulés d'une partie, en millisecondes.
     /// @ingroup interface
-    std::vector<double> CumulatedMs(std::span<const StepSample> samples);
+    [[nodiscard]] std::vector<double> CumulatedMs(std::span<const StepSample> samples);
 }

@@ -15,7 +15,7 @@ namespace ecosim {
           mapHeight{std::max(MinMapSize, height / cellSize)}, history{history}, camera{mapWidth, mapHeight},
           flat{mapWidth, mapHeight, {width, height}} {}
 
-    const FlatView& UiController::Flat() const { return flat; }
+    const FlatView& UiController::Flat() const noexcept { return flat; }
 
     void UiController::PrepareViews(const SimulationSettings& settings) {
         if (settings.mapWidth == mapWidth && settings.mapHeight == mapHeight) return;
@@ -25,23 +25,23 @@ namespace ecosim {
         flat = FlatView{mapWidth, mapHeight, {width, height}};
     }
 
-    bool UiController::IsExitDialogOpen() const { return exitDialogOpen; }
-    bool UiController::IsShowingStats() const { return showingStats; }
-    bool UiController::IsBenchmarking() const { return benchmarking; }
-    int UiController::BenchmarkGenerations() const { return BenchmarkLengths[benchmarkLength]; }
+    bool UiController::IsExitDialogOpen() const noexcept { return exitDialogOpen; }
+    bool UiController::IsShowingStats() const noexcept { return showingStats; }
+    bool UiController::IsBenchmarking() const noexcept { return benchmarking; }
+    int UiController::BenchmarkGenerations() const noexcept { return BenchmarkLengths[benchmarkLength]; }
     void UiController::ShowStats() { showingStats = true; }
-    bool UiController::IsShowingHistory() const { return showingHistory; }
-    std::optional<std::size_t> UiController::OpenedRecord() const { return openedRecord; }
-    std::size_t UiController::HistoryScroll() const { return historyScroll; }
-    const BenchmarkHistory* UiController::History() const { return history; }
-    bool UiController::IsShowing3D() const { return showing3D; }
-    const SettingEditor& UiController::Editor() const { return editor; }
-    const ChartSelection& UiController::Charts() const { return charts; }
-    const OrbitCamera& UiController::Camera() const { return camera; }
-    std::optional<PointerPosition> UiController::Pointer() const { return pointer; }
-    std::optional<Position> UiController::SelectedCell() const { return selectedCell; }
-    std::optional<AnimalKind> UiController::PlacingKind() const { return placing; }
-    std::optional<AnimalPlacement> UiController::Placement() const { return placement; }
+    bool UiController::IsShowingHistory() const noexcept { return showingHistory; }
+    std::optional<std::size_t> UiController::OpenedRecord() const noexcept { return openedRecord; }
+    std::size_t UiController::HistoryScroll() const noexcept { return historyScroll; }
+    const BenchmarkHistory* UiController::History() const noexcept { return history; }
+    bool UiController::IsShowing3D() const noexcept { return showing3D; }
+    const SettingEditor& UiController::Editor() const noexcept { return editor; }
+    const ChartSelection& UiController::Charts() const noexcept { return charts; }
+    const OrbitCamera& UiController::Camera() const noexcept { return camera; }
+    std::optional<PointerPosition> UiController::Pointer() const noexcept { return pointer; }
+    std::optional<Position> UiController::SelectedCell() const noexcept { return selectedCell; }
+    std::optional<AnimalKind> UiController::PlacingKind() const noexcept { return placing; }
+    std::optional<AnimalPlacement> UiController::Placement() const noexcept { return placement; }
 
     bool UiController::IsCellPanelOnLeft() const {
         if (!selectedCell) return false;

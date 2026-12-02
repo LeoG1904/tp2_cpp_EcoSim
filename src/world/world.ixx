@@ -35,15 +35,15 @@ export namespace ecosim {
 
     /// @brief La case située sous un point.
     /// @ingroup moteur
-    inline Position CellAt(const Point point) {
+    [[nodiscard]] inline Position CellAt(const Point point) {
         return {static_cast<int>(std::floor(point.x)), static_cast<int>(std::floor(point.y))};
     }
     /// @brief Le centre d'une case.
     /// @ingroup moteur
-    inline Point CenterOf(const Position cell) { return {cell.x + 0.5, cell.y + 0.5}; }
+    [[nodiscard]] inline Point CenterOf(const Position cell) { return {cell.x + 0.5, cell.y + 0.5}; }
     /// @brief La distance en ligne droite entre deux points, en cases.
     /// @ingroup moteur
-    inline double Distance(const Point a, const Point b) { return std::hypot(a.x - b.x, a.y - b.y); }
+    [[nodiscard]] inline double Distance(const Point a, const Point b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
     /// @brief La nature d'une case. Seule la prairie est accessible aux animaux.
     /// @ingroup moteur
@@ -68,15 +68,15 @@ export namespace ecosim {
         explicit Cell(Terrain terrain = Terrain::Prairie, int vegetation = 0);
 
         /// @brief La nature de la case.
-        Terrain GetTerrain() const;
+        [[nodiscard]] Terrain GetTerrain() const noexcept;
         /// @brief La quantité d'herbe.
-        int GetVegetation() const;
+        [[nodiscard]] int GetVegetation() const noexcept;
         /// @brief Change la quantité d'herbe, ramenée entre 0 et MaxVegetation.
         void SetVegetation(int value);
         /// @brief Vrai pour une prairie.
-        bool IsAccessible() const;
+        [[nodiscard]] bool IsAccessible() const noexcept;
         /// @brief La hauteur de la case, en paliers.
-        int GetElevation() const;
+        [[nodiscard]] int GetElevation() const noexcept;
         /// @brief Change la hauteur de la case, ramenée entre 0 et MaxElevation.
         void SetElevation(int value);
 
@@ -100,21 +100,21 @@ export namespace ecosim {
         World(int width, int height);
 
         /// @brief Nombre de colonnes.
-        int GetWidth() const;
+        [[nodiscard]] int GetWidth() const noexcept;
         /// @brief Nombre de lignes.
-        int GetHeight() const;
+        [[nodiscard]] int GetHeight() const noexcept;
         /// @brief Vrai si la case existe sur la carte.
-        bool IsInside(Position position) const;
+        [[nodiscard]] bool IsInside(Position position) const;
         /// @brief Vrai si un animal peut se tenir en ce point : dans la carte et sur une prairie.
-        bool IsWalkable(Point point) const;
+        [[nodiscard]] bool IsWalkable(Point point) const;
         /// @brief Accède à une case pour la modifier.
         /// @throws std::out_of_range si la position est hors de la grille.
         Cell& GetCell(Position position);
         /// @brief Lit une case.
         /// @throws std::out_of_range si la position est hors de la grille.
-        const Cell& GetCell(Position position) const;
+        [[nodiscard]] const Cell& GetCell(Position position) const;
         /// @brief Les cases voisines (haut, bas, gauche, droite) situées dans la carte.
-        std::vector<Position> Neighbors(Position position) const;
+        [[nodiscard]] std::vector<Position> Neighbors(Position position) const;
 
     private:
         /// @brief Vérifie qu'une dimension est strictement positive.
@@ -123,7 +123,7 @@ export namespace ecosim {
         static int ValidDimension(int value);
         /// @brief Rang d'une case dans le tableau, rangé ligne par ligne.
         /// @throws std::out_of_range si la position est hors de la grille.
-        std::size_t Index(Position position) const;
+        [[nodiscard]] std::size_t Index(Position position) const;
 
         /// @brief Nombre de colonnes.
         int width;
@@ -143,17 +143,17 @@ export namespace ecosim {
         explicit WaterRoutes(const World& world);
 
         /// @brief Vrai si la case est une berge.
-        bool CanDrink(Position position) const;
+        [[nodiscard]] bool CanDrink(Position position) const;
         /// @brief Le nombre de pas jusqu'à la berge la plus proche ; vide hors des prairies ou sans chemin.
-        std::optional<int> StepsToDrink(Position position) const;
+        [[nodiscard]] std::optional<int> StepsToDrink(Position position) const;
         /// @brief Le centre de la case voisine qui rapproche d'une berge ; vide sur une berge ou sans chemin.
-        std::optional<Point> NextStep(Position position) const;
+        [[nodiscard]] std::optional<Point> NextStep(Position position) const;
 
     private:
         /// @brief Distance d'une case sans chemin vers l'eau.
         static constexpr int Unreachable{-1};
         /// @brief La distance mémorisée d'une case, Unreachable hors de la carte.
-        int At(Position position) const;
+        [[nodiscard]] int At(Position position) const;
 
         /// @brief Nombre de colonnes.
         int width;
@@ -174,6 +174,6 @@ export namespace ecosim {
     /// @param reliefLevels Palier le plus haut, de 0 (carte plate) à Cell::MaxElevation. La même graine donne les mêmes terrains quel que soit le relief.
     /// @throws std::invalid_argument si les proportions sont négatives ou dépassent 100 au total, ou si le relief sort de ses limites.
     /// @ingroup moteur
-    World GenerateRandomWorld(int width, int height, std::mt19937& rng,
+    [[nodiscard]] World GenerateRandomWorld(int width, int height, std::mt19937& rng,
                               int waterPercent = 10, int obstaclePercent = 10, int reliefLevels = 0);
 }

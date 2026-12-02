@@ -19,7 +19,7 @@ export namespace ecosim {
         int steps{0};
 
         /// @brief Durée moyenne d'une génération depuis le début, en millisecondes ; 0 avant la première.
-        double AverageMs() const { return steps > 0 ? totalMs / steps : 0.0; }
+        [[nodiscard]] double AverageMs() const { return steps > 0 ? totalMs / steps : 0.0; }
     };
 
     /// @brief La mesure d'une génération.
@@ -78,9 +78,9 @@ export namespace ecosim {
         /// @param cell Case choisie.
         void Add(AnimalKind kind, Position cell);
         /// @brief La dernière photo et l'activité du thread, lues ensemble.
-        RunnerState State() const;
+        [[nodiscard]] RunnerState State() const;
         /// @brief Les mesures de toutes les générations calculées jusqu'à la dernière photo publiée, dans l'ordre.
-        std::vector<StepSample> Samples() const;
+        [[nodiscard]] std::vector<StepSample> Samples() const;
         /// @brief Attend que tout ce qui a été demandé soit calculé. Sert surtout aux tests.
         void Wait() const;
 

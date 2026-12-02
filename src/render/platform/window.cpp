@@ -69,9 +69,9 @@ namespace ecosim {
         if (hwnd && IsWindow(hwnd)) DestroyWindow(hwnd);
     }
 
-    int Win32Window::Width() const { return width; }
-    int Win32Window::Height() const { return height; }
-    void* Win32Window::Handle() const { return handle; }
+    int Win32Window::Width() const noexcept { return width; }
+    int Win32Window::Height() const noexcept { return height; }
+    void* Win32Window::Handle() const noexcept { return handle; }
 
     bool Win32Window::ProcessEvents() {
         MSG message{};

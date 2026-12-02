@@ -100,17 +100,17 @@ export namespace ecosim {
         bool RunFrame(double elapsedSeconds);
 
         /// @brief La dernière photo de la simulation en cours ; vide sur l'accueil.
-        std::shared_ptr<const SimulationSnapshot> CurrentSimulation() const;
+        [[nodiscard]] std::shared_ptr<const SimulationSnapshot> CurrentSimulation() const;
         /// @brief Attend que le thread ait calculé les générations demandées. Sert aux tests.
         void WaitForSimulation() const;
         /// @brief L'horloge.
-        const SimulationClock& Clock() const;
+        [[nodiscard]] const SimulationClock& Clock() const noexcept;
         /// @brief Les réglages choisis.
-        const SimulationSettings& Settings() const;
+        [[nodiscard]] const SimulationSettings& Settings() const noexcept;
         /// @brief Le message affiché sur l'accueil ; vide s'il n'y a rien à signaler.
-        const std::string& Notice() const;
+        [[nodiscard]] const std::string& Notice() const noexcept;
         /// @brief Le test des workers en cours ou fini ; nul pendant une partie ordinaire et sur l'accueil.
-        const Benchmark* CurrentBenchmark() const;
+        [[nodiscard]] const Benchmark* CurrentBenchmark() const noexcept;
 
     private:
         /// @brief Exécute l'action demandée : démarrer, lancer le test, revenir au menu, pause, vitesse, pas à pas ou ajout d'un animal.

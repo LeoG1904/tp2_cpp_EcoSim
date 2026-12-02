@@ -42,7 +42,7 @@ export namespace ecosim {
         GpuScene& operator=(const GpuScene&) = delete;
 
         /// @brief Vrai tant que la carte graphique peut dessiner.
-        bool IsAvailable() const;
+        [[nodiscard]] bool IsAvailable() const noexcept;
 
         /// @brief Dessine les polygones dans l'image d'une surface GDI.
         /// @param surface Surface GDI (HDC) qui reçoit l'image, de la taille width par height.
@@ -59,7 +59,7 @@ export namespace ecosim {
         /// @param version Version du fond (ecosim::GroundCache::Version).
         /// @param width Largeur de l'image, en pixels.
         /// @param height Hauteur de l'image, en pixels.
-        bool HasBackground(std::uint64_t version, int width, int height) const;
+        [[nodiscard]] bool HasBackground(std::uint64_t version, int width, int height) const;
 
         /// @brief Relit le fond de la 2D dans une surface GDI et le garde dans la mémoire de la carte graphique.
         /// @param surface Surface GDI (HDC) qui porte le fond, de la taille width par height.
@@ -78,7 +78,7 @@ export namespace ecosim {
         bool DrawShapes(void* surface, std::span<const FlatShape> shapes, int width, int height);
 
         /// @brief Les durées de la dernière image dessinée.
-        const GpuTimings& LastTimings() const;
+        [[nodiscard]] const GpuTimings& LastTimings() const noexcept;
 
     private:
         /// @brief Les objets Direct3D ; défini dans le fichier source pour que Windows n'apparaisse pas ici.

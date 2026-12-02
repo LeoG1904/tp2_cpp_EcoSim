@@ -32,7 +32,7 @@ export namespace ecosim {
     /// @ingroup moteur
     /// @param tick Numéro du petit pas qui vient d'être joué, de 0 à TicksPerGeneration - 1.
     /// @return Vrai quand les corps doivent être écartés.
-    inline constexpr bool SeparatesAfter(const int tick) {
+    [[nodiscard]] inline constexpr bool SeparatesAfter(const int tick) {
         return tick > 0 && (TicksPerGeneration - 1 - tick) % SeparationInterval == 0;
     }
 
@@ -69,18 +69,18 @@ export namespace ecosim {
         /// @brief La carte, modifiable.
         World& GetWorld() override;
         /// @brief La carte, en lecture.
-        const World& GetWorld() const override;
+        [[nodiscard]] const World& GetWorld() const noexcept override;
         /// @copydoc Habitat::NearestPrey
-        std::optional<Point> NearestPrey(const Animal& hunter, Point from,
+        [[nodiscard]] std::optional<Point> NearestPrey(const Animal& hunter, Point from,
                                          double radius) const override;
         /// @copydoc Habitat::ThreatsNear
-        std::vector<Point> ThreatsNear(const Animal& prey, Point from, double radius) const override;
+        [[nodiscard]] std::vector<Point> ThreatsNear(const Animal& prey, Point from, double radius) const override;
         /// @copydoc Habitat::MatesNear
-        std::vector<Point> MatesNear(const Animal& animal, Point from, double radius) const override;
+        [[nodiscard]] std::vector<Point> MatesNear(const Animal& animal, Point from, double radius) const override;
         /// @copydoc Habitat::NearestMate
-        std::optional<Point> NearestMate(const Animal& seeker, Point from, double radius) const override;
+        [[nodiscard]] std::optional<Point> NearestMate(const Animal& seeker, Point from, double radius) const override;
         /// @copydoc Habitat::TowardWater
-        std::optional<Point> TowardWater(Point from) const override;
+        [[nodiscard]] std::optional<Point> TowardWater(Point from) const override;
         /// @brief Capture la proie à portée la plus proche et compte sa mort.
         std::optional<int> CatchPrey(const Animal& hunter, Point from, double reach) override;
         /// @brief Partage le repas avec les congénères à Wolf::SharingDistance au plus.
@@ -88,17 +88,17 @@ export namespace ecosim {
 
     private:
         /// @brief Rang d'une case dans le tableau des rangements.
-        std::size_t Index(Position position) const;
+        [[nodiscard]] std::size_t Index(Position position) const;
         /// @brief Appelle visit pour chaque animal vivant à une distance inférieure ou égale à radius.
         /// @tparam Visit Fonction recevant l'animal et sa distance.
         template <typename Visit>
         void ForEachNear(Point from, double radius, const Visit& visit) const;
         /// @brief La poussée que les voisins exercent sur un animal, limitée à MaxPushPerSeparation.
-        Point PushOn(const Animal& animal) const;
+        [[nodiscard]] Point PushOn(const Animal& animal) const;
         /// @brief Le partenaire possible et libre le plus proche dans le rayon, ou nullptr.
-        Animal* ClosestMate(const Animal& seeker, Point from, double radius) const;
+        [[nodiscard]] Animal* ClosestMate(const Animal& seeker, Point from, double radius) const;
         /// @brief La proie la plus proche dans le rayon parmi celles que le chasseur mange, ou nullptr.
-        Animal* ClosestPrey(const Animal& hunter, Point from, double radius) const;
+        [[nodiscard]] Animal* ClosestPrey(const Animal& hunter, Point from, double radius) const;
 
         /// @brief La carte, partagée avec la simulation.
         World& world;

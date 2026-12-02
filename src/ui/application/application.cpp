@@ -18,10 +18,10 @@ namespace ecosim {
     void Application::WaitForSimulation() const {
         if (runner) runner->Wait();
     }
-    const SimulationClock& Application::Clock() const { return clock; }
-    const SimulationSettings& Application::Settings() const { return settings; }
-    const std::string& Application::Notice() const { return notice; }
-    const Benchmark* Application::CurrentBenchmark() const { return benchmark ? &*benchmark : nullptr; }
+    const SimulationClock& Application::Clock() const noexcept { return clock; }
+    const SimulationSettings& Application::Settings() const noexcept { return settings; }
+    const std::string& Application::Notice() const noexcept { return notice; }
+    const Benchmark* Application::CurrentBenchmark() const noexcept { return benchmark ? &*benchmark : nullptr; }
 
     void Application::Start() {
         benchmark.reset();

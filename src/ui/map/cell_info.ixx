@@ -19,5 +19,5 @@ export namespace ecosim {
     /// @param simulation Photo de la simulation observée.
     /// @param position Case, qui doit être dans la carte.
     /// @ingroup interface
-    std::vector<std::string> DescribeCell(const SimulationSnapshot& simulation, Position position);
+    [[nodiscard]] std::vector<std::string> DescribeCell(const SimulationSnapshot& simulation, Position position);
 }

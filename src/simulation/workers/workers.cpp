@@ -25,7 +25,7 @@ namespace ecosim {
         return cores > 3 ? cores - 2 : 1;
     }
 
-    std::size_t WorkerPool::Size() const { return threads.size(); }
+    std::size_t WorkerPool::Size() const noexcept { return threads.size(); }
 
     std::size_t WorkerPool::Run(const std::size_t count, const std::size_t packet, const PacketTask& task) {
         if (packet == 0) throw std::invalid_argument{"Un paquet contient au moins un élément"};

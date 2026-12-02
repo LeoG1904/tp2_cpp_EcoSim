@@ -59,11 +59,11 @@ namespace ecosim {
         Canvas& operator=(const Canvas&) = delete;
 
         /// @brief Surface de dessin GDI.
-        void* Context() const;
+        void* Context() const noexcept;
         /// @brief Largeur de l'image.
-        int Width() const;
+        [[nodiscard]] int Width() const noexcept;
         /// @brief Hauteur de l'image.
-        int Height() const;
+        [[nodiscard]] int Height() const noexcept;
         /// @brief Affiche l'image dans la fenêtre.
         void Present() const;
 
@@ -78,7 +78,7 @@ namespace ecosim {
         /// @brief Écrit un texte centré horizontalement sur une abscisse.
         void WriteCentered(int centerX, int y, std::string_view text, Color color);
         /// @brief Mesure un texte UTF-8 avec la police choisie.
-        TextSize Measure(std::string_view text) const;
+        [[nodiscard]] TextSize Measure(std::string_view text) const;
         /// @brief Un bouton au texte centré.
         void Button(UiRect area, std::string_view label, Color background, Color ink = LightText);
         /// @brief Un bouton de commande, au texte blanc aligné à gauche.
@@ -125,9 +125,9 @@ namespace ecosim {
         /// @param view Zoom et position de la carte.
         void Draw(Canvas& canvas, const World& world, const FlatView& view);
         /// @brief Numéro de la version du fond : il change dès qu'une case du fond est repeinte. Deux fonds n'ont jamais le même.
-        std::uint64_t Version() const;
+        [[nodiscard]] std::uint64_t Version() const noexcept;
         /// @brief L'image du fond, qui existe après la première mise à jour.
-        const Canvas& Image() const;
+        [[nodiscard]] const Canvas& Image() const noexcept;
 
     private:
         /// @brief Le fond dessiné ; vide avant la première image.

@@ -47,9 +47,9 @@ namespace ecosim {
         ReleaseDC(static_cast<HWND>(window), static_cast<HDC>(screen));
     }
 
-    void* Canvas::Context() const { return buffer; }
-    int Canvas::Width() const { return width; }
-    int Canvas::Height() const { return height; }
+    void* Canvas::Context() const noexcept { return buffer; }
+    int Canvas::Width() const noexcept { return width; }
+    int Canvas::Height() const noexcept { return height; }
 
     void Canvas::Present() const {
         BitBlt(static_cast<HDC>(screen), 0, 0, width, height, static_cast<HDC>(buffer), 0, 0, SRCCOPY);

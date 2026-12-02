@@ -54,9 +54,9 @@ namespace ecosim {
         Clamp();
     }
 
-    double FlatView::CellSize() const { return cellSize; }
-    double FlatView::ScreenX(const double mapX) const { return originX + mapX * cellSize; }
-    double FlatView::ScreenY(const double mapY) const { return originY + mapY * cellSize; }
+    double FlatView::CellSize() const noexcept { return cellSize; }
+    double FlatView::ScreenX(const double mapX) const noexcept { return originX + mapX * cellSize; }
+    double FlatView::ScreenY(const double mapY) const noexcept { return originY + mapY * cellSize; }
 
     std::optional<Position> FlatView::PickCell(const ScreenPoint point) const {
         const double x = std::floor((point.x - originX) / cellSize);

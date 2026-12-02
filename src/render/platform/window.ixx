@@ -36,14 +36,14 @@ export namespace ecosim {
         };
 
         /// @brief Largeur, en pixels.
-        int Width() const;
+        [[nodiscard]] int Width() const noexcept;
         /// @brief Hauteur, en pixels.
-        int Height() const;
+        [[nodiscard]] int Height() const noexcept;
         /// @brief Traite les messages de Windows.
         /// @return Faux quand la fenêtre est fermée.
         bool ProcessEvents();
         /// @brief Vrai si la fenêtre est au premier plan.
-        bool HasFocus() const;
+        [[nodiscard]] bool HasFocus() const;
         /// @brief Les touches enfoncées depuis le dernier appel, reçues seulement quand la fenêtre a le focus.
         std::vector<KeyPress> TakeKeys();
         /// @brief Le plus ancien clic pas encore lu, le cas échéant. Les suivants attendent les appels d'après.
@@ -51,7 +51,7 @@ export namespace ecosim {
         /// @brief Les crans de molette depuis le dernier appel.
         int TakeWheel();
         /// @brief Identifiant Windows de la fenêtre.
-        void* Handle() const;
+        void* Handle() const noexcept;
 
         /// @brief Ce que la fenêtre reçoit entre deux lectures.
         struct Events {

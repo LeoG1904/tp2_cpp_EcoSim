@@ -13,7 +13,7 @@ namespace ecosim {
         : Animal{id, cell, energy, traits, options}, grazingVegetation{grazingVegetation},
           ungrazableVegetation{ungrazableVegetation} {}
 
-    bool Herbivore::IsPrey() const { return true; }
+    bool Herbivore::IsPrey() const noexcept { return true; }
 
     void Herbivore::BeginGeneration(std::mt19937& rng) {
         alert = false;

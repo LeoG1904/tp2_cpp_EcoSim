@@ -27,12 +27,12 @@ export namespace ecosim {
         Fox(std::uint64_t id, Position cell, int energy = StartingEnergy,
             const AnimalOptions& options = {DefaultBirthPercent});
         /// @copydoc Animal::GetKind
-        AnimalKind GetKind() const override;
+        [[nodiscard]] AnimalKind GetKind() const noexcept override;
         /// @brief Vrai pour les lapins seulement.
-        bool Eats(AnimalKind kind) const override;
+        [[nodiscard]] bool Eats(AnimalKind kind) const noexcept override;
 
     protected:
         /// @brief Crée un petit renard.
-        std::unique_ptr<Animal> MakeOffspring(std::uint64_t id) const override;
+        [[nodiscard]] std::unique_ptr<Animal> MakeOffspring(std::uint64_t id) const override;
     };
 }

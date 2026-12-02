@@ -57,7 +57,7 @@ export namespace ecosim {
         CameraFrame(Vec3 eye, Vec3 forward, Vec3 right, Vec3 up, double focal, Viewport viewport);
 
         /// @brief Projette un point de l'espace sur l'écran ; vide s'il est derrière la caméra.
-        std::optional<ScreenPoint> Project(Vec3 point) const;
+        [[nodiscard]] std::optional<ScreenPoint> Project(Vec3 point) const;
 
     private:
         /// @brief Position de la caméra.
@@ -94,23 +94,23 @@ export namespace ecosim {
         void Zoom(int notches);
 
         /// @brief Angle autour de la carte.
-        double Yaw() const;
+        [[nodiscard]] double Yaw() const noexcept;
         /// @brief Inclinaison.
-        double Pitch() const;
+        [[nodiscard]] double Pitch() const noexcept;
         /// @brief Distance au centre.
-        double Distance() const;
+        [[nodiscard]] double Distance() const noexcept;
         /// @brief Position de la caméra dans l'espace.
-        Vec3 Position3d() const;
+        [[nodiscard]] Vec3 Position3d() const;
 
         /// @brief Fige la caméra pour une image de la taille donnée : à utiliser pour projeter beaucoup de points.
-        CameraFrame Frame(Viewport viewport) const;
+        [[nodiscard]] CameraFrame Frame(Viewport viewport) const;
         /// @brief Projette un point de l'espace sur l'écran ; vide s'il est derrière la caméra.
-        std::optional<ScreenPoint> Project(Vec3 point, Viewport viewport) const;
+        [[nodiscard]] std::optional<ScreenPoint> Project(Vec3 point, Viewport viewport) const;
         /// @brief La case située sous un point de l'écran ; le dessus et le flanc d'un palier la désignent tous les deux.
         /// @param screen Point visé.
         /// @param viewport Taille de l'image.
         /// @param world Carte dont le relief est pris en compte ; nul pour un sol plat.
-        std::optional<Position> PickCell(ScreenPoint screen, Viewport viewport,
+        [[nodiscard]] std::optional<Position> PickCell(ScreenPoint screen, Viewport viewport,
                                          const World* world = nullptr) const;
 
     private:
@@ -124,7 +124,7 @@ export namespace ecosim {
             Vec3 up;
         };
         /// @brief Calcule les axes de la caméra, qui regarde le centre de la carte.
-        Basis Axes() const;
+        [[nodiscard]] Basis Axes() const;
         /// @brief Distance focale en pixels, d'après le champ de vision et la hauteur de l'image.
         static double FocalLength(Viewport viewport);
 

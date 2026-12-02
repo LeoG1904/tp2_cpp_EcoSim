@@ -28,25 +28,25 @@ export namespace ecosim {
 
     /// @brief Titre d'une colonne.
     /// @ingroup interface
-    std::string ColumnTitle(std::size_t column);
+    [[nodiscard]] std::string ColumnTitle(std::size_t column);
     /// @brief Couleur d'une colonne.
     /// @ingroup interface
-    Color ColumnColor(std::size_t column);
+    [[nodiscard]] Color ColumnColor(std::size_t column);
     /// @brief Tous les réglages de l'accueil.
     /// @ingroup interface
-    const std::vector<SettingField>& SettingFields();
+    [[nodiscard]] const std::vector<SettingField>& SettingFields();
     /// @brief Nom d'un préréglage.
     /// @ingroup interface
-    std::string PresetName(Preset preset);
+    [[nodiscard]] std::string PresetName(Preset preset);
     /// @brief Description d'un préréglage.
     /// @ingroup interface
-    std::string PresetDescription(Preset preset);
+    [[nodiscard]] std::string PresetDescription(Preset preset);
     /// @brief Nombre de cases à partir duquel l'accueil prévient que la carte risque d'être lente.
     /// @ingroup interface
     inline constexpr long long LargeMapCells{20000};
     /// @brief L'avertissement d'une grande carte, ou un texte vide.
     /// @ingroup interface
-    std::string MapWarning(const SimulationSettings& settings);
+    [[nodiscard]] std::string MapWarning(const SimulationSettings& settings);
 
     /// @brief La saisie d'une valeur au clavier, appliquée seulement à la validation.
     /// @ingroup interface
@@ -64,11 +64,11 @@ export namespace ecosim {
         void Cancel();
 
         /// @brief Réglage en cours de saisie, le cas échéant.
-        std::optional<std::size_t> Field() const;
+        [[nodiscard]] std::optional<std::size_t> Field() const noexcept;
         /// @brief Texte saisi.
-        const std::string& Text() const;
+        [[nodiscard]] const std::string& Text() const noexcept;
         /// @brief Vrai tant que la valeur entière est sélectionnée.
-        bool IsSelected() const;
+        [[nodiscard]] bool IsSelected() const noexcept;
 
     private:
         /// @brief Réglage en cours de saisie ; vide s'il n'y en a pas.

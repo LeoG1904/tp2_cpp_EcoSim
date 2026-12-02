@@ -23,7 +23,7 @@ export namespace ecosim {
         std::size_t parched{0};
 
         /// @brief Total des morts.
-        std::size_t Deaths() const { return starved + diedOfAge + eaten + parched; }
+        [[nodiscard]] std::size_t Deaths() const { return starved + diedOfAge + eaten + parched; }
     };
 
     /// @brief Mesure d'une espèce à la fin d'une génération.
@@ -77,11 +77,11 @@ export namespace ecosim {
         void RecordSample(const PopulationSample& sample);
 
         /// @brief Une mesure par génération, la génération 0 comprise.
-        const std::vector<PopulationSample>& History() const;
+        [[nodiscard]] const std::vector<PopulationSample>& History() const noexcept;
         /// @brief Événements de la dernière génération pour une espèce.
-        const LifeEvents& LastGeneration(AnimalKind kind) const;
+        [[nodiscard]] const LifeEvents& LastGeneration(AnimalKind kind) const;
         /// @brief Événements depuis le début pour une espèce.
-        const LifeEvents& Total(AnimalKind kind) const;
+        [[nodiscard]] const LifeEvents& Total(AnimalKind kind) const;
 
     private:
         /// @brief Une mesure par génération, dans l'ordre.

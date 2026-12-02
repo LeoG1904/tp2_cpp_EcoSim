@@ -37,19 +37,19 @@ export namespace ecosim {
     /// @param benchmark Test, dont la phase est BenchmarkPhase::Finished.
     /// @param when Moment de la fin du test, en secondes depuis 1970 (UTC).
     /// @ingroup interface
-    BenchmarkRecord MakeRecord(const Benchmark& benchmark, std::int64_t when);
+    [[nodiscard]] BenchmarkRecord MakeRecord(const Benchmark& benchmark, std::int64_t when);
 
     /// @brief Refait, d'après un bilan gardé, un test fini que les écrans de bilan savent montrer.
     ///
     /// Les réglages de la carte ne sont pas gardés : seules sa taille et les mesures sont celles du test d'origine.
     /// @param record Bilan gardé.
     /// @ingroup interface
-    Benchmark ToBenchmark(const BenchmarkRecord& record);
+    [[nodiscard]] Benchmark ToBenchmark(const BenchmarkRecord& record);
 
     /// @brief Une date et une heure à l'heure locale : « 2026-12-02 14:35 ».
     /// @param when Moment, en secondes depuis 1970 (UTC).
     /// @ingroup interface
-    std::string FormatWhen(std::int64_t when);
+    [[nodiscard]] std::string FormatWhen(std::int64_t when);
 
     /// @brief Une ligne de la liste des tests, déjà mise en texte.
     /// @ingroup interface
@@ -81,12 +81,12 @@ export namespace ecosim {
     /// @brief La cause d'un échec, en une phrase pour l'utilisateur.
     /// @param error Cause de l'échec.
     /// @ingroup interface
-    std::string DescribeError(HistoryError error);
+    [[nodiscard]] std::string DescribeError(HistoryError error);
 
     /// @brief Met un bilan gardé en texte, pour une ligne de la liste.
     /// @param record Bilan gardé.
     /// @ingroup interface
-    HistoryRow DescribeRecord(const BenchmarkRecord& record);
+    [[nodiscard]] HistoryRow DescribeRecord(const BenchmarkRecord& record);
 
     /// @brief Les bilans des tests déjà faits, du plus ancien au plus récent, et le fichier qui les garde.
     ///
@@ -99,13 +99,13 @@ export namespace ecosim {
         explicit BenchmarkHistory(std::string file = {});
 
         /// @brief Les bilans, du plus ancien au plus récent.
-        const std::vector<BenchmarkRecord>& Records() const;
+        [[nodiscard]] const std::vector<BenchmarkRecord>& Records() const noexcept;
         /// @brief Ajoute un bilan ; au-delà de MaxHistoryRecords, le plus ancien est oublié.
         /// @param record Bilan à garder.
         void Add(BenchmarkRecord record);
         /// @brief Écrit le fichier, en créant son dossier au besoin. L'ancien fichier reste intact tant que le nouveau n'est pas complet.
         /// @return Rien si le fichier est écrit ou s'il n'y a pas de fichier ; sinon la cause de l'échec.
-        std::expected<void, HistoryError> Save() const;
+        [[nodiscard]] std::expected<void, HistoryError> Save() const;
 
     private:
         /// @brief Lit le fichier ; garde les bilans complets lus avant une éventuelle erreur.
@@ -119,5 +119,5 @@ export namespace ecosim {
 
     /// @brief Le fichier de l'historique : EcoSim/benchmarks.txt dans le dossier des données de l'utilisateur (APPDATA), ou benchmarks.txt dans le dossier courant s'il est inconnu.
     /// @ingroup interface
-    std::string DefaultHistoryFile();
+    [[nodiscard]] std::string DefaultHistoryFile();
 }

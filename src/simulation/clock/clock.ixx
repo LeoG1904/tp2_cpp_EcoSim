@@ -22,19 +22,19 @@ export namespace ecosim {
         /// @throws std::invalid_argument si elle n'est pas dans Speeds.
         void SetSpeed(int multiplier);
         /// @brief Multiplicateur actuel.
-        int GetSpeed() const;
+        [[nodiscard]] int GetSpeed() const noexcept;
         /// @brief Passe à la vitesse suivante, puis revient à la première.
         void CycleSpeed();
         /// @brief Met en pause ou reprend.
         void SetPaused(bool value);
         /// @brief Vrai pendant la pause.
-        bool IsPaused() const;
+        [[nodiscard]] bool IsPaused() const noexcept;
         /// @brief Fait avancer le temps.
         /// @param realSeconds Temps réel écoulé.
         /// @return Le nombre de générations à simuler ; la fraction restante est conservée.
         int Advance(double realSeconds);
         /// @brief Part écoulée de la génération en cours, de 0 à 1.
-        double Progress() const;
+        [[nodiscard]] double Progress() const;
         /// @brief Replace l'horloge à un point de la génération en cours.
         void SetProgress(double fraction);
 

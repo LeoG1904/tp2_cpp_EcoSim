@@ -112,43 +112,43 @@ export namespace ecosim {
                         SimulationSettings& settings, const World* world = nullptr);
 
         /// @brief Vrai si la confirmation de sortie est affichée.
-        bool IsExitDialogOpen() const;
+        [[nodiscard]] bool IsExitDialogOpen() const noexcept;
         /// @brief Vrai sur l'écran des graphiques.
-        bool IsShowingStats() const;
+        [[nodiscard]] bool IsShowingStats() const noexcept;
         /// @brief Vrai pendant le test des workers et sur son bilan : les graphiques sont alors ceux du test.
-        bool IsBenchmarking() const;
+        [[nodiscard]] bool IsBenchmarking() const noexcept;
         /// @brief La durée choisie pour le test, en générations.
-        int BenchmarkGenerations() const;
+        [[nodiscard]] int BenchmarkGenerations() const noexcept;
         /// @brief Affiche l'écran des graphiques, par exemple le bilan à la fin du test.
         void ShowStats();
         /// @brief Vrai sur l'écran de l'historique des tests, liste ou bilan.
-        bool IsShowingHistory() const;
+        [[nodiscard]] bool IsShowingHistory() const noexcept;
         /// @brief Rang, dans BenchmarkHistory::Records, du bilan montré en détail ; vide quand c'est la liste.
-        std::optional<std::size_t> OpenedRecord() const;
+        [[nodiscard]] std::optional<std::size_t> OpenedRecord() const noexcept;
         /// @brief Nombre de tests récents que la liste a fait défiler : 0 en haut, sur le plus récent.
-        std::size_t HistoryScroll() const;
+        [[nodiscard]] std::size_t HistoryScroll() const noexcept;
         /// @brief L'historique des tests donné à la création, ou nul.
-        const BenchmarkHistory* History() const;
+        [[nodiscard]] const BenchmarkHistory* History() const noexcept;
         /// @brief Vrai si la carte est affichée en 3D.
-        bool IsShowing3D() const;
+        [[nodiscard]] bool IsShowing3D() const noexcept;
         /// @brief La saisie en cours sur l'accueil.
-        const SettingEditor& Editor() const;
+        [[nodiscard]] const SettingEditor& Editor() const noexcept;
         /// @brief Les graphiques choisis.
-        const ChartSelection& Charts() const;
+        [[nodiscard]] const ChartSelection& Charts() const noexcept;
         /// @brief La caméra 3D.
-        const OrbitCamera& Camera() const;
+        [[nodiscard]] const OrbitCamera& Camera() const noexcept;
         /// @brief La vue 2D : zoom et déplacement.
-        const FlatView& Flat() const;
+        [[nodiscard]] const FlatView& Flat() const noexcept;
         /// @brief La position de la souris.
-        std::optional<PointerPosition> Pointer() const;
+        [[nodiscard]] std::optional<PointerPosition> Pointer() const noexcept;
         /// @brief La case choisie, le cas échéant.
-        std::optional<Position> SelectedCell() const;
+        [[nodiscard]] std::optional<Position> SelectedCell() const noexcept;
         /// @brief L'espèce en cours d'ajout : tant qu'elle est choisie, un clic sur une prairie y place un animal.
-        std::optional<AnimalKind> PlacingKind() const;
+        [[nodiscard]] std::optional<AnimalKind> PlacingKind() const noexcept;
         /// @brief L'animal demandé par le dernier clic, quand Handle a renvoyé UiAction::AddAnimal.
-        std::optional<AnimalPlacement> Placement() const;
+        [[nodiscard]] std::optional<AnimalPlacement> Placement() const noexcept;
         /// @brief Côté du panneau d'information, pour ne pas cacher la case choisie.
-        bool IsCellPanelOnLeft() const;
+        [[nodiscard]] bool IsCellPanelOnLeft() const;
 
     private:
         /// @brief Transmet les touches tapées à la saisie en cours.

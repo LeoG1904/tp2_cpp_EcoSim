@@ -39,8 +39,8 @@ export namespace ecosim {
 
     /// @brief Toutes les espèces, dans l'ordre d'AnimalKind.
     /// @ingroup moteur
-    const std::vector<SpeciesInfo>& SpeciesCatalog();
+    [[nodiscard]] const std::vector<SpeciesInfo>& SpeciesCatalog();
     /// @brief La fiche d'une espèce.
     /// @ingroup moteur
-    const SpeciesInfo& SpeciesOf(AnimalKind kind);
+    [[nodiscard]] const SpeciesInfo& SpeciesOf(AnimalKind kind);
 }

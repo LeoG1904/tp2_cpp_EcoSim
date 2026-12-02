@@ -29,22 +29,22 @@ export namespace ecosim {
         Wolf(std::uint64_t id, Position cell, int energy = StartingEnergy,
              const AnimalOptions& options = {DefaultBirthPercent});
         /// @copydoc Animal::GetKind
-        AnimalKind GetKind() const override;
+        [[nodiscard]] AnimalKind GetKind() const noexcept override;
         /// @brief Vrai pour les cerfs et les lapins.
-        bool Eats(AnimalKind kind) const override;
+        [[nodiscard]] bool Eats(AnimalKind kind) const override;
 
     protected:
         /// @brief En meute, vise un côté de la proie ; seul, fonce droit dessus.
-        Steering Chase(const Habitat& habitat, Point prey, double range) const override;
+        [[nodiscard]] Steering Chase(const Habitat& habitat, Point prey, double range) const override;
         /// @brief En meute, rejoint le groupe ; sinon erre.
-        Steering Search(const Habitat& habitat, double range, DecisionRng& rng) const override;
+        [[nodiscard]] Steering Search(const Habitat& habitat, double range, DecisionRng& rng) const override;
         /// @brief En meute, partage le repas avec les loups proches.
-        int KeptMeal(Habitat& habitat, int meal) const override;
+        [[nodiscard]] int KeptMeal(Habitat& habitat, int meal) const override;
         /// @brief Crée un petit loup.
-        std::unique_ptr<Animal> MakeOffspring(std::uint64_t id) const override;
+        [[nodiscard]] std::unique_ptr<Animal> MakeOffspring(std::uint64_t id) const override;
 
     private:
         /// @brief Les loups en vue, ou aucun quand l'esprit de meute est désactivé.
-        std::vector<Point> Pack(const Habitat& habitat, double range) const;
+        [[nodiscard]] std::vector<Point> Pack(const Habitat& habitat, double range) const;
     };
 }

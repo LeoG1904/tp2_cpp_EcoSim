@@ -59,9 +59,9 @@ export namespace ecosim {
         std::vector<PopulationSample> history;
 
         /// @brief Nombre d'animaux vivants d'une espèce.
-        std::size_t Count(AnimalKind kind) const;
+        [[nodiscard]] std::size_t Count(AnimalKind kind) const;
         /// @brief Vrai quand il ne reste plus aucun animal.
-        bool IsFinished() const;
+        [[nodiscard]] bool IsFinished() const noexcept;
     };
 
     /// @brief Le monde, ses animaux et les règles qui les font évoluer.
@@ -77,27 +77,27 @@ export namespace ecosim {
         Simulation(World world, std::mt19937 rng, const SimulationSettings& settings = {});
 
         /// @brief La carte, en lecture.
-        const World& GetWorld() const;
+        [[nodiscard]] const World& GetWorld() const noexcept;
         /// @brief Numéro de la génération actuelle.
-        int GetGeneration() const;
+        [[nodiscard]] int GetGeneration() const noexcept;
         /// @brief Nombre d'animaux vivants d'une espèce.
-        std::size_t Count(AnimalKind kind) const;
+        [[nodiscard]] std::size_t Count(AnimalKind kind) const;
         /// @brief Vrai quand il ne reste plus aucun animal.
-        bool IsFinished() const;
+        [[nodiscard]] bool IsFinished() const noexcept;
         /// @brief Vrai si le réglage de la soif est activé, même quand aucune eau n'est accessible.
-        bool HasThirst() const;
+        [[nodiscard]] bool HasThirst() const noexcept;
         /// @brief Nombre de threads qui ont été créés pour aider au calcul ; 0 tant qu'aucun n'a servi.
-        std::size_t WorkerCount() const;
+        [[nodiscard]] std::size_t WorkerCount() const;
         /// @brief Le plus grand nombre de threads sollicités à la fois pendant la dernière génération, thread de calcul compris ; 1 quand il a travaillé seul, 0 avant la première.
-        std::size_t ThreadsUsed() const;
+        [[nodiscard]] std::size_t ThreadsUsed() const noexcept;
         /// @brief Vrai si la génétique est activée.
-        bool HasGenetics() const;
+        [[nodiscard]] bool HasGenetics() const noexcept;
         /// @brief Une copie de l'état de tous les animaux.
-        std::vector<AnimalSnapshot> Animals() const;
+        [[nodiscard]] std::vector<AnimalSnapshot> Animals() const;
         /// @brief L'historique et les événements.
-        const SimulationStats& Stats() const;
+        [[nodiscard]] const SimulationStats& Stats() const noexcept;
         /// @brief Copie l'état à afficher.
-        SimulationSnapshot Snapshot() const;
+        [[nodiscard]] SimulationSnapshot Snapshot() const;
 
         /// @brief Ajoute un animal au centre d'une case.
         /// @param kind Espèce.
@@ -153,7 +153,7 @@ export namespace ecosim {
         /// @brief Fait vieillir tous les animaux, puis gère les naissances, compte les morts et les retire.
         void LiveAndReproduce();
         /// @brief Mesure les effectifs, l'énergie moyenne et l'herbe à cet instant.
-        PopulationSample Measure() const;
+        [[nodiscard]] PopulationSample Measure() const;
     };
 
     /// @brief Crée une carte au hasard et y place les populations de départ.
@@ -162,6 +162,6 @@ export namespace ecosim {
     /// @param settings Réglages.
     /// @param seed Graine : la même redonne la même simulation.
     /// @ingroup moteur
-    Simulation CreateRandomSimulation(int width, int height, const SimulationSettings& settings,
+    [[nodiscard]] Simulation CreateRandomSimulation(int width, int height, const SimulationSettings& settings,
                                       std::uint32_t seed);
 }

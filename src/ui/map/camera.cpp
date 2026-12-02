@@ -54,9 +54,9 @@ namespace ecosim {
         distance = std::clamp(distance * std::pow(0.88, notches), std::max(4.0, size * 0.2), size * 2.5);
     }
 
-    double OrbitCamera::Yaw() const { return yaw; }
-    double OrbitCamera::Pitch() const { return pitch; }
-    double OrbitCamera::Distance() const { return distance; }
+    double OrbitCamera::Yaw() const noexcept { return yaw; }
+    double OrbitCamera::Pitch() const noexcept { return pitch; }
+    double OrbitCamera::Distance() const noexcept { return distance; }
 
     Vec3 OrbitCamera::Position3d() const {
         const double flat = distance * std::cos(pitch);

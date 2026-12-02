@@ -20,7 +20,7 @@ export namespace ecosim {
     /// @param count Nombre d'éléments à traiter.
     /// @param threads Nombre de threads disponibles, thread appelant compris ; 0 est lu comme 1.
     /// @ingroup moteur
-    std::size_t PacketSize(std::size_t count, std::size_t threads);
+    [[nodiscard]] std::size_t PacketSize(std::size_t count, std::size_t threads);
 
     /// @brief Le travail sur un paquet : les éléments de rang first inclus à last exclu.
     /// @ingroup moteur
@@ -45,7 +45,7 @@ export namespace ecosim {
         /// @brief Le nombre de workers adapté à cet ordinateur : ses cœurs, moins deux pour le thread de calcul et l'affichage, au moins un.
         static std::size_t RecommendedWorkers();
         /// @brief Nombre de threads du groupe, sans le thread appelant.
-        std::size_t Size() const;
+        [[nodiscard]] std::size_t Size() const noexcept;
 
         /// @brief Fait traiter count éléments par paquets, et attend la fin.
         ///
@@ -104,7 +104,7 @@ export namespace ecosim {
     /// @param count Nombre d'éléments.
     /// @return Un seul paquet sans groupe ou jusqu'à MinAnimalsPerPacket éléments ; sinon des paquets de PacketSize éléments.
     /// @ingroup moteur
-    PacketPlan PlanPackets(const WorkerPool* workers, std::size_t count);
+    [[nodiscard]] PacketPlan PlanPackets(const WorkerPool* workers, std::size_t count);
 
     /// @brief Traite count éléments, avec les workers s'ils sont donnés et qu'il y a plus d'un paquet, sinon sur le thread appelant.
     ///
@@ -125,11 +125,12 @@ export namespace ecosim {
     /// Les éléments sont coupés en morceaux d'un thread chacun, triés à part, puis fusionnés deux à deux. Le résultat est exactement celui de std::stable_sort : l'ordre des éléments égaux est conservé, quel que soit le nombre de threads. En dessous de deux morceaux de MinSortChunk éléments, ou sans groupe, le tri se fait sur le thread appelant.
     /// @ingroup moteur
     /// @tparam T Type des éléments.
-    /// @tparam Less Comparaison « strictement avant » ; elle est appelée par plusieurs threads à la fois et ne doit rien modifier.
+    /// @tparam Less Comparaison « strictement avant » (std::strict_weak_order, vérifié à la compilation) ; elle est appelée par plusieurs threads à la fois et ne doit rien modifier.
     /// @param workers Groupe à utiliser, ou nullptr.
     /// @param items Éléments à trier.
     /// @param less Comparaison.
     template <typename T, typename Less>
+        requires std::strict_weak_order<Less&, const T&, const T&>
     void StableSortInPackets(WorkerPool* workers, std::vector<T>& items, Less less) {
         const std::size_t count = items.size();
         const std::size_t chunks = workers ? std::min(workers->Size() + 1, count / MinSortChunk) : 0;

@@ -28,13 +28,13 @@ namespace ecosim {
         stats.RecordSample(Measure());
     }
 
-    bool Simulation::HasThirst() const { return settings.thirstEnabled; }
+    bool Simulation::HasThirst() const noexcept { return settings.thirstEnabled; }
 
     std::size_t Simulation::WorkerCount() const { return workers ? workers->Size() : 0; }
 
-    std::size_t Simulation::ThreadsUsed() const { return threadsUsed; }
+    std::size_t Simulation::ThreadsUsed() const noexcept { return threadsUsed; }
 
-    bool Simulation::HasGenetics() const { return settings.geneticsEnabled; }
+    bool Simulation::HasGenetics() const noexcept { return settings.geneticsEnabled; }
 
     void Simulation::MoveAndInteract() {
         const bool thirst = HasThirst();
