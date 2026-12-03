@@ -4,7 +4,8 @@
 
 La carte est une **grille**, dont la largeur et la hauteur se choisissent à l'accueil (10 × 10 au
 minimum). Chaque case a un terrain, une quantité d'herbe de 0 à 100 et une hauteur de 0 à 4
-paliers. Les populations de départ suivent la surface (ecosim::ResizeMap).
+paliers ; avec les [biomes](@ref biomes), une prairie a aussi un milieu. Les populations de départ
+suivent la surface (ecosim::ResizeMap).
 
 | Terrain | Les animaux peuvent y aller ? | L'herbe y repousse ? |
 | --- | --- | --- |
@@ -32,6 +33,8 @@ ecosim::GenerateRandomWorld() ne tire pas chaque case séparément : elle constr
   4. Les prairies enfermées sont comblées
             |
   5. La terre est découpée en paliers selon l'altitude
+            |
+  6. Avec les biomes, l'humidité les répartit sur les prairies
 ```
 
 La part d'eau et d'obstacles suit les réglages. Pour qu'aucun animal ne naisse enfermé, seule la
@@ -49,7 +52,7 @@ ecosim::Animal::ClimbPace, la moitié.
 ## La soif
 
 Quand la soif est active (ecosim::Simulation::HasThirst), chaque animal a de l'eau, de 0 à
-ecosim::Animal::MaxHydration. Il en perd à chaque génération et meurt à 0. À
+ecosim::Animal::MaxHydration. Il en perd à chaque génération (deux fois plus dans le désert) et meurt à 0. À
 ecosim::Animal::ThirstThreshold ou moins, il part boire et ne peut plus se reproduire. Passer sur une **berge**, une prairie
 qui touche l'eau, remplit la jauge.
 
@@ -72,7 +75,7 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
 
 ```
   1. Repousse
-     chaque prairie gagne de l'herbe (selon la saison, si elles sont activées)
+     chaque prairie gagne de l'herbe (selon la saison et le biome, quand ils sont activés)
             |
   2. Dix petits pas, et à chacun :
      - les cerfs et les lapins décident tous, puis avancent
@@ -162,7 +165,8 @@ l'espèce. Les chasseurs ont aussi les leurs.
 
 - s'il a soif, il **va boire** ;
 - sinon, prêt à se reproduire et un partenaire en vue, il **le rejoint** ;
-- sinon, chacun **fonce** sur la proie la plus proche **parmi celles qu'il mange** ;
+- sinon, chacun **fonce** sur la proie la plus proche **parmi celles qu'il mange** (en forêt, elle
+  se voit de moins loin) ;
 - il capture une proie qu'il approche à moins de 0,45 case, **une fois par génération** au plus ;
 - sans proie en vue, il **erre**.
 
@@ -216,6 +220,34 @@ naissances, elle les **déplace** d'une saison à l'autre (au plafond près : 10
 répartit la quantité d'une saison entre ses générations : à 70 %, une repousse de 1 donne par
 exemple 7 points en 10 générations. La saison de chaque génération est gardée avec ses mesures
 (ecosim::PopulationSample) : l'écran s'en sert pour teinter le sol et le fond des courbes.
+
+## Les biomes {#biomes}
+
+Coupés au départ, ils s'activent à l'accueil. Une prairie est alors de la prairie ordinaire, de la
+forêt, du désert ou un marais (ecosim::Biome) ; l'eau et les obstacles ne changent pas.
+ecosim::EffectsOf() donne les effets de chaque biome (ecosim::BiomeEffects).
+
+| Biome | Part des prairies | Ce qu'il change |
+| --- | --- | --- |
+| Prairie | 45 % | rien |
+| Forêt | 25 % | une proie n'y est repérée qu'à la moitié de la distance ; on y avance à 80 % |
+| Désert | 20 % | l'herbe n'y repousse qu'à 25 % ; la soif y monte deux fois plus vite |
+| Marais | 10 % | l'herbe y repousse à 200 % ; on y avance à 50 % |
+
+```
+  Humidité des prairies, de la plus sèche à la plus humide
+  |-- désert 20 % --|----- prairie 45 % -----|-- forêt 25 % --|-- marais 10 % --|
+```
+
+- **La même carte :** les biomes sont placés en dernier, d'après l'humidité qui fixe déjà l'herbe de
+  départ, sans tirage au sort de plus. Une graine garde donc ses terrains, ses paliers et son herbe.
+  Le désert est ainsi pauvre en herbe dès le départ, et le marais riche.
+- **La forêt cache** les proies aux chasseurs qui les cherchent des yeux ; une proie à portée de
+  capture est prise comme ailleurs.
+- **La marche** dépend de la case où se trouve l'animal au début de son petit pas ; **la soif**, de
+  celle où il finit sa génération.
+- **Ce qu'ils ne changent pas :** les animaux ne choisissent pas leur biome et leur trajet vers l'eau
+  l'ignore.
 
 ## La génétique
 

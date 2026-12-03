@@ -19,6 +19,8 @@ export namespace ecosim {
         Selection, ///< Cadre de la case choisie.
         Obstacle, ///< Bloc d'un obstacle.
         Grass, ///< Touffe d'herbe.
+        Tree, ///< Partie d'un arbre de la forêt.
+        Puddle, ///< Flaque d'un marais.
         Animal ///< Partie d'un animal.
     };
 

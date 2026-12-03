@@ -53,7 +53,44 @@ export namespace ecosim {
         Obstacle ///< Inaccessible.
     };
 
-    /// @brief Une case : son terrain, sa quantité d'herbe et sa hauteur.
+    /// @brief Le milieu d'une prairie. Il ne change pas l'accessibilité, seulement la vie qu'on y mène.
+    /// @ingroup moteur
+    enum class Biome {
+        Meadow, ///< La prairie ordinaire, sans effet.
+        Forest, ///< La forêt : un refuge, où l'on avance moins vite.
+        Desert, ///< Le désert : peu d'herbe et une soif qui monte vite.
+        Marsh ///< Le marais : une herbe riche, mais où l'on s'enlise.
+    };
+    /// @brief Les biomes qui ont un effet, dans l'ordre où l'accueil les présente.
+    /// @ingroup moteur
+    inline constexpr std::array<Biome, 3> SpecialBiomes{Biome::Forest, Biome::Desert, Biome::Marsh};
+
+    /// @brief Ce qu'un biome change, en pourcentage de la prairie ordinaire.
+    /// @ingroup moteur
+    struct BiomeEffects {
+        /// @brief Vitesse de marche d'un animal qui s'y trouve.
+        int pacePercent{100};
+        /// @brief Part de la repousse de l'herbe.
+        int growthPercent{100};
+        /// @brief Eau perdue par un animal qui y finit sa génération.
+        int waterPercent{100};
+        /// @brief Distance à laquelle un chasseur repère une proie qui s'y trouve, en part de sa vue.
+        int visibilityPercent{100};
+    };
+
+    /// @brief Les effets d'un biome.
+    /// @ingroup moteur
+    [[nodiscard]] constexpr BiomeEffects EffectsOf(const Biome biome) noexcept {
+        switch (biome) {
+            case Biome::Meadow: break;
+            case Biome::Forest: return {.pacePercent = 80, .visibilityPercent = 50};
+            case Biome::Desert: return {.growthPercent = 25, .waterPercent = 200};
+            case Biome::Marsh: return {.pacePercent = 50, .growthPercent = 200};
+        }
+        return {};
+    }
+
+    /// @brief Une case : son terrain, son biome, sa quantité d'herbe et sa hauteur.
     /// @ingroup moteur
     class Cell {
     public:
@@ -79,6 +116,10 @@ export namespace ecosim {
         [[nodiscard]] int Elevation() const noexcept;
         /// @brief Change la hauteur de la case, ramenée entre 0 et MaxElevation.
         void SetElevation(int value);
+        /// @brief Le biome de la case ; Biome::Meadow quand les biomes sont coupés.
+        [[nodiscard]] Biome Zone() const noexcept;
+        /// @brief Change le biome de la case.
+        void SetZone(Biome value) noexcept;
 
     private:
         /// @brief Nature de la case.
@@ -87,6 +128,8 @@ export namespace ecosim {
         int vegetation{0};
         /// @brief Palier, de 0 à MaxElevation.
         int elevation{0};
+        /// @brief Biome de la case.
+        Biome zone{Biome::Meadow};
     };
 
     /// @brief La carte : une grille rectangulaire de cases.
@@ -165,15 +208,16 @@ export namespace ecosim {
 
     /// @brief Crée une carte cohérente à partir de deux reliefs de bruit tirés au hasard.
     ///
-    /// L'altitude place l'eau dans les creux et les obstacles sur les hauteurs, puis découpe la terre en paliers de surfaces égales ; l'eau reste au palier 0. L'humidité fixe l'herbe de départ. Les prairies restantes sont toutes reliées entre elles ; si une carte est trop morcelée, d'autres reliefs sont essayés.
+    /// L'altitude place l'eau dans les creux et les obstacles sur les hauteurs, puis découpe la terre en paliers de surfaces égales ; l'eau reste au palier 0. L'humidité fixe l'herbe de départ et, avec les biomes, place le désert sur les terres les plus sèches, la forêt et le marais sur les plus humides. Les prairies restantes sont toutes reliées entre elles ; si une carte est trop morcelée, d'autres reliefs sont essayés.
     /// @param width Nombre de colonnes.
     /// @param height Nombre de lignes.
     /// @param rng Générateur : la même graine redonne la même carte.
     /// @param waterPercent Part de la carte couverte d'eau, en %, avant de combler les prairies isolées.
     /// @param obstaclePercent Part de la carte couverte d'obstacles, en %, avant de combler les prairies isolées.
     /// @param reliefLevels Palier le plus haut, de 0 (carte plate) à Cell::MaxElevation. La même graine donne les mêmes terrains quel que soit le relief.
+    /// @param biomes Vrai pour répartir les biomes ; la même graine donne les mêmes terrains, paliers et herbe avec ou sans.
     /// @throws std::invalid_argument si les proportions sont négatives ou dépassent 100 au total, ou si le relief sort de ses limites.
     /// @ingroup moteur
     [[nodiscard]] World GenerateRandomWorld(int width, int height, std::mt19937& rng,
-                              int waterPercent = 10, int obstaclePercent = 10, int reliefLevels = 0);
+                              int waterPercent = 10, int obstaclePercent = 10, int reliefLevels = 0, bool biomes = false);
 }

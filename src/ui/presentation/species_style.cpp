@@ -96,6 +96,34 @@ namespace ecosim {
         return {45, 54, 72};
     }
 
+    std::string BiomeName(const Biome biome) {
+        switch (biome) {
+            case Biome::Meadow: break;
+            case Biome::Forest: return "Forêt";
+            case Biome::Desert: return "Désert";
+            case Biome::Marsh: return "Marais";
+        }
+        return "Prairie";
+    }
+
+    Color BiomeTint(const Color ground, const Biome biome) {
+        if (biome == Biome::Meadow) return ground;
+        const Color target = biome == Biome::Forest ? Color{22, 78, 40}
+                           : biome == Biome::Desert ? Color{226, 196, 128}
+                                                    : Color{52, 98, 118};
+        const int percent = biome == Biome::Desert ? 72 : biome == Biome::Forest ? 58 : 70;
+        const auto mix = [percent](const int from, const int to) {
+            return (from * (100 - percent) + to * percent) / 100;
+        };
+        return {mix(ground.red, target.red), mix(ground.green, target.green), mix(ground.blue, target.blue)};
+    }
+
+    Color LeafColor(const std::optional<Season> season) {
+        // Un sapin enneigé garde du vert : teinté comme le sol, il disparaîtrait.
+        if (season == Season::Winter) return {88, 122, 114};
+        return SeasonTint({30, 96, 50}, season);
+    }
+
     bool IsYoung(const int age) { return age < Animal::AdultAge; }
 
     const SexLook& LookOf(const AnimalKind kind, const Sex sex, const int age) {

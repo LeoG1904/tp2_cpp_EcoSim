@@ -32,7 +32,7 @@ TEST_CASE("Le bouton des saisons passe d'une durée à la suivante, puis les cou
     UiController controller{1920, 1080, 40};
     SimulationSettings settings = DefaultSettings(48, 27);
     RawInput click;
-    click.click = PointerPosition{SeasonButton(1920).x + 1, SeasonButton(1920).y + 1};
+    click.click = PointerPosition{SeasonButton(1920, 1080).x + 1, SeasonButton(1920, 1080).y + 1};
     settings.seasonLength = 0;
     for (const int expected : {10, 25, 50, 0, 10}) {
         controller.Handle(click, true, false, settings);
@@ -45,11 +45,11 @@ TEST_CASE("Le bouton des saisons passe d'une durée à la suivante, puis les cou
 }
 
 TEST_CASE("L'accueil dit ce que fait chaque saison", "[season][style]") {
-    REQUIRE(SeasonGrowthLabel(Season::Spring) == "Repousse de l'herbe : 200 %");
-    REQUIRE(SeasonGrowthLabel(Season::Winter) == "Repousse de l'herbe : aucune");
-    REQUIRE(SeasonBirthLabel(Season::Autumn) == "Chance de naissance : 90 %");
-    REQUIRE(SeasonSummary(0).starts_with("Coupées"));
-    REQUIRE(SeasonSummary(25).starts_with("25 générations par saison"));
+    REQUIRE(SeasonGrowthLabel(Season::Spring) == "Herbe : 200 %");
+    REQUIRE(SeasonGrowthLabel(Season::Winter) == "Herbe : aucune");
+    REQUIRE(SeasonBirthLabel(Season::Autumn) == "Naissances : 90 %");
+    REQUIRE(SeasonSummary(0).starts_with("Cliquez"));
+    REQUIRE(SeasonSummary(25).starts_with("À partir du printemps"));
     for (const Season first : Seasons) {
         for (const Season second : Seasons) {
             const Color a = SeasonBandColor(first);

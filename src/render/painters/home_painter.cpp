@@ -47,29 +47,67 @@ namespace ecosim {
             }
         }
 
-        /// @brief L'encadré des saisons : une carte par saison, avec ses effets, qu'elles soient activées ou non.
+        /// @brief Une carte d'un encadré : un nom, puis ses effets, un par ligne.
         /// @param canvas Image à compléter.
-        /// @param seasonLength Nombre de générations d'une saison.
-        void DrawSeasonPanel(Canvas& canvas, const int seasonLength) {
+        /// @param card Emplacement de la carte.
+        /// @param background Couleur du fond.
+        /// @param title Nom de la saison ou du biome.
+        /// @param lines Effets à lister.
+        void DrawEffectCard(Canvas& canvas, const UiRect card, const Color background, const std::string_view title,
+                            const std::span<const std::string> lines) {
+            const int centerX = card.x + card.width / 2;
+            canvas.Fill(card, background);
+            canvas.SetFont(18, true);
+            canvas.WriteCentered(centerX, card.y + 8, title, LightText);
+            canvas.SetFont(15);
+            int y = card.y + 38;
+            for (const std::string& line : lines) {
+                canvas.WriteCentered(centerX, y, line, LightText);
+                y += 23;
+            }
+        }
+
+        /// @brief Le rectangle d'une carte, parmi count cartes alignées sous le bouton et la phrase d'un encadré.
+        UiRect CardArea(const UiRect panel, const int index, const int count) {
+            constexpr int gap{8};
+            const int cardWidth = (panel.width - gap * (count + 1)) / count;
+            return {panel.x + gap + index * (cardWidth + gap), panel.y + 68, cardWidth, panel.height - 76};
+        }
+
+        /// @brief La couleur du fond de la carte d'un biome.
+        Color BiomeCardColor(const Biome biome) {
+            if (biome == Biome::Forest) return {32, 60, 42};
+            return biome == Biome::Desert ? Color{74, 63, 40} : Color{34, 60, 62};
+        }
+
+        /// @brief Les encadrés des saisons et des biomes : leur bouton, puis une carte par saison ou par biome.
+        void DrawNaturePanels(Canvas& canvas, const SimulationSettings& current) {
             const int windowWidth = canvas.Width();
-            const UiRect panel = SeasonPanel(windowWidth, canvas.Height());
-            const int columnWidth = SettingColumnWidth(windowWidth);
-            canvas.Fill(panel, PanelColor);
-            canvas.SetFont(24, true);
-            canvas.WriteCentered(panel.x + panel.width / 2, panel.y + 6, "Saisons", LightText);
-            canvas.SetFont(16);
-            canvas.WriteCentered(panel.x + panel.width / 2, panel.y + 40, SeasonSummary(seasonLength), SoftText);
-            int column = 1;
+            const int windowHeight = canvas.Height();
+            const UiRect seasons = SeasonPanel(windowWidth, windowHeight);
+            const UiRect biomes = BiomePanel(windowWidth, windowHeight);
+            canvas.Fill(seasons, PanelColor);
+            canvas.Fill(biomes, PanelColor);
+            canvas.SetFont(18);
+            canvas.Button(SeasonButton(windowWidth, windowHeight), SeasonButtonLabel(current.seasonLength),
+                          current.seasonLength > 0 ? ActiveColor : ButtonColor);
+            canvas.Button(BiomeButton(windowWidth, windowHeight), BiomeButtonLabel(current.biomesEnabled),
+                          current.biomesEnabled ? ActiveColor : ButtonColor);
+            canvas.SetFont(15);
+            canvas.WriteCentered(seasons.x + seasons.width / 2, seasons.y + 46, SeasonSummary(current.seasonLength),
+                                 SoftText);
+            canvas.WriteCentered(biomes.x + biomes.width / 2, biomes.y + 46, BiomeSummary(current.biomesEnabled),
+                                 SoftText);
+            int index = 0;
             for (const Season season : Seasons) {
-                const UiRect card{SettingColumnX(windowWidth, column++) + 13, panel.y + 66, columnWidth - 26,
-                                  panel.height - 74};
-                const int centerX = card.x + card.width / 2;
-                canvas.Fill(card, SeasonBandColor(season));
-                canvas.SetFont(20, true);
-                canvas.WriteCentered(centerX, card.y + 8, SeasonName(season), LightText);
-                canvas.SetFont(16);
-                canvas.WriteCentered(centerX, card.y + 40, SeasonGrowthLabel(season), LightText);
-                canvas.WriteCentered(centerX, card.y + 64, SeasonBirthLabel(season), LightText);
+                const std::array<std::string, 2> lines{SeasonGrowthLabel(season), SeasonBirthLabel(season)};
+                DrawEffectCard(canvas, CardArea(seasons, index++, static_cast<int>(Seasons.size())),
+                               SeasonBandColor(season), SeasonName(season), lines);
+            }
+            index = 0;
+            for (const Biome biome : SpecialBiomes) {
+                DrawEffectCard(canvas, CardArea(biomes, index++, static_cast<int>(SpecialBiomes.size())),
+                               BiomeCardColor(biome), BiomeName(biome), BiomeLabels(biome));
             }
         }
 
@@ -117,7 +155,7 @@ namespace ecosim {
             canvas.WriteCentered(windowWidth / 2, firstPreset.y + firstPreset.height + 10, description, SoftText);
         }
 
-        /// @brief Les boutons des workers, des saisons, du test et de son historique, dans les coins du haut.
+        /// @brief Les boutons des workers, du test et de son historique, dans les coins du haut.
         void DrawTestButtons(Canvas& canvas, const SimulationSettings& current, const int benchmarkGenerations,
                              const std::size_t savedTests) {
             const bool workers = current.workersEnabled;
@@ -126,8 +164,6 @@ namespace ecosim {
                           workers ? ActiveColor : ButtonColor);
             canvas.WriteCentered(workersButton.x + workersButton.width / 2, workersButton.y + workersButton.height + 6,
                                  "Pour comparer, la carte est reprise", SoftText);
-            canvas.Button(SeasonButton(canvas.Width()), SeasonButtonLabel(current.seasonLength),
-                          current.seasonLength > 0 ? ActiveColor : ButtonColor);
             canvas.Button(BenchmarkButton(), "Comparer les workers", ConfirmColor);
             canvas.Button(BenchmarkLengthButton(), std::format("Test de {} générations", benchmarkGenerations),
                           ButtonColor);
@@ -167,7 +203,7 @@ namespace ecosim {
         DrawBackdrop(canvas, cellSize);
         DrawTitle(canvas);
         DrawColumnPanels(canvas);
-        DrawSeasonPanel(canvas, current.seasonLength);
+        DrawNaturePanels(canvas, current);
         DrawSettingFields(canvas, current, editor);
         DrawPresets(canvas, current);
         DrawTestButtons(canvas, current, benchmarkGenerations, savedTests);

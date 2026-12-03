@@ -13,11 +13,13 @@ export import ecosim.stats;
 export import ecosim.workers;
 
 export namespace ecosim {
-    /// @brief Fait repousser l'herbe de toutes les prairies.
+    /// @brief Fait repousser l'herbe de toutes les prairies, pour une génération.
     /// @param world Carte à modifier.
-    /// @param growth Quantité ajoutée à chaque prairie.
+    /// @param growth Repousse normale d'une prairie.
+    /// @param generation Numéro de la génération calculée : la saison et la part de chaque biome en dépendent.
+    /// @param seasonLength Nombre de générations d'une saison ; 0 sans saisons.
     /// @ingroup moteur
-    void GrowVegetation(World& world, int growth = 1);
+    void GrowVegetation(World& world, int growth = 1, int generation = 1, int seasonLength = 0);
 
     /// @brief Une copie en lecture d'un animal, destinée à l'affichage et aux tests.
     /// @ingroup moteur

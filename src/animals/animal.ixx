@@ -299,6 +299,8 @@ export namespace ecosim {
         void StartPath();
         /// @brief Effectue un petit pas : tourne vers la direction voulue, avance et contourne les obstacles.
         ///
+        /// La forêt et le marais réduisent la distance parcourue (BiomeEffects::pacePercent).
+        ///
         /// Seul cet animal est modifié, la carte est seulement lue : des animaux différents peuvent avancer en même temps, dans des threads différents.
         /// @param world Carte à respecter.
         /// @param steering Direction et allure voulues.
@@ -316,7 +318,8 @@ export namespace ecosim {
         /// @brief Boit : l'hydratation revient à MaxHydration.
         void Drink();
         /// @brief Perd l'eau d'une génération (SpeciesTraits::waterLoss).
-        void LoseWater();
+        /// @param percent Part de la perte normale, en % : le désert la double.
+        void LoseWater(int percent = 100);
         /// @brief Tue l'animal.
         void Die();
         /// @brief Vrai s'il est vivant, sans soif, adulte, assez nourri et reposé depuis sa dernière portée.

@@ -40,14 +40,11 @@ namespace ecosim {
         for (const SpeciesInfo& species : SpeciesCatalog()) {
             counts += std::format("   {} {}", species.pluralName, simulation.Count(species.kind));
         }
-        // Sur une prairie enneigée, le texte blanc ne se lirait plus : avec les saisons, il est cerné de sombre.
-        const bool outlined = simulation.history.back().season.has_value();
+        // Sur la neige ou le sable, le texte blanc ne se lirait plus : il est cerné de sombre.
         const auto line = [&](const int y, const std::string_view text) {
             constexpr Color outline{20, 28, 34};
             constexpr std::array<std::pair<int, int>, 4> offsets{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
-            if (outlined) {
-                for (const auto& [dx, dy] : offsets) canvas.Write(10 + dx, y + dy, text, outline);
-            }
+            for (const auto& [dx, dy] : offsets) canvas.Write(10 + dx, y + dy, text, outline);
             canvas.Write(10, y, text, WhiteText);
         };
         line(10, counts);

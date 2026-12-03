@@ -115,10 +115,14 @@ namespace ecosim {
     }
 
     Animal* GridHabitat::ClosestPrey(const Animal& hunter, const Point from,
-                                     const double radius) const {
+                                     const double radius, const bool bySight) const {
         Animal* closest = nullptr;
         double best = std::numeric_limits<double>::infinity();
         ForEachNear(from, radius, [&](Animal& other, const double distance) {
+            // En forêt, une proie ne se voit que de près ; la capture, elle, se joue au contact.
+            if (bySight && distance > radius * EffectsOf(world.At(other.CellUnder()).Zone()).visibilityPercent / 100.0) {
+                return;
+            }
             if (hunter.Eats(other.Kind()) && distance < best) {
                 closest = &other;
                 best = distance;
@@ -129,7 +133,7 @@ namespace ecosim {
 
     std::optional<Point> GridHabitat::NearestPrey(const Animal& hunter, const Point from,
                                                   const double radius) const {
-        const Animal* prey = ClosestPrey(hunter, from, radius);
+        const Animal* prey = ClosestPrey(hunter, from, radius, true);
         if (!prey) return std::nullopt;
         return prey->Location();
     }
@@ -189,7 +193,7 @@ namespace ecosim {
 
     std::optional<int> GridHabitat::CatchPrey(const Animal& hunter, const Point from,
                                               const double reach) {
-        Animal* prey = ClosestPrey(hunter, from, reach);
+        Animal* prey = ClosestPrey(hunter, from, reach, false);
         if (!prey) return std::nullopt;
         prey->Die();
         stats.RecordDeath(prey->Kind(), DeathCause::Predation);

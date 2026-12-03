@@ -17,6 +17,12 @@ namespace {
     constexpr double ConnectedShare{0.95};
     /// @brief Nombre de reliefs essayés avant de garder le moins morcelé.
     constexpr int MaxAttempts{20};
+    /// @brief Part des prairies les plus sèches qui devient désert, en %.
+    constexpr std::size_t DesertShare{20};
+    /// @brief Part des prairies les plus humides qui devient marais, en %.
+    constexpr std::size_t MarshShare{10};
+    /// @brief Part des prairies qui devient forêt, en %, juste sous les marais en humidité.
+    constexpr std::size_t ForestShare{25};
 
     /// @brief Courbe douce de 0 à 1, plate aux extrémités : elle évite les cassures entre deux valeurs.
     double Smooth(const double t) { return t * t * (3.0 - 2.0 * t); }
@@ -152,12 +158,34 @@ namespace {
         }
     }
 
+    /// @brief Répartit les biomes sur les prairies selon leur humidité, sans tirage au sort : les zones suivent le relief d'humidité.
+    /// @param world Carte dont le terrain est définitif.
+    /// @param humidity Humidité de chaque case, ligne par ligne.
+    void PlaceBiomes(ecosim::World& world, const std::span<const double> humidity) {
+        const auto cellAt = [&world](const std::size_t index) {
+            return ecosim::Position{static_cast<int>(index % world.Width()),
+                                    static_cast<int>(index / world.Width())};
+        };
+        std::vector<std::size_t> land = Ascending(humidity);
+        std::erase_if(land, [&](const std::size_t index) { return !world.At(cellAt(index)).IsAccessible(); });
+        for (std::size_t rank = 0; rank < land.size(); ++rank) {
+            const std::size_t place = rank * 100;
+            ecosim::Biome zone = ecosim::Biome::Meadow;
+            if (place < DesertShare * land.size()) zone = ecosim::Biome::Desert;
+            else if (place >= (100 - MarshShare) * land.size()) zone = ecosim::Biome::Marsh;
+            else if (place >= (100 - MarshShare - ForestShare) * land.size()) zone = ecosim::Biome::Forest;
+            world.At(cellAt(land[rank])).SetZone(zone);
+        }
+    }
+
     /// @brief Une carte proposée, avant de combler ses prairies isolées.
     struct Draft {
         /// @brief La carte.
         ecosim::World world;
         /// @brief Altitude de chaque case, ligne par ligne.
         std::vector<double> altitude;
+        /// @brief Humidité de chaque case, ligne par ligne.
+        std::vector<double> humidity;
         /// @brief Part des prairies réunie dans la plus grande zone.
         double connectedShare;
     };
@@ -170,7 +198,7 @@ namespace {
         using ecosim::Terrain;
         ecosim::World world{width, height};
         std::vector<double> altitude = Landscape(width, height, rng);
-        const std::vector<double> humidity = Landscape(width, height, rng);
+        std::vector<double> humidity = Landscape(width, height, rng);
         const std::size_t count = altitude.size();
         const auto cellAt = [width](const std::size_t index) {
             return Position{static_cast<int>(index % width), static_cast<int>(index / width)};
@@ -194,7 +222,7 @@ namespace {
             world.At(cellAt(lowToHigh[i])) = Cell{Terrain::Obstacle};
         }
         const double share = LargestShare(world);
-        return {std::move(world), std::move(altitude), share};
+        return {std::move(world), std::move(altitude), std::move(humidity), share};
     }
 }
 
@@ -208,6 +236,8 @@ namespace ecosim {
     bool Cell::IsAccessible() const noexcept { return terrain == Terrain::Prairie; }
     int Cell::Elevation() const noexcept { return elevation; }
     void Cell::SetElevation(const int value) { elevation = std::clamp(value, 0, MaxElevation); }
+    Biome Cell::Zone() const noexcept { return zone; }
+    void Cell::SetZone(const Biome value) noexcept { zone = value; }
 
     World::World(const int width, const int height)
         : width{ValidDimension(width)},
@@ -304,7 +334,7 @@ namespace ecosim {
 
     World GenerateRandomWorld(const int width, const int height, std::mt19937& rng,
                               const int waterPercent, const int obstaclePercent,
-                              const int reliefLevels) {
+                              const int reliefLevels, const bool biomes) {
         if (waterPercent < 0 || obstaclePercent < 0 || waterPercent + obstaclePercent > 100) {
             throw std::invalid_argument{"Proportions de terrain invalides"};
         }
@@ -320,6 +350,7 @@ namespace ecosim {
         FillIsolatedPrairies(best->world, best->altitude, waterPercent, obstaclePercent);
         // En dernier : le terrain ne changera plus.
         RaiseLand(best->world, best->altitude, reliefLevels);
+        if (biomes) PlaceBiomes(best->world, best->humidity);
         return std::move(best->world);
     }
 }

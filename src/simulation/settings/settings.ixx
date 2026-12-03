@@ -53,6 +53,8 @@ export namespace ecosim {
         int vegetationGrowth{1};
         /// @brief Nombre de générations d'une saison (ecosim::Season) ; 0 sans saisons. Une année fait quatre saisons.
         int seasonLength{0};
+        /// @brief Vrai pour que la carte compte des forêts, des déserts et des marais (ecosim::Biome).
+        bool biomesEnabled{false};
         /// @brief Vrai pour que les animaux aient soif ; sans eau accessible, ils finissent par mourir de soif.
         bool thirstEnabled{true};
         /// @brief Vrai pour que les animaux aient des gènes différents et les transmettent ; faux pour qu'ils soient tous à la valeur de leur espèce.

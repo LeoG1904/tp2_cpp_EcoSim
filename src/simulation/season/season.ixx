@@ -50,14 +50,15 @@ export namespace ecosim {
     /// @ingroup moteur
     [[nodiscard]] std::optional<Season> SeasonAt(int generation, int seasonLength) noexcept;
 
-    /// @brief L'herbe gagnée par chaque prairie à une génération, selon sa saison.
+    /// @brief L'herbe gagnée par une prairie à une génération, selon sa saison et la part que son sol reçoit.
     ///
-    /// La repousse d'une saison est répartie sur ses générations en nombres entiers : sur une saison, elle vaut la repousse normale multipliée par l'effet de la saison. Sans saisons, c'est la repousse normale.
+    /// La repousse est répartie sur les générations en nombres entiers : sur une saison, elle vaut la repousse normale multipliée par l'effet de la saison et par la part du sol. Sans saisons ni part réduite, c'est la repousse normale.
     /// @param growth Repousse normale par génération (SimulationSettings::vegetationGrowth).
     /// @param generation Numéro de la génération, à partir de 1.
     /// @param seasonLength Nombre de générations d'une saison ; 0 ou moins quand les saisons sont coupées.
+    /// @param sharePercent Part de la repousse que ce sol reçoit, en % (BiomeEffects::growthPercent).
     /// @ingroup moteur
-    [[nodiscard]] int SeasonalGrowth(int growth, int generation, int seasonLength) noexcept;
+    [[nodiscard]] int SeasonalGrowth(int growth, int generation, int seasonLength, int sharePercent = 100) noexcept;
 
     /// @brief La probabilité d'une portée, de 0 à 1, selon la saison.
     /// @param birthPercent Chance de naissance réglée pour l'espèce, en %.

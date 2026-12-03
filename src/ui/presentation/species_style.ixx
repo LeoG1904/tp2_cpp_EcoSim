@@ -96,4 +96,15 @@ export namespace ecosim {
     /// @brief Le fond sombre d'une saison, derrière les courbes et sur l'accueil : discret, pour que le reste se lise.
     /// @ingroup interface
     [[nodiscard]] Color SeasonBandColor(Season season);
+    /// @brief Le nom d'un biome : « Prairie », « Forêt », « Désert » ou « Marais ».
+    /// @ingroup interface
+    [[nodiscard]] std::string BiomeName(Biome biome);
+    /// @brief La couleur d'une prairie selon son biome : sombre en forêt, sableuse au désert, bleu-vert au marais.
+    /// @param ground Couleur de la prairie ordinaire, qui garde la trace de la quantité d'herbe.
+    /// @param biome Biome ; Biome::Meadow laisse la couleur inchangée.
+    /// @ingroup interface
+    [[nodiscard]] Color BiomeTint(Color ground, Biome biome);
+    /// @brief La couleur du feuillage d'un arbre de la forêt : il suit la saison, mais reste visible sur la neige.
+    /// @ingroup interface
+    [[nodiscard]] Color LeafColor(std::optional<Season> season);
 }

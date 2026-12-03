@@ -198,7 +198,7 @@ namespace {
         }
     }
 
-    /// @brief Couleur du sol selon le terrain, l'herbe et la saison.
+    /// @brief Couleur du sol selon le terrain, l'herbe, le biome et la saison.
     Color GroundColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {55, 112, 190};
@@ -206,7 +206,8 @@ namespace {
             case ecosim::Terrain::Prairie: break;
         }
         const double ratio = static_cast<double>(cell.Vegetation()) / ecosim::Cell::MaxVegetation;
-        return ecosim::SeasonTint({static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70}, season);
+        const Color grass{static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
+        return ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season);
     }
 
     /// @brief Nombre pseudo-aléatoire stable, de 0 à 1 : l'herbe ne bouge pas d'une image à l'autre.
@@ -228,8 +229,9 @@ namespace {
     /// @param vegetation Quantité d'herbe de la case.
     /// @param ground Hauteur du sol.
     /// @param season Saison, qui colore l'herbe ; rien sans saisons.
-    void AddGrass(const Context& context, Object* slots, const int x, const int z,
-                  const int vegetation, const double ground, const std::optional<ecosim::Season> season) {
+    /// @param zone Biome de la case, qui colore aussi l'herbe.
+    void AddGrass(const Context& context, Object* slots, const int x, const int z, const int vegetation,
+                  const double ground, const std::optional<ecosim::Season> season, const ecosim::Biome zone) {
         // Places des touffes dans la case ; un petit décalage évite l'effet de quadrillage.
         constexpr std::array<std::pair<double, double>, ecosim::MaxGrassTufts> places{{
             {0.50, 0.50}, {0.24, 0.26}, {0.74, 0.72}, {0.73, 0.28}, {0.27, 0.74}}};
@@ -251,12 +253,45 @@ namespace {
                              corner(-0.03, top * 0.30), corner(lean, top),
                              corner(0.03, top * 0.30), corner(0.11 + lean, top * 0.65),
                              corner(0.09, 0.0)},
-                            ecosim::SeasonTint({25 + shade / 2, 105 + shade, 35}, season)};
+                            ecosim::SeasonTint(ecosim::BiomeTint({25 + shade / 2, 105 + shade, 35}, zone), season)};
             // La place garde la mémoire de ses blocs d'une image à l'autre.
             slots[i].distance = SquaredDistance(context.eye, {baseX, ground + top / 2, baseZ});
             slots[i].boxes.clear();
             slots[i].tuft = tuft;
         }
+    }
+
+    /// @brief Écrit l'arbre d'une case de forêt dans sa place : un tronc et deux étages de feuillage.
+    /// @param context Caméra et image.
+    /// @param slot Place réservée à l'arbre.
+    /// @param x Colonne de la case.
+    /// @param z Ligne de la case.
+    /// @param ground Hauteur du sol.
+    /// @param season Saison, qui colore le feuillage.
+    void AddTree(const Context& context, Object& slot, const int x, const int z, const double ground,
+                 const std::optional<ecosim::Season> season) {
+        // Décalé dans sa case, toujours au même endroit : la forêt ne ressemble pas à un quadrillage.
+        const double centerX = x + 0.28 + 0.44 * Noise(x, z, 3);
+        const double centerZ = z + 0.28 + 0.44 * Noise(z, x, 11);
+        const double size = 0.85 + 0.3 * Noise(x, z, 17);
+        const auto part = [&](const double half, const double bottom, const double top, const Color color) {
+            return Box{centerX, centerZ, half * size, half * size, ground + bottom * size, ground + top * size,
+                       0.0, color, FaceKind::Tree, std::nullopt};
+        };
+        const Color leaves = ecosim::LeafColor(season);
+        slot.distance = SquaredDistance(context.eye, {centerX, ground + 0.3, centerZ});
+        slot.boxes.assign({part(0.05, 0.0, 0.2, {108, 78, 50}), part(0.2, 0.2, 0.4, leaves),
+                           part(0.11, 0.4, 0.62, leaves)});
+        slot.tuft.reset();
+    }
+
+    /// @brief Le nombre d'objets que porte une case : son arbre, ses touffes d'herbe ou son rocher.
+    std::size_t CarriedBy(const ecosim::Cell& cell) {
+        if (cell.Ground() == ecosim::Terrain::Obstacle) return 1;
+        if (cell.Ground() != ecosim::Terrain::Prairie) return 0;
+        // En forêt, l'arbre remplace les touffes : l'herbe se lit à la couleur du sol.
+        if (cell.Zone() == ecosim::Biome::Forest) return 1;
+        return static_cast<std::size_t>(ecosim::GrassTuftCount(cell.Vegetation()));
     }
 
     /// @brief Distance autour de son centre, en cases, où un animal est supposé recouvrir le sol.
@@ -435,6 +470,11 @@ namespace {
             AddTile(context, position.x, position.y, 0.12, ground, color, FaceKind::Ground);
         } else {
             AddTile(context, position.x, position.y, 0.025, ground, color, FaceKind::Ground);
+        }
+        if (cell.Zone() == ecosim::Biome::Marsh) {
+            // Une flaque au milieu de la case : le marais se reconnaît aussi en relief.
+            AddTile(context, position.x, position.y, 0.3, ground,
+                    ecosim::LevelTint(ecosim::SeasonTint({60, 116, 156}, season), cell.Elevation()), FaceKind::Puddle);
         }
     }
 
@@ -664,14 +704,7 @@ namespace ecosim {
         carried.resize(order.size());
         RunInPackets(in.workers, order.size(), [&](const std::size_t first, const std::size_t last) {
             for (std::size_t rank = first; rank < last; ++rank) {
-                const Cell& cell = in.world.At(order[rank]);
-                std::size_t count = 0;
-                if (cell.Ground() == Terrain::Prairie) {
-                    count = static_cast<std::size_t>(GrassTuftCount(cell.Vegetation()));
-                } else if (cell.Ground() == Terrain::Obstacle) {
-                    count = 1;
-                }
-                carried[rank] = static_cast<std::uint8_t>(count);
+                carried[rank] = static_cast<std::uint8_t>(CarriedBy(in.world.At(order[rank])));
             }
         });
         placeOf.resize(order.size());
@@ -702,7 +735,12 @@ namespace ecosim {
                 Object* slots = content[GroupOfRank(rank)].data() + placeOf[rank];
                 const double ground = TopOf(world, position);
                 if (cell.Ground() == Terrain::Prairie) {
-                    AddGrass(in.context, slots, position.x, position.y, cell.Vegetation(), ground, in.season);
+                    if (cell.Zone() == Biome::Forest) {
+                        AddTree(in.context, slots[0], position.x, position.y, ground, in.season);
+                    } else {
+                        AddGrass(in.context, slots, position.x, position.y, cell.Vegetation(), ground, in.season,
+                                 cell.Zone());
+                    }
                 }
                 if (cell.Ground() == Terrain::Obstacle) {
                     const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, ground + 0.55, 0.0,

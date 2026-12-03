@@ -110,7 +110,7 @@ namespace ecosim {
     int Animal::Hydration() const noexcept { return hydration; }
     bool Animal::IsThirsty() const noexcept { return hydration <= ThirstThreshold; }
     void Animal::Drink() { hydration = MaxHydration; }
-    void Animal::LoseWater() { hydration = std::max(0, hydration - traits.waterLoss); }
+    void Animal::LoseWater(const int percent) { hydration = std::max(0, hydration - traits.waterLoss * percent / 100); }
     const SpeciesTraits& Animal::Characteristics() const noexcept { return traits; }
     const AnimalOptions& Animal::Options() const noexcept { return options; }
     bool Animal::IsAlive() const noexcept { return energy > 0 && hydration > 0 && age < traits.maxAge; }
@@ -130,8 +130,10 @@ namespace ecosim {
     void Animal::Advance(const World& world, const Steering steering, const int tick) {
         const double turn = std::remainder(steering.heading - heading, 2.0 * std::numbers::pi);
         heading += std::clamp(turn, -MaxTurnPerTick, MaxTurnPerTick);
+        // La forêt et le marais ralentissent celui qui s'y trouve.
+        const double ground = EffectsOf(world.At(CellAt(location)).Zone()).pacePercent / 100.0;
         const double length = traits.speed / 100.0 * genes.speed / Genes::Normal / TicksPerGeneration
-                            * std::clamp(steering.pace, 0.0, 1.0);
+                            * std::clamp(steering.pace, 0.0, 1.0) * ground;
         if (length > 0.0) {
             // Devant un obstacle, on essaie des directions de plus en plus écartées.
             constexpr std::array<double, 10> detours{0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6,

@@ -103,21 +103,39 @@ namespace ecosim {
     }
 
     std::string SeasonSummary(const int seasonLength) {
-        if (seasonLength <= 0) {
-            return "Coupées (bouton en haut à droite). Activées, elles appliquent ces pourcentages à vos réglages.";
-        }
-        return std::format("{} générations par saison, à partir du printemps. 100 % : la valeur de vos réglages.",
-                           seasonLength);
+        if (seasonLength <= 0) return "Cliquez sur le bouton pour les activer.";
+        return "À partir du printemps. 100 % : vos réglages.";
     }
 
     std::string SeasonGrowthLabel(const Season season) {
         const int percent = EffectsOf(season).growthPercent;
-        if (percent == 0) return "Repousse de l'herbe : aucune";
-        return std::format("Repousse de l'herbe : {} %", percent);
+        if (percent == 0) return "Herbe : aucune";
+        return std::format("Herbe : {} %", percent);
     }
 
     std::string SeasonBirthLabel(const Season season) {
-        return std::format("Chance de naissance : {} %", EffectsOf(season).birthPercent);
+        return std::format("Naissances : {} %", EffectsOf(season).birthPercent);
+    }
+
+    std::string BiomeButtonLabel(const bool enabled) { return enabled ? "Biomes : activés" : "Biomes : coupés"; }
+
+    std::string BiomeSummary(const bool enabled) {
+        if (!enabled) return "Cliquez sur le bouton pour les activer.";
+        return "Placés selon l'humidité ; le reste est prairie.";
+    }
+
+    std::vector<std::string> BiomeLabels(const Biome biome) {
+        const BiomeEffects effects = EffectsOf(biome);
+        // Seuls les effets qui changent quelque chose sont annoncés.
+        const std::array<std::pair<std::string_view, int>, 4> all{{{"Proies repérées", effects.visibilityPercent},
+                                                                   {"Herbe", effects.growthPercent},
+                                                                   {"Marche", effects.pacePercent},
+                                                                   {"Soif", effects.waterPercent}}};
+        std::vector<std::string> labels;
+        for (const auto& [name, percent] : all) {
+            if (percent != 100) labels.push_back(std::format("{} : {} %", name, percent));
+        }
+        return labels;
     }
 
     std::string MapWarning(const SimulationSettings& settings) {

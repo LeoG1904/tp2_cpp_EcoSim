@@ -182,7 +182,7 @@ d.save("classes_application.svg")
 
 # ====================================================== 2. le moteur
 d = Diagram(1480, 1035, "Diagramme de classes : le moteur de simulation")
-d.box("SimulationSettings", 60, 40, 250, ["eau, relief, soif, saisons…", "réglages de chaque espèce"], "structure")
+d.box("SimulationSettings", 60, 40, 250, ["relief, soif, saisons, biomes…", "réglages de chaque espèce"], "structure")
 d.box("Simulation", 600, 40, 280, ["Step()", "AddAnimal(), Seed()", "Animals(), Count()"])
 d.box("SimulationStats", 1150, 40, 260, ["RecordBirth(), RecordDeath()", "History(), Total()"])
 
@@ -191,7 +191,7 @@ d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie", "position, direct
                                  "Advance()", "Steer()  (abstraite)", "Act()  (abstraite)"], "abstraite", "abstract")
 d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe, saison", "énergie, événements"], "structure")
 
-d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "hauteur de 0 à 4"])
+d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "biome, hauteur de 0 à 4"])
 d.box("WorkerPool", 225, 222, 220, ["threads permanents", "Run() : paquets adaptés"])
 d.box("WaterRoutes", 60, 690, 250, ["pas jusqu'à la berge", "CanDrink(), NextStep()"])
 d.box("Herbivore", 500, 560, 190, ["broute", "peut fuir"], "abstraite", "abstract")

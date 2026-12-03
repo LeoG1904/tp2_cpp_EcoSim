@@ -17,7 +17,7 @@ import ecosim.flat_view;
 import ecosim.flat_scene;
 
 namespace {
-    /// @brief Couleur d'une case sans tenir compte de sa hauteur, selon le terrain, l'herbe et la saison.
+    /// @brief Couleur d'une case sans tenir compte de sa hauteur, selon le terrain, l'herbe, le biome et la saison.
     ecosim::Color TerrainColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {60, 120, 200};
@@ -26,7 +26,8 @@ namespace {
         }
         const double ratio = static_cast<double>(ecosim::ShownVegetation(cell.Vegetation()))
                              / ecosim::Cell::MaxVegetation;
-        return ecosim::SeasonTint({static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70}, season);
+        const ecosim::Color grass{static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
+        return ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season);
     }
 
     /// @brief Couleur d'une case en 2D : son terrain et sa saison, éclaircis selon son palier.
@@ -72,11 +73,35 @@ namespace {
         return {left, top, edge(view.ScreenX(cell.x + 1)) - left - 1, edge(view.ScreenY(cell.y + 1)) - top - 1};
     }
 
+    /// @brief Le signe d'un biome sur sa case : un sapin en forêt, deux flaques au marais. Trop petite, la case n'a que sa couleur.
+    /// @param canvas Image à compléter.
+    /// @param cell Case à marquer.
+    /// @param area Rectangle de la case, en pixels.
+    /// @param season Saison, qui colore le sapin.
+    void DrawZoneMark(ecosim::Canvas& canvas, const ecosim::Cell& cell, const ecosim::UiRect area,
+                      const std::optional<ecosim::Season> season) {
+        constexpr int smallest{8};
+        if (area.width < smallest || !cell.IsAccessible()) return;
+        const int unit = std::max(1, area.width / 8);
+        const int centerX = area.x + area.width / 2;
+        if (cell.Zone() == ecosim::Biome::Forest) {
+            const ecosim::Color leaves = ecosim::LeafColor(season);
+            canvas.Fill({centerX - unit, area.y + unit, 2 * unit, 2 * unit}, leaves);
+            canvas.Fill({centerX - 2 * unit, area.y + 3 * unit, 4 * unit, 2 * unit}, leaves);
+            canvas.Fill({centerX - unit / 2, area.y + 5 * unit, std::max(1, unit), 2 * unit}, {96, 68, 44});
+        } else if (cell.Zone() == ecosim::Biome::Marsh) {
+            const ecosim::Color water = ecosim::SeasonTint({70, 122, 150}, season);
+            canvas.Fill({area.x + unit, area.y + 2 * unit, 3 * unit, unit}, water);
+            canvas.Fill({centerX, area.y + 5 * unit, 3 * unit, unit}, water);
+        }
+    }
+
     /// @brief Dessine une case : sa couleur, puis les ombres de ses voisines plus hautes. Rien ne dépasse de son rectangle.
     void DrawCell(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view,
                   const ecosim::Position cell, const std::optional<ecosim::Season> season) {
         const ecosim::UiRect area = CellArea(view, cell);
         canvas.Fill(area, ColorOf(world.At(cell), season));
+        DrawZoneMark(canvas, world.At(cell), area, season);
         DrawSlopeShadows(canvas, world, cell, area, season);
     }
 
@@ -181,8 +206,10 @@ namespace ecosim {
             for (int x = read.left; x < read.right; ++x) {
                 const Cell& cell = world.At(Position{x, y});
                 const Color color = ColorOf(cell, season);
+                // L'octet bas résume le relief et le biome : l'un ou l'autre changé, la carte est une autre.
+                const int shape = cell.Elevation() | static_cast<int>(cell.Zone()) << 4;
                 current.push_back(static_cast<std::uint32_t>(color.red << 24 | color.green << 16
-                                                             | color.blue << 8 | cell.Elevation()));
+                                                             | color.blue << 8 | shape));
             }
         }
         const bool resized = !image || image->Width() != canvas.Width() || image->Height() != canvas.Height();

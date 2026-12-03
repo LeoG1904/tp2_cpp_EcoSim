@@ -5,16 +5,17 @@
 module ecosim.cell_info;
 
 import std;
+import ecosim.species_style;
 
 namespace {
-    /// @brief Le nom français d'un terrain.
-    std::string TerrainName(const ecosim::Terrain terrain) {
-        switch (terrain) {
+    /// @brief Le nom français d'une case : son terrain, ou le biome d'une prairie.
+    std::string PlaceName(const ecosim::Cell& cell) {
+        switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return "Eau";
             case ecosim::Terrain::Obstacle: return "Obstacle";
             case ecosim::Terrain::Prairie: break;
         }
-        return "Prairie";
+        return ecosim::BiomeName(cell.Zone());
     }
 
 }
@@ -40,8 +41,8 @@ namespace ecosim {
             std::format("Case : colonne {}, ligne {}", position.x + 1, position.y + 1),
             // La hauteur n'est précisée qu'au-dessus du sol.
             cell.Elevation() == 0
-                ? std::format("Terrain : {}", TerrainName(cell.Ground()))
-                : std::format("Terrain : {}, palier {}", TerrainName(cell.Ground()), cell.Elevation()),
+                ? std::format("Terrain : {}", PlaceName(cell))
+                : std::format("Terrain : {}, palier {}", PlaceName(cell), cell.Elevation()),
             cell.IsAccessible()
                 ? std::format("Végétation : {} / {}", cell.Vegetation(), Cell::MaxVegetation)
                 : std::string{"Inaccessible aux animaux"},

@@ -98,7 +98,11 @@ export namespace ecosim {
         /// @brief Le partenaire possible et libre le plus proche dans le rayon, ou nullptr.
         [[nodiscard]] Animal* ClosestMate(const Animal& seeker, Point from, double radius) const;
         /// @brief La proie la plus proche dans le rayon parmi celles que le chasseur mange, ou nullptr.
-        [[nodiscard]] Animal* ClosestPrey(const Animal& hunter, Point from, double radius) const;
+        /// @param hunter Chasseur qui cherche.
+        /// @param from Centre de la recherche.
+        /// @param radius Rayon, en cases.
+        /// @param bySight Vrai quand il la cherche des yeux : une proie en forêt n'est alors repérée que de plus près.
+        [[nodiscard]] Animal* ClosestPrey(const Animal& hunter, Point from, double radius, bool bySight) const;
 
         /// @brief La carte, partagée avec la simulation.
         World& world;

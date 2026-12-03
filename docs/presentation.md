@@ -33,7 +33,7 @@ de lui donner un autre rendu.
 
 | Classe | Son rôle en une phrase |
 | --- | --- |
-| ecosim::World | La carte : une grille de cases avec leur terrain et leur herbe. |
+| ecosim::World | La carte : une grille de cases avec leur terrain, leur biome et leur herbe. |
 | ecosim::Animal | Ce que tout animal sait faire ; ecosim::Deer, ecosim::Rabbit, ecosim::Wolf et ecosim::Fox précisent comment. |
 | ecosim::Simulation | Fait avancer le monde d'une génération. |
 | ecosim::Application | Relie les commandes de l'utilisateur, la simulation et l'affichage. |

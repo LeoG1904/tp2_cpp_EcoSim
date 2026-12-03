@@ -51,16 +51,25 @@ export namespace ecosim {
     /// @param seasonLength Nombre de générations d'une saison.
     /// @ingroup interface
     [[nodiscard]] std::string SeasonButtonLabel(int seasonLength);
-    /// @brief La phrase d'introduction de l'encadré des saisons : leur durée, ou le fait qu'elles sont coupées.
+    /// @brief La phrase d'introduction de l'encadré des saisons : comment les activer, ou comment lire leurs effets.
     /// @param seasonLength Nombre de générations d'une saison.
     /// @ingroup interface
     [[nodiscard]] std::string SeasonSummary(int seasonLength);
-    /// @brief L'effet d'une saison sur la repousse, par exemple « Repousse de l'herbe : 200 % ».
+    /// @brief L'effet d'une saison sur la repousse, par exemple « Herbe : 200 % ».
     /// @ingroup interface
     [[nodiscard]] std::string SeasonGrowthLabel(Season season);
-    /// @brief L'effet d'une saison sur les naissances, par exemple « Chance de naissance : 150 % ».
+    /// @brief L'effet d'une saison sur les naissances, par exemple « Naissances : 150 % ».
     /// @ingroup interface
     [[nodiscard]] std::string SeasonBirthLabel(Season season);
+    /// @brief Le texte du bouton des biomes : « Biomes : coupés » ou « Biomes : activés ».
+    /// @ingroup interface
+    [[nodiscard]] std::string BiomeButtonLabel(bool enabled);
+    /// @brief La phrase d'introduction de l'encadré des biomes.
+    /// @ingroup interface
+    [[nodiscard]] std::string BiomeSummary(bool enabled);
+    /// @brief Ce qu'un biome change, un effet par ligne, par exemple « Marche : 50 % » ; rien pour la prairie ordinaire.
+    /// @ingroup interface
+    [[nodiscard]] std::vector<std::string> BiomeLabels(Biome biome);
 
     /// @brief La saisie d'une valeur au clavier, appliquée seulement à la validation.
     /// @ingroup interface

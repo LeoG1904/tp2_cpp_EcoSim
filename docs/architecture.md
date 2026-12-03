@@ -271,7 +271,7 @@ entre le thread principal et les workers du dessin :
 
 1. les cases sont rangées du plus loin au plus proche, quand il y a du relief (ecosim::StableSortInPackets) ;
 2. chaque animal est modélisé en blocs, indépendamment des autres ;
-3. chaque case prépare ses touffes d'herbe et son rocher ;
+3. chaque case prépare ce qu'elle porte : ses touffes d'herbe, son arbre ou son rocher ;
 4. chaque paquet de groupes projette ses polygones dans sa propre liste ;
 5. les listes sont recopiées l'une après l'autre dans la liste finale, elle aussi en parallèle.
 

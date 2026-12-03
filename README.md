@@ -53,7 +53,7 @@ Ces résultats sont des tendances : la carte et les animaux restent tirés au ha
 
 | Colonne | Réglages |
 | --- | --- |
-| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), les boutons [Saisons](#saisons) et [Workers](#workers) à part, largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)) |
+| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)). Les boutons [Saisons](#saisons), [Biomes](#biomes) et [Workers](#workers) sont à part |
 | Cerfs et lapins | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), chance de fuir (0 à 100 %) |
 | Loups | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), esprit de meute (0 à 4) |
 | Renards | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), flair (0 à 4) |
@@ -373,7 +373,7 @@ La carte est construite par **bruit de valeur** : des valeurs sont tirées au so
 | Relief | Ce qu'il décide |
 | --- | --- |
 | **Altitude** | Les cases les plus basses deviennent de l'**eau**, les plus hautes des **obstacles**, selon les parts réglées à l'accueil. |
-| **Humidité** | La **végétation de départ** : des régions riches et des régions pauvres. Toutes les quantités de 0 à 100 sont réparties à parts égales. |
+| **Humidité** | La **végétation de départ** : des régions riches et des régions pauvres. Toutes les quantités de 0 à 100 sont réparties à parts égales. Quand les [biomes](#biomes) sont activés, elle les place aussi. |
 
 **Aucune prairie n'est isolée.** Seule la plus grande zone de prairies reliées par un côté est gardée ; les autres poches deviennent de l'eau (si elles sont basses) ou des obstacles. Si la plus grande zone réunit moins de 95 % des prairies, d'autres reliefs sont essayés, 20 au maximum, et le moins morcelé est gardé. Les parts finales peuvent donc dépasser un peu les réglages : sur 1000 cartes de 42 × 26, la correction a retiré au plus 4 % de la carte pour les réglages (10 %, 10 %), (25 %, 20 %) et (30 %, 0 %), et au plus 8 % pour (50 %, 40 %), où il reste alors très peu de prairie. Un terrain réglé à 0 % n'est jamais ajouté.
 
@@ -407,6 +407,7 @@ Une génération est découpée en **10 petits pas**. À chacun, les herbivores 
 - il avance selon sa **vitesse** : 100 correspond à une case par génération à pleine allure ;
 - quand il a [soif](#soif), il rejoint l'eau ;
 - il ralentit de moitié à l'approche d'un palier plus haut (voir [Relief](#relief)) ;
+- en forêt et dans un marais, il avance moins vite (voir [Biomes](#biomes)) ;
 - devant l'eau, un obstacle ou le bord, il essaie des directions de plus en plus écartées, et ne passe pas entre deux obstacles qui se touchent par un coin.
 
 | Espèce | Comportement |
@@ -444,7 +445,7 @@ Chaque caractéristique fixe est écrite à un seul endroit, dans la classe de l
 
 ## Soif
 
-En plus de son énergie, chaque animal a de l'**eau**, de 0 à 100. Il en perd à chaque génération, selon son espèce ; **à 0, il meurt de soif**. Un animal placé au départ commence à **100**, un nouveau-né à **50** : il naît donc assoiffé et va d'abord boire. Quand la soif est coupée, il naît à 100.
+En plus de son énergie, chaque animal a de l'**eau**, de 0 à 100. Il en perd à chaque génération, selon son espèce (deux fois plus dans le désert, voir [Biomes](#biomes)) ; **à 0, il meurt de soif**. Un animal placé au départ commence à **100**, un nouveau-né à **50** : il naît donc assoiffé et va d'abord boire. Quand la soif est coupée, il naît à 100.
 
 - **Avoir soif :** à 60 ou moins, il part boire. La **fuite passe avant** ; la soif passe avant la reproduction, la nourriture et la chasse. Un chasseur assoiffé capture tout de même une proie qui se trouve à portée.
 - **Pas de petits :** un animal assoiffé **ne se reproduit pas** : il ne cherche pas de partenaire et ne peut pas être choisi. La soif est jugée au moment où le couple se forme, comme l'âge et l'énergie.
@@ -466,7 +467,7 @@ Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies
 
 ## Saisons
 
-Les saisons sont **coupées** au départ et dans les préréglages. Le bouton **Saisons** de l'accueil, en haut à droite sous **Workers**, fait défiler les durées : coupées, 10, 25 ou 50 générations par saison. Une année enchaîne printemps, été, automne et hiver ; la génération 0 est au printemps. **Valeurs par défaut** et le choix d'un préréglage les coupent de nouveau : activez-les après avoir choisi le préréglage.
+Les saisons sont **coupées** au départ et dans les préréglages. Le bouton **Saisons** de l'accueil, dans l'encadré **Saisons** sous les colonnes des espèces, fait défiler les durées : coupées, 10, 25 ou 50 générations par saison. Une année enchaîne printemps, été, automne et hiver ; la génération 0 est au printemps. **Valeurs par défaut** et le choix d'un préréglage les coupent de nouveau : activez-les après avoir choisi le préréglage.
 
 | Saison | Repousse de l'herbe | Chance de naissance |
 | --- | --- | --- |
@@ -475,7 +476,7 @@ Les saisons sont **coupées** au départ et dans les préréglages. Le bouton **
 | Automne | 70 % | 90 % |
 | Hiver | 0 % | 50 % |
 
-L'accueil rappelle ces effets dans un encadré sous les colonnes des espèces, que les saisons soient activées ou non.
+L'encadré rappelle ces effets, que les saisons soient activées ou non.
 
 - **Repousse :** le pourcentage s'applique au réglage « repousse ». L'herbe restant un nombre entier, la quantité d'une saison est répartie entre ses générations. Sur une année, une case reçoit la même herbe que sans saisons, à un point près ; comme elle plafonne à 100, une partie de la repousse du printemps peut toutefois se perdre.
 - **Naissances :** le pourcentage multiplie la chance de chaque espèce, sans dépasser 100 %. Les lapins (70 % au départ) sont plafonnés au printemps.
@@ -504,6 +505,26 @@ Sans saisons, la simulation se déroule exactement comme avant leur ajout.
 - **« Famine » et « Invasion »** gardent leur effet : sur 100 cartes chacune, il ne reste presque jamais de cerf ni de lapin, quelle que soit la durée.
 
 Sans saisons, « Équilibre » donne ici 71,0 % contre 68,5 % dans le tableau des [préréglages](#préréglages), dans la plage de 64 à 71 % qu'il indique : seules les valeurs mesurées sur les mêmes cartes se comparent.
+
+## Biomes
+
+Les biomes sont **coupés** au départ et dans les préréglages. Le bouton **Biomes** de l'accueil, dans l'encadré **Biomes**, les active ou les coupe. Une prairie est alors de la prairie ordinaire, de la forêt, du désert ou un marais ; l'eau et les obstacles ne changent pas. **Valeurs par défaut** et le choix d'un préréglage les coupent de nouveau.
+
+| Biome | Part des prairies | Effets |
+| --- | --- | --- |
+| Prairie | 45 % | aucun |
+| Forêt | 25 % | un chasseur n'y repère une proie qu'à **50 %** de sa distance de vue ; on y marche à **80 %** |
+| Désert | 20 % | l'herbe n'y repousse qu'à **25 %** ; la soif y monte **deux fois** plus vite |
+| Marais | 10 % | l'herbe y repousse à **200 %** ; on y marche à **50 %** |
+
+- **Placement :** l'[humidité](#génération-de-la-carte) décide, sans tirage au sort de plus : le désert occupe les prairies les plus sèches, le marais les plus humides, la forêt celles qui viennent juste après. Une graine garde ses terrains, ses paliers et son herbe de départ avec ou sans biomes. Comme l'humidité fixe aussi cette herbe, le désert en a peu dès le départ et le marais beaucoup.
+- **Repousse :** le pourcentage s'applique au réglage « repousse » et se combine avec la [saison](#saisons). La quantité est répartie en nombres entiers sur les générations : un désert à 25 % gagne un point toutes les quatre générations quand la repousse vaut 1.
+- **Forêt :** elle ne cache que les proies, aux chasseurs qui les cherchent. Une proie à portée de capture est prise comme ailleurs, et les herbivores voient les chasseurs comme ailleurs.
+- **Marche et soif :** la vitesse est celle du biome où l'animal commence son petit pas ; la perte d'eau, celle du biome où il finit sa génération.
+- **Ce qu'ils ne changent pas :** les animaux ne choisissent pas leur biome, et le chemin vers l'eau l'ignore.
+- **À l'écran :** chaque biome a sa teinte de sol, qui suit aussi la saison. La forêt porte un sapin et le marais deux flaques en 2D (quand les cases mesurent au moins 8 pixels) ; un arbre et une flaque en 3D. Le panneau d'une case nomme son biome.
+
+Sans biomes, la simulation se déroule exactement comme avant leur ajout.
 
 ## Reproduction
 
@@ -628,7 +649,7 @@ Sur la carte, le bouton **Vue 3D** change l'affichage sans toucher à la simulat
 | Revenir à la vue d'ensemble | Bouton **Recentrer** |
 | Voir le détail d'une case | **Clic gauche** sur le sol ou le flanc de la case |
 
-Les obstacles sont des blocs, les cerfs des modèles jaunes, les lapins de petits modèles clairs, les loups des modèles rouges plus hauts et les renards de petits modèles violets (avec des détails selon le [sexe](#mâles-et-femelles-à-lécran)), orientés dans le sens du déplacement. La couleur des prairies suit la végétation. Des touffes d'herbe y poussent : une case rase (végétation inférieure à 5) n'en a pas, puis leur nombre (jusqu'à cinq) et leur hauteur augmentent avec la végétation. Elles raccourcissent quand un cerf ou un lapin broute et repoussent au fil des générations. Avec la repousse par défaut de 1 par génération, la croissance est progressive ; le réglage **Repousse végétation** l'accélère. La vue choisie est conservée après **Recommencer** et le retour au menu ; la position de la caméra aussi, tant que la taille de la carte ne change pas.
+Les obstacles sont des blocs, les cerfs des modèles jaunes, les lapins de petits modèles clairs, les loups des modèles rouges plus hauts et les renards de petits modèles violets (avec des détails selon le [sexe](#mâles-et-femelles-à-lécran)), orientés dans le sens du déplacement. La couleur des prairies suit la végétation. Avec les [biomes](#biomes), une case de forêt porte un arbre à la place des touffes, et une case de marais une flaque. Des touffes d'herbe poussent sur les autres prairies : une case rase (végétation inférieure à 5) n'en a pas, puis leur nombre (jusqu'à cinq) et leur hauteur augmentent avec la végétation. Elles raccourcissent quand un cerf ou un lapin broute et repoussent au fil des générations. Avec la repousse par défaut de 1 par génération, la croissance est progressive ; le réglage **Repousse végétation** l'accélère. La vue choisie est conservée après **Recommencer** et le retour au menu ; la position de la caméra aussi, tant que la taille de la carte ne change pas.
 
 Limites de cette première version : la scène est construite par le processeur, et ses polygones sont remplis par la carte graphique avec Direct3D 11 (ou par GDI si elle n'est pas utilisable), sans textures ni éclairage dynamique. En 3D, les modèles d'animaux proches peuvent encore se chevaucher ; le panneau d'une case donne les effectifs réels. La caméra vise toujours le centre de la carte. La sélection vise le dessus ou le flanc d'une case, mais ignore les blocs : cliquer sur le haut d'un obstacle peut choisir la case située derrière. Avec du relief, un animal qui touche le bord d'une marche peut paraître légèrement coupé par elle ou passer devant.
 
@@ -636,10 +657,10 @@ Limites de cette première version : la scène est construite par le processeur,
 
 À chaque génération :
 
-1. La végétation repousse sur les prairies, plus ou moins selon la [saison](#saisons) quand elles sont activées.
+1. La végétation repousse sur les prairies, plus ou moins selon la [saison](#saisons) et le [biome](#biomes) quand ils sont activés.
 2. Pendant 10 petits pas, les cerfs et les lapins, puis les loups et les renards, se déplacent ; ceux qui passent sur une berge boivent, et les chasseurs capturent les proies qu'ils atteignent (au plus une chacun). Après un petit pas sur trois, les animaux qui se superposent sont écartés.
 3. Les cerfs et les lapins encore vivants mangent la végétation de la case où ils se trouvent.
-4. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active. Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas, avec une chance ajustée par la saison.
+4. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active (deux fois plus dans le désert). Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas, avec une chance ajustée par la saison.
 5. Les animaux morts sont retirés ; les effectifs, la végétation totale et les événements de la génération sont enregistrés par `SimulationStats`.
 
 Ce modèle s'écarte du sujet, qui prévoit le choix d'une cellule voisine à chaque génération.
@@ -652,7 +673,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 
 | Emplacement | Responsabilité |
 | --- | --- |
-| `src/world/` | Cellules, terrains, positions et génération du monde. |
+| `src/world/` | Cellules, terrains, biomes et leurs effets, positions et génération du monde. |
 | `src/animals/` | Ce qui est commun : classe de base `Animal`, interface `Habitat` et catalogue des espèces. |
 | `src/animals/herbivores/` | La famille `Herbivore` et ses espèces, `Deer` et `Rabbit`. |
 | `src/animals/predators/` | La famille `Predator` et ses espèces, `Wolf` et `Fox`. |
@@ -720,7 +741,7 @@ Deux précautions. Une `std::string_view` ne survit pas à l'appel : elle n'est 
 
 Toute fonction qui renvoie un résultat sans rien modifier (accesseurs, fonctions const, fabriques, calculs) est `[[nodiscard]]` : ignorer sa valeur ne compile pas. Un accesseur qui ne fait que lire un membre est `noexcept`. Les modèles sont contraints par des concepts, vérifiés à la compilation : `PerSpecies` exige un type constructible sans argument (`std::default_initializable`), `StableSortInPackets` un comparateur valide (`std::strict_weak_order`), et le formulaire des réglages n'accepte que des `int` ou des `bool` (`SettingValue`). Le test `concepts_test.cpp` le vérifie avec des `static_assert`.
 
-Les accesseurs portent le nom de ce qu'ils donnent, sans préfixe `Get` : `animal.Energy()`, `world.At(position)`, `cell.Ground()`. Un nom qui serait celui d'un type ou d'une constante de la classe est remplacé par un nom plus précis : `Gender()` (le type est `Sex`), `Genome()` (le type est `Genes`), `Trajectory()` (le type est `Path`), `CellUnder()` (le type est `Position`), `Characteristics()` (les espèces ont une constante `Traits`), `EnergyCapacity()` (la constante est `MaxEnergy`), `Map()` (le type est `World`) et `Ground()` (le type est `Terrain`). Les mutateurs gardent `Set` : `SetVegetation`, `SetGender`.
+Les accesseurs portent le nom de ce qu'ils donnent, sans préfixe `Get` : `animal.Energy()`, `world.At(position)`, `cell.Ground()`. Un nom qui serait celui d'un type ou d'une constante de la classe est remplacé par un nom plus précis : `Gender()` (le type est `Sex`), `Genome()` (le type est `Genes`), `Trajectory()` (le type est `Path`), `CellUnder()` (le type est `Position`), `Characteristics()` (les espèces ont une constante `Traits`), `EnergyCapacity()` (la constante est `MaxEnergy`), `Map()` (le type est `World`), `Ground()` (le type est `Terrain`) et `Zone()` (le type est `Biome`). Les mutateurs gardent `Set` : `SetVegetation`, `SetGender`.
 
 Les réglages vrai ou faux (`thirstEnabled`, `geneticsEnabled`, `workersEnabled`) sont des `bool` ; le formulaire de l'accueil les saisit comme 0 ou 1 grâce à une lecture et une écriture par réglage (`SettingField::read` et `write`).
 

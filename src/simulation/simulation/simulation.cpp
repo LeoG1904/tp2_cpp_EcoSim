@@ -8,12 +8,17 @@ import std;
 import ecosim.grid_habitat;
 
 namespace ecosim {
-    void GrowVegetation(World& world, const int growth) {
+    void GrowVegetation(World& world, const int growth, const int generation, const int seasonLength) {
+        // La quantité de chaque biome est calculée une fois, puis appliquée à ses cases.
+        std::array<int, 1 + SpecialBiomes.size()> amounts{};
+        for (std::size_t i = 0; i < amounts.size(); ++i) {
+            amounts[i] = SeasonalGrowth(growth, generation, seasonLength, EffectsOf(static_cast<Biome>(i)).growthPercent);
+        }
         for (int y = 0; y < world.Height(); ++y) {
             for (int x = 0; x < world.Width(); ++x) {
                 Cell& cell = world.At(Position{x, y});
                 if (cell.Ground() == Terrain::Prairie) {
-                    cell.SetVegetation(cell.Vegetation() + growth);
+                    cell.SetVegetation(cell.Vegetation() + amounts[static_cast<std::size_t>(cell.Zone())]);
                 }
             }
         }
@@ -134,7 +139,7 @@ namespace ecosim {
         // Tous vieillissent avant la première naissance : sinon la place d'un parent dans la liste changerait son repos.
         for (Animal* animal : living) {
             animal->SpendGeneration();
-            if (HasThirst()) animal->LoseWater();
+            if (HasThirst()) animal->LoseWater(EffectsOf(world.At(animal->CellUnder()).Zone()).waterPercent);
         }
         std::vector<std::unique_ptr<Animal>> newborns;
         // La saison de la génération en cours de calcul change la fréquence des naissances.
@@ -168,7 +173,7 @@ namespace ecosim {
         if (IsFinished()) return;
         stats.BeginGeneration();
         // La génération qui se calcule porte le numéro suivant : c'est sa saison qui compte.
-        GrowVegetation(world, SeasonalGrowth(settings.vegetationGrowth, generation + 1, settings.seasonLength));
+        GrowVegetation(world, settings.vegetationGrowth, generation + 1, settings.seasonLength);
         MoveAndInteract();
         LiveAndReproduce();
         ++generation;

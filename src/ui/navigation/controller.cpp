@@ -188,7 +188,11 @@ namespace ecosim {
             settings.workersEnabled = !settings.workersEnabled;
             return UiAction::None;
         }
-        if (SeasonButton(width).Contains(mouse.x, mouse.y)) {
+        if (BiomeButton(width, height).Contains(mouse.x, mouse.y)) {
+            settings.biomesEnabled = !settings.biomesEnabled;
+            return UiAction::None;
+        }
+        if (SeasonButton(width, height).Contains(mouse.x, mouse.y)) {
             // La durée suivante de la liste ; une valeur absente de la liste revient au début.
             const auto current = std::ranges::find(SeasonLengths, settings.seasonLength);
             const std::size_t next = current == SeasonLengths.end()
