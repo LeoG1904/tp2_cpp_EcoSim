@@ -11,6 +11,7 @@ export import ecosim.camera;
 export import ecosim.flat_view;
 export import ecosim.benchmark;
 export import ecosim.benchmark_history;
+export import ecosim.powers;
 
 export namespace ecosim {
     /// @brief Ce que l'utilisateur demande à l'application.
@@ -22,6 +23,7 @@ export namespace ecosim {
         NextGeneration, ///< Avancer d'une génération pendant la pause.
         CycleSpeed, ///< Passer à la vitesse suivante.
         AddAnimal, ///< Ajouter un animal sur la carte (UiController::Placement).
+        CastPower, ///< Lancer un pouvoir divin sur la carte (UiController::Cast).
         StartBenchmark, ///< Lancer, ou relancer, le test qui compare avec et sans workers.
         ResetSettings, ///< Rétablir les réglages d'origine.
         CancelExit, ///< Fermer la confirmation de sortie.
@@ -37,6 +39,19 @@ export namespace ecosim {
         /// @brief Case cliquée.
         Position cell;
     };
+
+    /// @brief Un pouvoir divin que l'utilisateur lance sur la carte.
+    /// @ingroup interface
+    struct PowerCast {
+        /// @brief Pouvoir choisi.
+        GodPower power;
+        /// @brief Case cliquée.
+        Position cell;
+    };
+
+    /// @brief L'outil tenu sur la carte : une espèce à ajouter ou un pouvoir à lancer.
+    /// @ingroup interface
+    using MapTool = std::variant<AnimalKind, GodPower>;
 
     /// @brief Une touche utile à la saisie d'un réglage.
     /// @ingroup interface
@@ -147,6 +162,12 @@ export namespace ecosim {
         [[nodiscard]] std::optional<AnimalKind> PlacingKind() const noexcept;
         /// @brief L'animal demandé par le dernier clic, quand Handle a renvoyé UiAction::AddAnimal.
         [[nodiscard]] std::optional<AnimalPlacement> Placement() const noexcept;
+        /// @brief Le pouvoir choisi : tant qu'il l'est, un clic sur la carte le lance.
+        [[nodiscard]] std::optional<GodPower> CastingPower() const noexcept;
+        /// @brief Le pouvoir demandé par le dernier clic, quand Handle a renvoyé UiAction::CastPower.
+        [[nodiscard]] std::optional<PowerCast> Cast() const noexcept;
+        /// @brief Vrai quand le menu déroulant des pouvoirs divins est ouvert.
+        [[nodiscard]] bool IsPowerMenuOpen() const noexcept;
         /// @brief Côté du panneau d'information, pour ne pas cacher la case choisie.
         [[nodiscard]] bool IsCellPanelOnLeft() const;
 
@@ -169,12 +190,25 @@ export namespace ecosim {
         UiAction ClickBenchmark(PointerPosition mouse, const World* world);
         /// @brief Coche ou décoche les choix de l'écran des graphiques.
         void ClickStats(PointerPosition mouse);
-        /// @brief Change de vue, recentre la caméra, choisit une espèce à ajouter, puis place un animal ou choisit une case.
-        /// @return UiAction::AddAnimal si un animal doit être placé, UiAction::None sinon.
-        UiAction ClickMap(PointerPosition mouse, const World* world);
-        /// @brief Active ou arrête l'ajout si le clic porte sur un bouton d'ajout.
+        /// @brief Change de vue, recentre la caméra, choisit un outil (espèce ou pouvoir), puis l'utilise ou choisit une case.
+        /// @param mouse Position du clic.
+        /// @param world Carte affichée.
+        /// @param menuWasOpen Vrai si le menu des pouvoirs était ouvert au moment du clic.
+        /// @return UiAction::AddAnimal ou UiAction::CastPower si l'outil doit agir, UiAction::None sinon.
+        UiAction ClickMap(PointerPosition mouse, const World* world, bool menuWasOpen);
+        /// @brief Ouvre ou ferme le menu des pouvoirs, ou prend le pouvoir choisi dans ce menu.
+        /// @param mouse Position du clic.
+        /// @param menuWasOpen Vrai si le menu était ouvert au moment du clic.
+        /// @return Vrai si le clic portait sur le bouton du menu ou sur un de ses choix.
+        bool ClickPowerMenu(PointerPosition mouse, bool menuWasOpen);
+        /// @brief Prend ou repose un animal si le clic porte sur un bouton d'ajout.
         /// @return Vrai si le clic portait sur un de ces boutons.
         bool ClickAddButton(PointerPosition mouse);
+        /// @brief Prend un outil, ou le repose s'il était déjà tenu.
+        void ToggleTool(MapTool chosen);
+        /// @brief Utilise l'outil tenu sur une case : l'ajout ne vise qu'une prairie, un pouvoir toute la carte.
+        /// @return L'action à effectuer, UiAction::None si la case ne convient pas.
+        UiAction UseTool(Position cell, const World* world);
 
         /// @brief Largeur de l'écran, en pixels.
         int width;
@@ -212,10 +246,14 @@ export namespace ecosim {
         ChartSelection charts;
         /// @brief Case dont le panneau est ouvert.
         std::optional<Position> selectedCell;
-        /// @brief Espèce en cours d'ajout ; vide hors de ce mode.
-        std::optional<AnimalKind> placing;
+        /// @brief Outil tenu : espèce en cours d'ajout ou pouvoir choisi ; vide hors de ces modes.
+        std::optional<MapTool> tool;
+        /// @brief Vrai quand le menu des pouvoirs divins est déroulé.
+        bool powerMenuOpen{false};
         /// @brief Animal demandé pendant cette image.
         std::optional<AnimalPlacement> placement;
+        /// @brief Pouvoir demandé pendant cette image.
+        std::optional<PowerCast> cast;
         /// @brief Dernière position connue de la souris.
         std::optional<PointerPosition> pointer;
         /// @brief Position précédente de la souris pendant un glissement au clic droit ; vide sinon.

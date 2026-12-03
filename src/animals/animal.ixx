@@ -322,6 +322,8 @@ export namespace ecosim {
         void LoseWater(int percent = 100);
         /// @brief Tue l'animal.
         void Die();
+        /// @brief Rassasie l'animal et met fin à son repos après une portée : la manne.
+        void Feast();
         /// @brief Vrai s'il est vivant, sans soif, adulte, assez nourri et reposé depuis sa dernière portée.
         [[nodiscard]] bool CanReproduce() const;
         /// @brief Vrai si les deux sont de la même espèce, de sexes différents et prêts à se reproduire.

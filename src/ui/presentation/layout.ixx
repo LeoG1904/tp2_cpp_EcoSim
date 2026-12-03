@@ -43,6 +43,15 @@ export namespace ecosim {
     [[nodiscard]] UiRect AddAnimalButton(const int width, const int index) {
         return {width - 230 + index % 2 * 108, 292 + index / 2 * 46, 102, 36};
     }
+    /// @brief Bouton qui ouvre le menu des pouvoirs divins, à gauche des boutons d'ajout.
+    ///
+    /// Placé sous eux, il passerait sous le panneau d'une case sur un écran de 720 pixels de haut.
+    [[nodiscard]] UiRect PowerMenuButton(const int width) { return {width - 448, 292, 210, 36}; }
+    /// @brief Choix d'un pouvoir divin (ecosim::GodPower) dans le menu ouvert : un par ligne sous son bouton, dans l'ordre de GodPowers.
+    [[nodiscard]] UiRect PowerMenuItem(const int width, const int index) {
+        const UiRect header = PowerMenuButton(width);
+        return {header.x, header.y + header.height + 2 + index * 36, header.width, 34};
+    }
     /// @brief Bouton qui active ou coupe les workers, en haut à droite de l'accueil.
     [[nodiscard]] UiRect WorkersButton(const int width) { return {width - 300, 20, 280, 40}; }
     /// @brief Bouton qui lance le test des workers, en haut à gauche de l'accueil.

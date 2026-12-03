@@ -17,7 +17,8 @@ namespace ecosim {
         for (int y = 0; y < world.Height(); ++y) {
             for (int x = 0; x < world.Width(); ++x) {
                 Cell& cell = world.At(Position{x, y});
-                if (cell.Ground() == Terrain::Prairie) {
+                // Rien ne pousse tant que la case brûle.
+                if (cell.Ground() == Terrain::Prairie && !cell.IsBurning()) {
                     cell.SetVegetation(cell.Vegetation() + amounts[static_cast<std::size_t>(cell.Zone())]);
                 }
             }
@@ -169,12 +170,41 @@ namespace ecosim {
         for (auto& newborn : newborns) animals.push_back(std::move(newborn));
     }
 
+    void Simulation::BurnAnimals() {
+        for (auto& animal : animals) {
+            if (world.At(animal->CellUnder()).IsBurning()) animal->Die();
+        }
+    }
+
+    void Simulation::Invoke(const GodPower power, const Position cell) {
+        if (!world.IsInside(cell)) throw std::invalid_argument{"Le pouvoir vise une case hors de la carte"};
+        StrikeCells(world, power, cell);
+        scorched = scorched || power == GodPower::Lightning || power == GodPower::Fire;
+        // Le feu tue ceux qui se trouvent sur une case allumée, pas à une distance donnée.
+        if (power == GodPower::Fire) BurnAnimals();
+        for (auto& animal : animals) {
+            if (!Reaches(power, cell, animal->Location())) continue;
+            switch (power) {
+                case GodPower::Lightning: animal->Die(); break;
+                case GodPower::Fire: break;
+                case GodPower::Rain: animal->Drink(); break;
+                case GodPower::Manna: animal->Feast(); break;
+            }
+        }
+        std::erase_if(animals, [](const auto& animal) { return !animal->IsAlive(); });
+        stats.RecordSample(Measure());
+    }
+
     void Simulation::Step() {
         if (IsFinished()) return;
         stats.BeginGeneration();
+        // Le feu avance avant la repousse : une case qui s'allume ne gagne pas d'herbe.
+        if (scorched) scorched = SpreadFire(world, decisionSeed, generation + 1);
         // La génération qui se calcule porte le numéro suivant : c'est sa saison qui compte.
         GrowVegetation(world, settings.vegetationGrowth, generation + 1, settings.seasonLength);
         MoveAndInteract();
+        // Les brûlés meurent avant le métabolisme : ils ne sont comptés dans aucune cause de décès.
+        if (scorched) BurnAnimals();
         LiveAndReproduce();
         ++generation;
         stats.RecordSample(Measure());

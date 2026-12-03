@@ -163,13 +163,14 @@ def generate(out):
           "Si la fenêtre est fermée, la boucle s'arrête et le programme se termine."]),
         ("input", "Comprendre les clics et les touches", "Win32Input::Read(), UiController::Handle()",
          ["Traduit un clic (un seul par image) et les touches en une action : bouton cliqué, case "
-          "choisie, animal à poser, vue 2D ou 3D, courbes…"]),
+          "choisie, animal à poser, pouvoir divin à lancer, vue 2D ou 3D, courbes…"]),
         ("apply", "Appliquer l'action", "Application::Apply()",
          ["Démarre ou recommence une partie, revient à l'accueil, met en pause, change la vitesse, "
           "avance d'une seule génération.",
-          "Un animal posé à la souris est confié au thread de calcul.",
-          "Pendant le test des workers, pause, vitesse et ajouts sont ignorés : ils fausseraient la "
-          "comparaison."]),
+          "Un animal posé à la souris est confié au thread de calcul. Un pouvoir divin lance d'abord "
+          "son animation : AdvanceEffects() le confie au thread au moment de l'impact.",
+          "Pendant le test des workers, pause, vitesse, ajouts et pouvoirs sont ignorés : ils "
+          "fausseraient la comparaison."]),
         ("clock", "Faire avancer l'horloge", "Application::Advance(), SimulationClock",
          ["Transforme le temps écoulé depuis l'image précédente en générations dues : 1, 2, 5 ou 10 "
           "par seconde selon la vitesse. En pause, rien n'est dû.",
@@ -188,7 +189,8 @@ def generate(out):
           "animaux dessinés par la carte graphique avec Direct2D, ou par GDI) ou en 3D (polygones remplis "
           "par la carte graphique avec Direct3D 11, ou par GDI).",
           "Place chaque animal le long de son trajet selon l'avancement de l'horloge : il glisse au "
-          "lieu de sauter. Ajoute ensuite les panneaux et les courbes.",
+          "lieu de sauter. Ajoute les flammes et les pouvoirs animés (BuildEffects(), "
+          "EffectPainter::Draw()), puis les panneaux ou les courbes.",
           "Pour les grandes cartes, il se fait aider par son propre groupe de workers, à part de celui de la "
           "simulation : construction des polygones de la 3D (SceneBuilder), formes des animaux de la 2D, "
           "écriture des sommets pour la carte graphique. Le résultat est le même qu'avec un seul thread."]),
@@ -234,12 +236,12 @@ def generate(out):
 
     step("wait", "Attendre", "SimulationRunner::Work()",
          ["Dort sans utiliser le processeur.",
-          "Se réveille quand la fenêtre demande des générations ou pose un animal."],
+          "Se réveille quand la fenêtre demande des générations, un animal ou un pouvoir."],
          ("card", "sleep", ("Dormir", "WorkerPool::Work()",
                             ["Attendent sans utiliser le processeur qu'un partage leur ouvre une place."])))
-    step("insert", "Poser les animaux", "SimulationRunner::Insert()",
-         ["S'il y en a, ajoute les animaux posés à la souris, si leur case est accessible, puis "
-          "publie une photo."],
+    step("insert", "Traiter les actions à la souris", "SimulationRunner::Intervene()",
+         ["S'il y en a, dans l'ordre des clics : pose les animaux (sur une case accessible) et lance "
+          "les pouvoirs divins (Simulation::Invoke()), puis publie une photo."],
          ("card", "create", ("Leur création", "WorkerPool",
                              ["Groupe de la simulation : créé une seule fois, à la première génération qui "
                               "compte plus de 64 animaux, si les workers sont activés.",
@@ -248,8 +250,9 @@ def generate(out):
                               "Le groupe du dessin est créé à part, à la première image de la carte."])))
 
     generation = open_frame()
-    step("grow", "Faire repousser l'herbe", "GrowVegetation()",
-         ["Chaque case de prairie gagne de l'herbe, selon le réglage « repousse » et, quand ils sont "
+    step("grow", "Faire avancer le feu et repousser l'herbe", "SpreadFire(), GrowVegetation()",
+         ["Après un incendie ou la foudre, le feu s'étend d'abord et les cendres vieillissent.",
+          "Puis chaque case de prairie qui ne brûle pas gagne de l'herbe, selon le réglage « repousse » et, quand ils sont "
           "activés, la saison (rien en hiver) et le biome (peu au désert, le double au marais)."],
          ("card", "packets", ("Comment se fait un partage", "RunInPackets(), WorkerPool::Run()",
                               ["La liste des animaux est coupée en paquets d'au moins 64, environ 4 "
@@ -307,8 +310,9 @@ def generate(out):
                             "sans workers, une même graine donne exactement la même partie."]))
     ticks_end = y - GAP + 12
     y += 12
-    step("live", "Vivre, naître, mourir", "Simulation::LiveAndReproduce()",
-         ["• Tous vieillissent : âge + 1, l'énergie et l'eau baissent (l'eau deux fois plus au désert).",
+    step("live", "Vivre, naître, mourir", "Simulation::BurnAnimals(), LiveAndReproduce()",
+         ["• S'il y a du feu, les animaux qui sont sur une case allumée meurent d'abord.",
+          "• Tous vieillissent : âge + 1, l'énergie et l'eau baissent (l'eau deux fois plus au désert).",
           "• Chaque femelle en couple dont le partenaire vit tente une portée (chance de naissance, "
           "ajustée par la saison). Les petits mélangent les gènes des parents ; les deux parents perdent 20 d'énergie, puis "
           "se reposent.",
@@ -343,7 +347,7 @@ def generate(out):
     ax, ay, aw, ah = f.rects["apply"]
     dx, dy, dw, dh = f.rects["dispatch"]
     f.arrow([(ax + aw, ay + ah / 2), (440, ay + ah / 2), (440, wy + 24), (wx - 2, wy + 24)], LINK,
-            "Add()", (448, wy + 18))
+            "Add(), Invoke()", (448, wy + 18))
     f.arrow([(dx + dw, dy + dh / 2), (462, dy + dh / 2), (462, wy + 58), (wx - 2, wy + 58)], LINK,
             "Request(n)", (468, wy + 52))
     px, py, _, ph = f.rects["publish"]

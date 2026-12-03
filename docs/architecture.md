@@ -35,8 +35,10 @@ simplement dix fois plus de générations par seconde.
 | De calcul | ecosim::SimulationRunner : fait avancer la simulation |
 
 - Après sa création, **seul le thread de calcul touche à ecosim::Simulation**.
-- Les autres lui **demandent** des générations (ecosim::SimulationRunner::Request) ou l'ajout
-  d'un animal (ecosim::SimulationRunner::Add), qu'il traite entre deux générations.
+- Les autres lui **demandent** des générations (ecosim::SimulationRunner::Request), l'ajout
+  d'un animal (ecosim::SimulationRunner::Add) ou un pouvoir divin
+  (ecosim::SimulationRunner::Invoke) ; il traite ces deux derniers entre deux générations, dans
+  l'ordre des demandes.
 - Il publie des **photos** (ecosim::SimulationSnapshot) : des copies qui ne changent plus. Le
   thread principal les lit sans risque pendant que le calcul continue.
 - Un `std::mutex` protège seulement l'échange : les demandes, le pointeur vers la
@@ -58,8 +60,8 @@ dépasse du rectangle d'une case. Tout est redessiné si un palier diffère, car
 dépendent, ou quand le sol est calculé pixel par pixel (cases de moins de 4 pixels). Pour que peu
 de cases changent à la fois, la couleur d'une prairie ne suit l'herbe que par paliers
 (ecosim::ShownVegetation) ; la simulation, elle, garde la quantité exacte. Comparer les cases elles-mêmes
-évite de dépendre d'un numéro de génération : un ajout d'animal ou une nouvelle partie ne posent
-aucune question particulière.
+évite de dépendre d'un numéro de génération : un ajout d'animal, un pouvoir divin ou une nouvelle
+partie ne posent aucune question particulière.
 
 Avec la carte graphique, le fond reste dessiné par GDI, et Direct2D dessine les animaux. Son image est relue (GetDIBits) et gardée
 dans la mémoire de la carte graphique seulement quand ecosim::GroundCache::Version a changé, c'est-à-dire
@@ -242,6 +244,22 @@ le rendu.
 
 ecosim::FlatView calcule où la carte apparaît à l'écran : vue d'ensemble, zoom et déplacement.
 La même vue sert au dessin et aux clics, qui restent ainsi toujours d'accord.
+
+## Les animations
+
+ecosim::Application garde les pouvoirs en cours d'animation (ecosim::PowerEffect). À chaque image,
+avant l'action de l'utilisateur, elle les fait vieillir avec le temps réel (ecosim::AgeEffects),
+même en pause, et confie au thread de calcul ceux qui atteignent leur impact
+(ecosim::ImpactTimeOf). Elle les prête à l'affichage dans ecosim::PlaybackState, avec le temps
+écoulé qui fait bouger les flammes.
+
+ecosim::BuildEffects produit la liste des formes à dessiner (ecosim::EffectSprite) : halos, disques,
+anneaux, traits et flammes, avec leur transparence. Il anime les cases en feu et en cendres de la
+carte, puis les pouvoirs. Les détails des particules sont recalculés à chaque image à partir de leur
+numéro et de leur âge : rien n'est gardé en mémoire, et tout est en C++ pur, testé sans fenêtre.
+
+ecosim::EffectPainter, propriété de ecosim::Win32Renderer, les dessine avec Direct2D sur la surface
+GDI de l'image, entre la carte et les boutons. Seul le rectangle qui contient les formes est traité.
 
 ## La 3D
 

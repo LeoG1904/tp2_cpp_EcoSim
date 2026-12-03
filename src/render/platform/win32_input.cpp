@@ -37,7 +37,7 @@ namespace ecosim {
         const RawInput input = ReadRawInput(speed);
         const UiAction action = controller.Handle(input, isHomeScreen, paused, settings, world);
         return {action, speed, controller.IsExitDialogOpen(), controller.Placement(),
-                controller.BenchmarkGenerations()};
+                controller.BenchmarkGenerations(), controller.Cast()};
     }
 
     void Win32Input::ShowBenchmarkResults() { controller.ShowStats(); }

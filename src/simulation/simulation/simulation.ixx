@@ -11,6 +11,7 @@ export import ecosim.species;
 export import ecosim.settings;
 export import ecosim.stats;
 export import ecosim.workers;
+export import ecosim.powers;
 
 export namespace ecosim {
     /// @brief Fait repousser l'herbe de toutes les prairies, pour une génération.
@@ -115,6 +116,13 @@ export namespace ecosim {
         ///
         /// Voir la page @ref fonctionnement.
         void Step();
+        /// @brief Lance un pouvoir divin sur une case, entre deux générations.
+        ///
+        /// La foudre et le feu tuent sur-le-champ les animaux atteints ; la pluie les abreuve ; la manne les rassasie. Ces morts ne comptent dans aucune cause de décès. Les effectifs de la génération en cours sont mesurés à nouveau.
+        /// @param power Pouvoir.
+        /// @param cell Case visée.
+        /// @throws std::invalid_argument si la case est hors de la carte.
+        void Invoke(GodPower power, Position cell);
 
     private:
         /// @brief La carte et son herbe.
@@ -143,6 +151,8 @@ export namespace ecosim {
         int generation{0};
         /// @brief Historique et événements.
         SimulationStats stats;
+        /// @brief Vrai tant que la carte peut porter du feu ou des cendres : sinon ils ne sont pas parcourus.
+        bool scorched{false};
 
         /// @brief Crée un animal au centre d'une case, sans mesurer les populations.
         /// @throws std::invalid_argument si la case n'est pas une prairie.
@@ -161,6 +171,8 @@ export namespace ecosim {
                        std::vector<std::unique_ptr<Animal>>& newborns);
         /// @brief Fait vieillir tous les animaux, puis gère les naissances, compte les morts et les retire.
         void LiveAndReproduce();
+        /// @brief Tue les animaux qui se trouvent sur une case en feu.
+        void BurnAnimals();
         /// @brief Mesure les effectifs, l'énergie moyenne et l'herbe à cet instant.
         [[nodiscard]] PopulationSample Measure() const;
     };

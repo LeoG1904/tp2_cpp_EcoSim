@@ -238,6 +238,35 @@ namespace ecosim {
     void Cell::SetElevation(const int value) { elevation = std::clamp(value, 0, MaxElevation); }
     Biome Cell::Zone() const noexcept { return zone; }
     void Cell::SetZone(const Biome value) noexcept { zone = value; }
+    bool Cell::IsBurning() const noexcept { return burning > 0; }
+    bool Cell::IsScorched() const noexcept { return ash > 0; }
+
+    void Cell::Ignite() noexcept {
+        if (!IsAccessible()) return;
+        vegetation = 0;
+        burning = BurnDuration;
+        ash = 0;
+    }
+
+    void Cell::Scorch() noexcept {
+        if (!IsAccessible()) return;
+        vegetation = 0;
+        burning = 0;
+        ash = AshDuration;
+    }
+
+    void Cell::Extinguish() noexcept {
+        burning = 0;
+        ash = 0;
+    }
+
+    void Cell::Cool() noexcept {
+        if (burning > 0) {
+            if (--burning == 0) ash = AshDuration;
+        } else if (ash > 0) {
+            --ash;
+        }
+    }
 
     World::World(const int width, const int height)
         : width{ValidDimension(width)},

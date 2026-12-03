@@ -75,7 +75,8 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
 
 ```
   1. Repousse
-     chaque prairie gagne de l'herbe (selon la saison et le biome, quand ils sont activés)
+     (après un incendie, le feu s'étend d'abord et les cendres vieillissent)
+     chaque prairie qui ne brûle pas gagne de l'herbe (selon la saison et le biome, quand ils sont activés)
             |
   2. Dix petits pas, et à chacun :
      - les cerfs et les lapins décident tous, puis avancent
@@ -84,6 +85,7 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
      (un animal qui passe sur une berge boit)
      - un petit pas sur trois : les animaux qui se superposent sont écartés
      - enfin, les couples se forment
+     (ensuite, les animaux qui sont sur une case en feu meurent)
             |
   3. Métabolisme
      chaque survivant vieillit, perd de l'énergie et, avec la soif, de l'eau
@@ -248,6 +250,38 @@ ecosim::EffectsOf() donne les effets de chaque biome (ecosim::BiomeEffects).
   celle où il finit sa génération.
 - **Ce qu'ils ne changent pas :** les animaux ne choisissent pas leur biome et leur trajet vers l'eau
   l'ignore.
+
+## Les pouvoirs divins
+
+Quatre actions (ecosim::GodPower) que l'utilisateur déclenche sur une case, entre deux générations,
+avec ecosim::Simulation::Invoke. ecosim::StrikeCells() change la carte ; la simulation s'occupe des
+animaux. ecosim::RadiusOf() donne la portée de chacune.
+
+| Pouvoir | Portée (cases) | Sur la carte | Sur les animaux |
+| --- | --- | --- | --- |
+| Foudre | 1,5 | herbe grillée, cendres | ils meurent |
+| Incendie | 1,5 | les cases s'allument | ceux d'une case en feu meurent |
+| Pluie | 3 | herbe au maximum, ni feu ni cendres | eau au maximum |
+| Manne | 3 | rien | énergie au maximum, repos terminé |
+
+```
+  case allumée :  en feu 2 générations  ->  cendres 12 générations  ->  normale
+                   |
+                   à chacune, essaie d'allumer ses 4 voisines :
+                   au moins 5 d'herbe, pas de cendres, chance selon le biome
+```
+
+Une case allumée par ses voisines ne propage le feu qu'à la génération suivante : le résultat ne
+dépend pas de l'ordre de parcours de la carte. ecosim::SpreadFire() tire son hasard de la graine,
+de la case et de la génération (ecosim::DecisionSeed) : la même partie, avec les mêmes pouvoirs aux
+mêmes moments, redonne le même incendie, et le hasard du reste de la simulation n'est pas décalé.
+La simulation ne parcourt la carte à la recherche du feu qu'après un incendie ou la foudre, et
+seulement tant qu'il reste du feu ou des cendres. Un animal tué par un pouvoir n'est compté dans
+aucune cause de mort.
+
+Dans l'application, chaque pouvoir est précédé de son animation (ecosim::PowerEffect) : la
+simulation ne le reçoit qu'au moment de l'impact (ecosim::ImpactTimeOf). Les animations n'utilisent
+pas le hasard de la simulation.
 
 ## La génétique
 

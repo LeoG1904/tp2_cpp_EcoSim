@@ -40,7 +40,16 @@ namespace ecosim {
     const OrbitCamera& UiController::Camera() const noexcept { return camera; }
     std::optional<PointerPosition> UiController::Pointer() const noexcept { return pointer; }
     std::optional<Position> UiController::SelectedCell() const noexcept { return selectedCell; }
-    std::optional<AnimalKind> UiController::PlacingKind() const noexcept { return placing; }
+    std::optional<AnimalKind> UiController::PlacingKind() const noexcept {
+        if (const auto* kind = tool ? std::get_if<AnimalKind>(&*tool) : nullptr) return *kind;
+        return std::nullopt;
+    }
+    std::optional<GodPower> UiController::CastingPower() const noexcept {
+        if (const auto* power = tool ? std::get_if<GodPower>(&*tool) : nullptr) return *power;
+        return std::nullopt;
+    }
+    std::optional<PowerCast> UiController::Cast() const noexcept { return cast; }
+    bool UiController::IsPowerMenuOpen() const noexcept { return powerMenuOpen; }
     std::optional<AnimalPlacement> UiController::Placement() const noexcept { return placement; }
 
     bool UiController::IsCellPanelOnLeft() const {
@@ -55,6 +64,7 @@ namespace ecosim {
                                   SimulationSettings& settings, const World* world) {
         pointer = input.pointer;
         placement.reset();
+        cast.reset();
         // L'historique des tests prend toutes les entrées de l'accueil : ni saisie, ni réglage, et Échap le ferme.
         if (isHomeScreen && showingHistory) {
             HandleHistory(input);
@@ -65,9 +75,14 @@ namespace ecosim {
         else dragOrigin.reset();
 
         if (input.escape) {
-            // Pendant un ajout sur la carte, Échap le termine au lieu d'ouvrir la confirmation.
-            if (!isHomeScreen && placing && !exitDialogOpen && !showingStats) {
-                placing.reset();
+            // Échap referme d'abord le menu des pouvoirs.
+            if (!isHomeScreen && powerMenuOpen) {
+                powerMenuOpen = false;
+                return UiAction::None;
+            }
+            // Quand un outil est tenu sur la carte, Échap le repose au lieu d'ouvrir la confirmation.
+            if (!isHomeScreen && tool && !exitDialogOpen && !showingStats) {
+                tool.reset();
                 return UiAction::None;
             }
             if (!isHomeScreen) {
@@ -212,7 +227,7 @@ namespace ecosim {
         }
         if (BenchmarkButton().Contains(mouse.x, mouse.y)) {
             selectedCell.reset();
-            placing.reset();
+            tool.reset();
             PrepareViews(settings);
             benchmarking = true;
             showingStats = false;
@@ -222,7 +237,7 @@ namespace ecosim {
             benchmarking = false;
             showingStats = false;
             selectedCell.reset();
-            placing.reset();
+            tool.reset();
             PrepareViews(settings);
             return UiAction::StartOrRestart;
         }
@@ -236,7 +251,7 @@ namespace ecosim {
             showingStats = false;
             benchmarking = false;
             selectedCell.reset();
-            placing.reset();
+            tool.reset();
             return UiAction::ReturnHome;
         }
         if (ExitQuitButton(width, height).Contains(mouse.x, mouse.y)) return UiAction::Quit;
@@ -251,10 +266,12 @@ namespace ecosim {
     UiAction UiController::ClickSimulation(const PointerPosition mouse, const bool paused,
                                            const World* world) {
         if (benchmarking) return ClickBenchmark(mouse, world);
+        // Tout clic referme le menu des pouvoirs ; ClickMap le rouvre ou y lit le choix.
+        const bool menuWasOpen = std::exchange(powerMenuOpen, false);
         if (RestartButton(width).Contains(mouse.x, mouse.y)) {
             showingStats = false;
             selectedCell.reset();
-            placing.reset();
+            tool.reset();
             return UiAction::StartOrRestart;
         }
         if (PauseButton(width, showingStats).Contains(mouse.x, mouse.y)) return UiAction::TogglePause;
@@ -263,7 +280,7 @@ namespace ecosim {
         }
         if (showingStats) ClickStats(mouse);
         else if (GraphButton(width).Contains(mouse.x, mouse.y)) showingStats = true;
-        else return ClickMap(mouse, world);
+        else return ClickMap(mouse, world, menuWasOpen);
         return UiAction::None;
     }
 
@@ -274,7 +291,7 @@ namespace ecosim {
             return UiAction::StartBenchmark;
         }
         if (!showingStats) {
-            if (!GraphButton(width).Contains(mouse.x, mouse.y)) return ClickMap(mouse, world);
+            if (!GraphButton(width).Contains(mouse.x, mouse.y)) return ClickMap(mouse, world, false);
             showingStats = true;
         } else if (BackButton().Contains(mouse.x, mouse.y)) {
             showingStats = false;
@@ -306,20 +323,55 @@ namespace ecosim {
         }
     }
 
-    bool UiController::ClickAddButton(const PointerPosition mouse) {
-        for (const SpeciesInfo& species : SpeciesCatalog()) {
-            if (!AddAnimalButton(width, static_cast<int>(species.kind)).Contains(mouse.x, mouse.y)) continue;
-            // Un second clic sur le même bouton arrête l'ajout.
-            if (placing == species.kind) placing.reset();
-            else placing = species.kind;
-            // Le panneau d'une case gênerait les clics sur la carte.
+    bool UiController::ClickPowerMenu(const PointerPosition mouse, const bool menuWasOpen) {
+        if (PowerMenuButton(width).Contains(mouse.x, mouse.y)) {
+            powerMenuOpen = !menuWasOpen;
+            // Le menu déroulé passerait sous le panneau d'une case.
             selectedCell.reset();
+            return true;
+        }
+        for (std::size_t i = 0; menuWasOpen && i < GodPowers.size(); ++i) {
+            if (!PowerMenuItem(width, static_cast<int>(i)).Contains(mouse.x, mouse.y)) continue;
+            ToggleTool(GodPowers[i]);
             return true;
         }
         return false;
     }
 
-    UiAction UiController::ClickMap(const PointerPosition mouse, const World* world) {
+    bool UiController::ClickAddButton(const PointerPosition mouse) {
+        for (const SpeciesInfo& species : SpeciesCatalog()) {
+            if (!AddAnimalButton(width, static_cast<int>(species.kind)).Contains(mouse.x, mouse.y)) continue;
+            ToggleTool(species.kind);
+            return true;
+        }
+        return false;
+    }
+
+    void UiController::ToggleTool(const MapTool chosen) {
+        // Un second choix du même outil le repose.
+        if (tool == chosen) tool.reset();
+        else tool = chosen;
+        // Le panneau d'une case gênerait les clics sur la carte.
+        selectedCell.reset();
+    }
+
+    UiAction UiController::UseTool(const Position cell, const World* world) {
+        if (!world || !world->IsInside(cell)) return UiAction::None;
+        if (const auto power = CastingPower()) {
+            // La foudre peut tomber au bord de l'eau : toute case de la carte convient.
+            cast = PowerCast{*power, cell};
+            return UiAction::CastPower;
+        }
+        // Sur l'eau ou un obstacle, on ne place personne.
+        if (!world->At(cell).IsAccessible()) return UiAction::None;
+        placement = AnimalPlacement{*PlacingKind(), cell};
+        return UiAction::AddAnimal;
+    }
+
+    UiAction UiController::ClickMap(const PointerPosition mouse, const World* world,
+                                    const bool menuWasOpen) {
+        // Pendant le test, le menu des pouvoirs et les boutons d'ajout sont absents : leur place montre la carte.
+        if (!benchmarking && ClickPowerMenu(mouse, menuWasOpen)) return UiAction::None;
         if (ViewButton(width).Contains(mouse.x, mouse.y)) {
             showing3D = !showing3D;
             return UiAction::None;
@@ -336,19 +388,15 @@ namespace ecosim {
                 return UiAction::None;
             }
         }
-        // Pendant le test, les boutons d'ajout sont absents : leur place montre la carte.
         if (!benchmarking && ClickAddButton(mouse)) return UiAction::None;
+        // Un clic à côté du menu déroulé ne fait que le refermer.
+        if (menuWasOpen) return UiAction::None;
         // Les bandes autour de la carte ne contiennent pas de case.
         const std::optional<Position> cell = showing3D
             ? camera.PickCell({mouse.x, mouse.y}, {width, height}, world)
             : flat.PickCell({mouse.x, mouse.y});
         if (!cell) return UiAction::None;
-        if (placing) {
-            // Sur l'eau ou un obstacle, il ne se passe rien.
-            if (!world || !world->IsInside(*cell) || !world->At(*cell).IsAccessible()) return UiAction::None;
-            placement = AnimalPlacement{*placing, *cell};
-            return UiAction::AddAnimal;
-        }
+        if (tool) return UseTool(*cell, world);
         // Un second clic sur la case choisie ferme le panneau.
         if (selectedCell == cell) selectedCell.reset();
         else selectedCell = cell;

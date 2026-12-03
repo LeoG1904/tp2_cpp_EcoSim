@@ -10,6 +10,7 @@ export import ecosim.window;
 import ecosim.benchmark;
 import ecosim.camera;
 import ecosim.chart;
+import ecosim.effect_painter;
 import ecosim.gpu_scene;
 import ecosim.flat_scene;
 import ecosim.settings_form;
@@ -221,10 +222,12 @@ namespace ecosim {
     /// @param playback État de la lecture.
     /// @param threeD Vrai pour la vue 3D.
     /// @param placing Espèce en cours d'ajout : son bouton est surligné et l'aide l'explique.
+    /// @param casting Pouvoir divin choisi : de même.
+    /// @param powerMenuOpen Vrai si le menu des pouvoirs est déroulé.
     /// @ingroup affichage
     void DrawHud(Canvas& canvas, const SimulationSnapshot& simulation, const PlaybackState& playback,
-                 bool threeD,
-                 std::optional<AnimalKind> placing);
+                 bool threeD, std::optional<AnimalKind> placing, std::optional<GodPower> casting = std::nullopt,
+                 bool powerMenuOpen = false);
     /// @brief Dessine le panneau d'information de la case choisie.
     /// @ingroup affichage
     void DrawCellPanel(Canvas& canvas, const SimulationSnapshot& simulation, std::optional<Position> selected,
@@ -255,6 +258,8 @@ export namespace ecosim {
         GroundCache ground;
         /// @brief Carte graphique qui remplit la 3D et dessine les animaux en 2D ; créée à la première image de la carte, et vide si Direct3D n'est pas utilisable.
         std::unique_ptr<GpuScene> gpu;
+        /// @brief Dessine les animations avec Direct2D ; ses ressources sont gardées d'une image à l'autre.
+        EffectPainter effectPainter;
         /// @brief Les threads qui construisent les polygones et les formes de la carte ; créés à la première image de la carte. Ils sont à part de ceux de la simulation, car un seul thread à la fois peut lancer un travail sur un groupe.
         std::unique_ptr<WorkerPool> workers;
         /// @brief Construit les polygones de la 3D, en gardant ses tampons d'une image à l'autre.

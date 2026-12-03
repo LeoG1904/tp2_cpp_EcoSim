@@ -207,7 +207,8 @@ namespace {
         }
         const double ratio = static_cast<double>(cell.Vegetation()) / ecosim::Cell::MaxVegetation;
         const Color grass{static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
-        return ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season);
+        return ecosim::FireTint(ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season),
+                                cell.IsBurning(), cell.IsScorched());
     }
 
     /// @brief Nombre pseudo-aléatoire stable, de 0 à 1 : l'herbe ne bouge pas d'une image à l'autre.
@@ -268,8 +269,9 @@ namespace {
     /// @param z Ligne de la case.
     /// @param ground Hauteur du sol.
     /// @param season Saison, qui colore le feuillage.
+    /// @param scorched Vrai en feu ou sous les cendres : l'arbre est noirci.
     void AddTree(const Context& context, Object& slot, const int x, const int z, const double ground,
-                 const std::optional<ecosim::Season> season) {
+                 const std::optional<ecosim::Season> season, const bool scorched) {
         // Décalé dans sa case, toujours au même endroit : la forêt ne ressemble pas à un quadrillage.
         const double centerX = x + 0.28 + 0.44 * Noise(x, z, 3);
         const double centerZ = z + 0.28 + 0.44 * Noise(z, x, 11);
@@ -278,7 +280,7 @@ namespace {
             return Box{centerX, centerZ, half * size, half * size, ground + bottom * size, ground + top * size,
                        0.0, color, FaceKind::Tree, std::nullopt};
         };
-        const Color leaves = ecosim::LeafColor(season);
+        const Color leaves = scorched ? Color{48, 40, 34} : ecosim::LeafColor(season);
         slot.distance = SquaredDistance(context.eye, {centerX, ground + 0.3, centerZ});
         slot.boxes.assign({part(0.05, 0.0, 0.2, {108, 78, 50}), part(0.2, 0.2, 0.4, leaves),
                            part(0.11, 0.4, 0.62, leaves)});
@@ -736,7 +738,8 @@ namespace ecosim {
                 const double ground = TopOf(world, position);
                 if (cell.Ground() == Terrain::Prairie) {
                     if (cell.Zone() == Biome::Forest) {
-                        AddTree(in.context, slots[0], position.x, position.y, ground, in.season);
+                        AddTree(in.context, slots[0], position.x, position.y, ground, in.season,
+                                cell.IsBurning() || cell.IsScorched());
                     } else {
                         AddGrass(in.context, slots, position.x, position.y, cell.Vegetation(), ground, in.season,
                                  cell.Zone());

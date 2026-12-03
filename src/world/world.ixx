@@ -76,6 +76,8 @@ export namespace ecosim {
         int waterPercent{100};
         /// @brief Distance à laquelle un chasseur repère une proie qui s'y trouve, en part de sa vue.
         int visibilityPercent{100};
+        /// @brief Chance, en %, qu'une case en feu allume une case voisine de ce biome pendant une génération.
+        int ignitionPercent{45};
     };
 
     /// @brief Les effets d'un biome.
@@ -83,9 +85,9 @@ export namespace ecosim {
     [[nodiscard]] constexpr BiomeEffects EffectsOf(const Biome biome) noexcept {
         switch (biome) {
             case Biome::Meadow: break;
-            case Biome::Forest: return {.pacePercent = 80, .visibilityPercent = 50};
-            case Biome::Desert: return {.growthPercent = 25, .waterPercent = 200};
-            case Biome::Marsh: return {.pacePercent = 50, .growthPercent = 200};
+            case Biome::Forest: return {.pacePercent = 80, .visibilityPercent = 50, .ignitionPercent = 70};
+            case Biome::Desert: return {.growthPercent = 25, .waterPercent = 200, .ignitionPercent = 15};
+            case Biome::Marsh: return {.pacePercent = 50, .growthPercent = 200, .ignitionPercent = 0};
         }
         return {};
     }
@@ -120,6 +122,22 @@ export namespace ecosim {
         [[nodiscard]] Biome Zone() const noexcept;
         /// @brief Change le biome de la case.
         void SetZone(Biome value) noexcept;
+        /// @brief Nombre de générations pendant lesquelles une case allumée brûle.
+        static constexpr int BurnDuration{2};
+        /// @brief Nombre de générations pendant lesquelles une case brûlée reste en cendres : le feu n'y reprend pas.
+        static constexpr int AshDuration{12};
+        /// @brief Vrai tant que la case est en feu.
+        [[nodiscard]] bool IsBurning() const noexcept;
+        /// @brief Vrai tant que la case est couverte de cendres, après un feu ou la foudre.
+        [[nodiscard]] bool IsScorched() const noexcept;
+        /// @brief Allume une prairie : son herbe est consumée et elle brûle pendant BurnDuration générations. Sans effet sur l'eau et les obstacles.
+        void Ignite() noexcept;
+        /// @brief Grille une prairie sans l'allumer : son herbe disparaît et elle reste en cendres pendant AshDuration générations. Sans effet sur l'eau et les obstacles.
+        void Scorch() noexcept;
+        /// @brief Éteint le feu et efface les cendres.
+        void Extinguish() noexcept;
+        /// @brief Fait passer une génération : le feu s'achève en cendres, puis les cendres disparaissent.
+        void Cool() noexcept;
 
     private:
         /// @brief Nature de la case.
@@ -130,6 +148,10 @@ export namespace ecosim {
         int elevation{0};
         /// @brief Biome de la case.
         Biome zone{Biome::Meadow};
+        /// @brief Générations de feu restantes.
+        int burning{0};
+        /// @brief Générations de cendres restantes.
+        int ash{0};
     };
 
     /// @brief La carte : une grille rectangulaire de cases.

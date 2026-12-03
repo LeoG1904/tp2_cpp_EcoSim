@@ -23,12 +23,16 @@ namespace ecosim {
         wake.notify_one();
     }
 
-    void SimulationRunner::Add(const AnimalKind kind, const Position cell) {
+    void SimulationRunner::Add(const AnimalKind kind, const Position cell) { Enqueue({kind, cell}); }
+
+    void SimulationRunner::Invoke(const GodPower power, const Position cell) { Enqueue({power, cell}); }
+
+    void SimulationRunner::Enqueue(const Intervention intervention) {
         {
             const std::lock_guard lock{mutex};
             if (failed) return;
-            additions.push_back({kind, cell});
-            inserting = true;
+            interventions.push_back(intervention);
+            intervening = true;
         }
         wake.notify_one();
     }
@@ -45,18 +49,18 @@ namespace ecosim {
 
     void SimulationRunner::Wait() const {
         std::unique_lock lock{mutex};
-        idle.wait(lock, [this] { return !busy && !inserting; });
+        idle.wait(lock, [this] { return !busy && !intervening; });
     }
 
     void SimulationRunner::Work(const std::stop_token stop) {
         std::unique_lock lock{mutex};
-        while (wake.wait(lock, stop, [this] { return requested > 0 || !additions.empty(); })) {
+        while (wake.wait(lock, stop, [this] { return requested > 0 || !interventions.empty(); })) {
             const int steps = std::exchange(requested, 0);
-            const std::vector<Addition> added = std::exchange(additions, {});
+            const std::vector<Intervention> requests = std::exchange(interventions, {});
             lock.unlock();
             bool succeeded = true;
             try {
-                if (!added.empty()) Insert(added);
+                if (!requests.empty()) Intervene(requests);
                 Compute(steps, stop);
             } catch (const std::exception&) {
                 // Une exception qui sortirait du thread fermerait l'application.
@@ -66,23 +70,27 @@ namespace ecosim {
             failed = failed || !succeeded;
             if (failed) {
                 requested = 0;
-                additions.clear();
+                interventions.clear();
             }
             busy = requested > 0;
-            inserting = !additions.empty();
-            if (!busy && !inserting) idle.notify_all();
+            intervening = !interventions.empty();
+            if (!busy && !intervening) idle.notify_all();
         }
         // À l'arrêt, personne ne doit rester bloqué dans Wait.
         busy = false;
-        inserting = false;
+        intervening = false;
         idle.notify_all();
     }
 
-    void SimulationRunner::Insert(const std::span<const Addition> animals) {
-        for (const Addition& animal : animals) {
+    void SimulationRunner::Intervene(const std::span<const Intervention> requests) {
+        for (const Intervention& request : requests) {
             const World& world = simulation.Map();
-            if (!world.IsInside(animal.cell) || !world.At(animal.cell).IsAccessible()) continue;
-            simulation.AddAnimal(animal.kind, animal.cell);
+            if (!world.IsInside(request.cell)) continue;
+            if (const auto* power = std::get_if<GodPower>(&request.action)) {
+                simulation.Invoke(*power, request.cell);
+            } else if (world.At(request.cell).IsAccessible()) {
+                simulation.AddAnimal(std::get<AnimalKind>(request.action), request.cell);
+            }
         }
         Publish();
     }

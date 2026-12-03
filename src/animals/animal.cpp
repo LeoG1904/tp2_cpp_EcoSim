@@ -195,6 +195,11 @@ namespace ecosim {
     }
     void Animal::Die() { energy = 0; }
 
+    void Animal::Feast() {
+        energy = EnergyCapacity();
+        restLeft = 0;
+    }
+
     bool Animal::CanReproduce() const {
         return IsAlive() && !IsThirsty() && age >= AdultAge && restLeft == 0
                && energy >= ReproductionEnergy();

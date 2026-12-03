@@ -27,7 +27,8 @@ namespace {
         const double ratio = static_cast<double>(ecosim::ShownVegetation(cell.Vegetation()))
                              / ecosim::Cell::MaxVegetation;
         const ecosim::Color grass{static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
-        return ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season);
+        return ecosim::FireTint(ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season),
+                                cell.IsBurning(), cell.IsScorched());
     }
 
     /// @brief Couleur d'une case en 2D : son terrain et sa saison, éclaircis selon son palier.
@@ -73,7 +74,7 @@ namespace {
         return {left, top, edge(view.ScreenX(cell.x + 1)) - left - 1, edge(view.ScreenY(cell.y + 1)) - top - 1};
     }
 
-    /// @brief Le signe d'un biome sur sa case : un sapin en forêt, deux flaques au marais. Trop petite, la case n'a que sa couleur.
+    /// @brief Le signe posé sur une case : un sapin en forêt (noirci par le feu et les cendres) ou deux flaques au marais. Trop petite, la case n'a que sa couleur.
     /// @param canvas Image à compléter.
     /// @param cell Case à marquer.
     /// @param area Rectangle de la case, en pixels.
@@ -85,7 +86,8 @@ namespace {
         const int unit = std::max(1, area.width / 8);
         const int centerX = area.x + area.width / 2;
         if (cell.Zone() == ecosim::Biome::Forest) {
-            const ecosim::Color leaves = ecosim::LeafColor(season);
+            const bool charred = cell.IsBurning() || cell.IsScorched();
+            const ecosim::Color leaves = charred ? ecosim::Color{40, 34, 30} : ecosim::LeafColor(season);
             canvas.Fill({centerX - unit, area.y + unit, 2 * unit, 2 * unit}, leaves);
             canvas.Fill({centerX - 2 * unit, area.y + 3 * unit, 4 * unit, 2 * unit}, leaves);
             canvas.Fill({centerX - unit / 2, area.y + 5 * unit, std::max(1, unit), 2 * unit}, {96, 68, 44});
@@ -206,8 +208,9 @@ namespace ecosim {
             for (int x = read.left; x < read.right; ++x) {
                 const Cell& cell = world.At(Position{x, y});
                 const Color color = ColorOf(cell, season);
-                // L'octet bas résume le relief et le biome : l'un ou l'autre changé, la carte est une autre.
-                const int shape = cell.Elevation() | static_cast<int>(cell.Zone()) << 4;
+                // L'octet bas résume le relief, le biome et le feu : l'un d'eux changé, la case est à repeindre.
+                const int shape = cell.Elevation() | static_cast<int>(cell.Zone()) << 4
+                                  | static_cast<int>(cell.IsBurning()) << 6 | static_cast<int>(cell.IsScorched()) << 7;
                 current.push_back(static_cast<std::uint32_t>(color.red << 24 | color.green << 16
                                                              | color.blue << 8 | shape));
             }

@@ -8,14 +8,17 @@ import std;
 import ecosim.species_style;
 
 namespace {
-    /// @brief Le nom français d'une case : son terrain, ou le biome d'une prairie.
+    /// @brief Le nom français d'une case : son terrain, ou le biome d'une prairie et la marque du feu.
     std::string PlaceName(const ecosim::Cell& cell) {
         switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return "Eau";
             case ecosim::Terrain::Obstacle: return "Obstacle";
             case ecosim::Terrain::Prairie: break;
         }
-        return ecosim::BiomeName(cell.Zone());
+        std::string name = ecosim::BiomeName(cell.Zone());
+        if (cell.IsBurning()) name += " (en feu)";
+        if (cell.IsScorched()) name += " (brûlé)";
+        return name;
     }
 
 }

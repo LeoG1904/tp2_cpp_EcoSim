@@ -71,6 +71,7 @@ Chaque espèce n'a que **trois réglages**. Ses autres caractéristiques sont fi
 | Avancer d'une génération | Flèche **droite** ou **haut**, ou bouton **Génération +1**, pendant la pause |
 | Voir le détail d'une case | Clic sur la case ; second clic ou bouton **X** pour fermer |
 | [Ajouter des animaux](#ajouter-des-animaux) | Bouton **+ Cerf**, **+ Lapin**, **+ Loup** ou **+ Renard**, puis clic sur une prairie |
+| Lancer un [pouvoir divin](#pouvoirs-divins) | Menu **Pouvoirs divins**, choisir **Foudre**, **Incendie**, **Pluie** ou **Manne**, puis clic sur la carte |
 | Zoomer sur la carte 2D | **Molette**, vers l'endroit sous la souris |
 | Déplacer la carte 2D zoomée | Maintenir le **clic droit** et glisser |
 | Revoir toute la carte | Bouton **Recentrer** |
@@ -82,7 +83,7 @@ Chaque espèce n'a que **trois réglages**. Ses autres caractéristiques sont fi
 
 L'application s'ouvre sur l'accueil ; aucune simulation ne démarre avant le clic sur **Démarrer**. La simulation continue pendant la consultation du graphique tant qu'elle n'est pas en pause. Pendant la pause, **Génération +1** fait avancer le monde et les courbes d'une seule génération. Sur la carte, chaque animal suit son trajet réel pendant la durée d'une génération, tourné dans le sens de sa marche. La pause fige le mouvement, et un pas manuel est animé en un quart de seconde. La case choisie est encadrée. Son panneau indique le terrain, la végétation et les animaux présents (espèce, sexe, numéro, âge, énergie et, quand la soif est active, eau ; sept au maximum, les autres étant comptés. Avec la génétique, chaque animal a une seconde ligne pour ses gènes, et quatre au maximum sont listés). Il se met à jour à chaque génération et se place du côté opposé à la case. La sélection est conservée en passant par les courbes et effacée par **Recommencer** ou le retour au menu. Un animal est compté sur la case où il se trouvera à la fin du trajet affiché. L'écran **Courbes** présente chaque statistique dans son propre graphique, avec sa propre échelle : effectifs, naissances, morts de faim, morts de soif, morts de vieillesse, cerfs et lapins mangés, énergie moyenne et végétation des prairies. Les cases du haut affichent ou masquent chaque graphique ; les cases **Cerfs**, **Lapins**, **Loups** et **Renards** filtrent les courbes par espèce, et le bouton **Événements** passe du total depuis le début aux valeurs de chaque génération. La légende de chaque graphique donne la valeur actuelle ; en survolant un graphique, elle donne les valeurs de la génération pointée sur tous les graphiques. Le bouton **Gènes** remplace ces graphiques par l'évolution des [gènes](#génétique) ; **Populations** y revient. Les choix sont conservés après **Recommencer** et le retour au menu. La courbe jaune représente les cerfs, la blanche les lapins, la rouge les loups, la violette les renards et la verte la végétation. Sur un graphique étroit, la légende n'affiche que les valeurs, repérées par la couleur. La courbe d'énergie s'arrête quand une espèce n'a plus d'animaux. Un animal à la fois épuisé et trop âgé est compté comme mort de faim.
 
-La touche `Échap` fige la simulation et affiche un choix : **Menu** revient à l'accueil, **Quitter** ferme l'application, **Annuler** reprend l'affichage. Un second appui sur `Échap` annule aussi le choix.
+La touche `Échap` fige la simulation et affiche un choix : **Menu** revient à l'accueil, **Quitter** ferme l'application, **Annuler** reprend l'affichage. Un second appui sur `Échap` annule aussi le choix. Sur la carte, quand une espèce à ajouter ou un pouvoir est choisi, `Échap` le repose d'abord ; si le menu des pouvoirs est déroulé, il le referme avant tout.
 
 Quand il ne reste plus aucun animal, la simulation s'arrête à la dernière génération. La carte et les courbes restent accessibles pour consulter le résultat final.
 
@@ -94,7 +95,7 @@ Sur la carte, en 2D comme en 3D, quatre boutons placent des animaux pendant la s
 
 1. Cliquez sur le bouton d'une espèce : il reste surligné et l'aide en haut de l'écran le rappelle.
 2. Chaque clic sur une prairie y place **un** animal, au centre de la case. L'eau et les obstacles sont ignorés.
-3. Recliquez sur le même bouton, ou appuyez sur `Échap`, pour terminer. Un autre bouton change d'espèce.
+3. Recliquez sur le même bouton, ou appuyez sur `Échap`, pour terminer. Un autre bouton change d'espèce, et le menu prend un [pouvoir](#pouvoirs-divins) : un seul outil est choisi à la fois.
 
 - **Quel animal :** il est comme ceux du départ : âge 0 (il est donc jeune pendant 5 générations), 50 d'énergie, 100 d'eau et les réglages de son espèce choisis à l'accueil. Le sexe alterne d'un animal placé au suivant dans chaque espèce : deux ajouts donnent une femelle et un mâle.
 - **Quand :** pendant la marche ou la pause. Le temps n'avance pas pour autant. Pendant un long calcul, l'animal apparaît une fois la série en cours terminée.
@@ -103,6 +104,63 @@ Sur la carte, en 2D comme en 3D, quatre boutons placent des animaux pendant la s
 - **Panneau :** choisir une espèce ferme le panneau d'une case. Pour consulter une case, terminez d'abord l'ajout.
 
 Le déroulement n'est alors plus celui que la graine seule aurait donné.
+
+### Pouvoirs divins
+
+Sur la carte, en 2D comme en 3D, le menu déroulant **Pouvoirs divins**, à gauche des boutons d'ajout, propose quatre actions sur le monde.
+
+1. Cliquez sur le bouton du menu, puis sur un pouvoir : la liste se referme, et le bouton, surligné, porte le nom du pouvoir tenu.
+2. **Cliquez sur la carte**, autant de fois que voulu. Toute case peut être visée, eau et obstacles compris, mais seules les prairies changent.
+3. Appuyez sur `Échap`, ou choisissez de nouveau le même pouvoir dans le menu, pour terminer.
+
+Un clic à côté du menu déroulé le referme sans agir sur la carte ; les autres boutons agissent tout de suite.
+
+| Pouvoir | Zone autour de la case visée | Effet |
+| --- | --- | --- |
+| **Foudre** | 1,5 case (un carré de 3 × 3) | les animaux atteints meurent ; l'herbe est grillée et laisse des cendres |
+| **Incendie** | un carré de 3 × 3 | les cases s'allument, les animaux qui s'y trouvent meurent, puis le feu se propage seul |
+| **Pluie** | 3 cases | herbe à 100, feu éteint, cendres effacées ; les animaux atteints retrouvent toute leur eau |
+| **Manne** | 3 cases | les animaux atteints retrouvent toute leur énergie et finissent leur repos : adultes et à deux, ils peuvent se reproduire aussitôt |
+
+**Le feu**
+
+- Une case brûle **2 générations**, puis reste en **cendres 12 générations**. Son herbe est perdue ; elle repousse sur les cendres, mais le feu n'y reprend pas pendant ce temps.
+- À chacune de ses deux générations, une case en feu essaie d'allumer ses **quatre voisines**. Une voisine doit porter au moins **5 d'herbe** et ne pas être en cendres. La chance dépend de son [biome](#biomes) : prairie 45 %, forêt 70 %, désert 15 %, marais 0 % (le feu ne s'y propage pas, mais un incendie lancé dessus le brûle). Sans biomes, toutes les prairies valent 45 %.
+- L'eau, les obstacles, les cendres et l'herbe broutée à ras l'arrêtent.
+- Un animal qui **finit sa marche sur une case en feu** meurt. Les animaux ne fuient pas le feu.
+- Le feu a son propre hasard : il ne décale pas celui du reste de la simulation.
+
+**À savoir**
+
+- **Quand :** pendant la marche ou la pause. Le pouvoir agit au moment où son [animation](#animations) touche le sol (de 0,1 à 0,9 s après le clic), entre deux générations ; le temps n'avance pas. Le feu, lui, ne se propage qu'avec les générations.
+- **Courbes :** les effectifs et la végétation en tiennent compte, mais un animal tué par la foudre ou le feu n'est compté dans aucune cause de mort.
+- **À l'écran :** les cendres assombrissent le sol et noircissent les arbres. Le panneau d'une case précise « en feu » ou « brûlé ».
+- Les pouvoirs ne changent ni les terrains ni le relief. Sans eux, la simulation se déroule exactement comme avant leur ajout.
+
+#### Animations
+
+En 2D comme en 3D, chaque pouvoir est animé en temps réel, pause comprise. Il n'y a pas de son.
+
+| Animation | Ce qu'on voit | Durée | Le pouvoir agit à |
+| --- | --- | --- | --- |
+| **Foudre** | un éclair descend du ciel, un éclat bref blanchit la carte, puis une onde et des étincelles | 0,9 s | 0,12 s |
+| **Incendie** | un météore tombe en biais et explose : boule de feu, onde, étincelles et fumée | 1,4 s | 0,4 s |
+| **Pluie** | un nuage se rassemble, son ombre couvre la zone, les gouttes tombent et font des ronds | 2,4 s | 0,7 s |
+| **Manne** | une lumière dorée descend, des grains tombent en se balançant et des étoiles scintillent | 2,2 s | 0,9 s |
+
+Les cases en feu portent en plus des **flammes qui dansent**, avec des lueurs, des étincelles et de la fumée ; une case en cendres sur quatre fume encore. Les voiles qui éclairent toute la carte (foudre, explosion) n'ont lieu qu'une fois par lancer, sans clignotement, et ne s'additionnent pas. **Recommencer** avant l'impact annule le pouvoir.
+
+Les animations sont dessinées avec Direct2D (transparence et bords lissés), par-dessus la carte : en 3D, une flamme située derrière un rocher reste visible devant lui. Au-delà de 250 cases en feu, les étincelles et la fumée sont omises ; au-delà de 500, les flammes sont réparties sur une partie des cases, les autres gardant leur sol orange. Mesures en `Release`, image de 1920 × 1080, cases en feu réparties sur toute l'image (cas le plus coûteux), sur un ordinateur de développement : environ 5 ms par image pour 50 cases en feu, 12 ms pour 250 et 16 ms pour 6000.
+
+**Étendue observée d'un incendie** (8 cartes de 42 × 26 avec « Équilibre », un incendie à la génération 60 sur une prairie assez herbue, suivi 80 générations) :
+
+| | Sans biomes | Avec biomes |
+| --- | --- | --- |
+| Part des prairies brûlées (de la plus faible à la plus forte) | 1 à 48 % | 0 à 52 % |
+| Valeur médiane | 7,5 % | 12 % |
+| Durée du feu, en générations | de 6 à plus de 80 | de 3 à plus de 80 |
+
+D'une carte à l'autre, l'écart est très grand : l'herbe que les animaux ont broutée sert de coupe-feu. Huit cartes ne donnent qu'un ordre de grandeur.
 
 ## Taille de la carte
 
@@ -316,7 +374,7 @@ Le calcul peut être réparti entre plusieurs threads, les **workers**. Le bouto
 
 Sur l'accueil, en haut à gauche, **Comparer les workers** joue la même carte deux fois à la vitesse **x10** : d'abord **avec** les workers, puis **sans**, quel que soit le bouton Workers. Le bouton du dessous choisit la durée de chaque partie : **50, 100 (au départ), 200, 500 ou 1000 générations**. Les réglages et la taille de carte sont ceux de l'accueil.
 
-- **Pendant le test :** la carte s'affiche, avec la partie et la génération en cours. **Courbes du test** montre le bilan qui se remplit en direct ; **Carte** revient à la carte. La pause, la vitesse et les ajouts d'animaux sont **verrouillés**, car ils fausseraient la comparaison. `Échap` suspend le test et propose de le quitter ; la génération déjà commencée se termine.
+- **Pendant le test :** la carte s'affiche, avec la partie et la génération en cours. **Courbes du test** montre le bilan qui se remplit en direct ; **Carte** revient à la carte. La pause, la vitesse, les ajouts d'animaux et les pouvoirs divins sont **verrouillés**, car ils fausseraient la comparaison. `Échap` suspend le test et propose de le quitter ; la génération déjà commencée se termine.
 - **À la fin :** le bilan s'affiche. **Relancer le test** tire une nouvelle carte ; **Menu** revient à l'accueil.
 
 La **latence** est le temps de calcul d'une génération. Ni la copie envoyée à l'écran ni le dessin ne sont comptés. Le bilan donne :
@@ -526,6 +584,27 @@ Les biomes sont **coupés** au départ et dans les préréglages. Le bouton **Bi
 
 Sans biomes, la simulation se déroule exactement comme avant leur ajout.
 
+**Effet observé** (cartes de 42 × 26, graines 1 à 400 pour « Équilibre » et 1 à 200 pour les réglages de départ, 400 générations).
+
+| « Équilibre » | Sans biomes | Avec biomes | Avec biomes, saisons de 10 | Avec biomes, saisons de 25 |
+| --- | --- | --- | --- | --- |
+| Les quatre espèces présentes | 71,0 % | 38,8 % | 31,2 % | 11,8 % |
+| Cerfs présents | 92,2 % | 88,2 % | 99,2 % | 99,8 % |
+| Lapins présents | 98,8 % | 100 % | 99,5 % | 99,8 % |
+| Loups présents | 91,8 % | 73,0 % | 74,2 % | 70,5 % |
+| Renards présents | 80,5 % | 56,2 % | 42,5 % | 18,0 % |
+
+| Réglages de départ | Sans biomes | Avec biomes |
+| --- | --- | --- |
+| Les quatre espèces présentes | 3,0 % | 4,0 % |
+| Lapins présents | 40,0 % | 63,0 % |
+| Loups présents | 61,0 % | 51,0 % |
+| Plus aucun cerf ni lapin | 16,5 % | 7,5 % |
+
+- **Les proies y gagnent, les chasseurs y perdent :** les loups et les renards disparaissent plus souvent, et « Équilibre » garde bien moins souvent ses quatre espèces. La forêt, qui cache les proies, en est une cause probable ; la part de chaque effet n'a pas été mesurée.
+- **« Famine » et « Invasion »** gardent leur effet : sur 100 cartes chacune, il ne reste presque jamais de cerf ni de lapin.
+- Les préréglages ont été réglés **sans biomes** et n'ont pas été modifiés.
+
 ## Reproduction
 
 Il faut **une femelle et un mâle** de la même espèce. Les deux doivent être adultes (5 générations au moins), avoir assez d'énergie pour leur espèce, avoir fini leur repos et ne pas avoir [soif](#soif). Un animal seul ne se reproduit jamais.
@@ -657,11 +736,12 @@ Limites de cette première version : la scène est construite par le processeur,
 
 À chaque génération :
 
-1. La végétation repousse sur les prairies, plus ou moins selon la [saison](#saisons) et le [biome](#biomes) quand ils sont activés.
-2. Pendant 10 petits pas, les cerfs et les lapins, puis les loups et les renards, se déplacent ; ceux qui passent sur une berge boivent, et les chasseurs capturent les proies qu'ils atteignent (au plus une chacun). Après un petit pas sur trois, les animaux qui se superposent sont écartés.
-3. Les cerfs et les lapins encore vivants mangent la végétation de la case où ils se trouvent.
-4. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active (deux fois plus dans le désert). Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas, avec une chance ajustée par la saison.
-5. Les animaux morts sont retirés ; les effectifs, la végétation totale et les événements de la génération sont enregistrés par `SimulationStats`.
+1. Après un [incendie ou la foudre](#pouvoirs-divins), le feu s'étend et les cendres vieillissent.
+2. La végétation repousse sur les prairies qui ne brûlent pas, plus ou moins selon la [saison](#saisons) et le [biome](#biomes) quand ils sont activés.
+3. Pendant 10 petits pas, les cerfs et les lapins, puis les loups et les renards, se déplacent ; ceux qui passent sur une berge boivent, et les chasseurs capturent les proies qu'ils atteignent (au plus une chacun). Après un petit pas sur trois, les animaux qui se superposent sont écartés.
+4. Les cerfs et les lapins encore vivants mangent la végétation de la case où ils se trouvent ; ceux qui finissent sur une case en feu meurent, comme les chasseurs.
+5. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active (deux fois plus dans le désert). Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas, avec une chance ajustée par la saison.
+6. Les animaux morts sont retirés ; les effectifs, la végétation totale et les événements de la génération sont enregistrés par `SimulationStats`.
 
 Ce modèle s'écarte du sujet, qui prévoit le choix d'une cellule voisine à chaque génération.
 
@@ -682,17 +762,18 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/stats/` | Classe `SimulationStats` : historique et événements. |
 | `src/simulation/settings/` | Réglages, valeurs par défaut et préréglages. |
 | `src/simulation/season/` | Les saisons : leur succession et leurs effets sur la repousse et les naissances. |
+| `src/simulation/powers/` | Les pouvoirs divins : leur effet sur la carte et la propagation du feu. |
 | `src/simulation/clock/` | Classe `SimulationClock` : vitesses et pause. |
 | `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée ; plan des paquets et tri stable en parallèle. |
 | `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul), test qui compare avec et sans workers (`Benchmark`) et historique de ses bilans (`BenchmarkHistory`). |
 | `src/ui/navigation/` | Classe `UiController` : clavier, souris et changement d'écran. |
-| `src/ui/map/` | Caméra, scène 3D (`SceneBuilder`) et formes de la 2D, lecture des trajets et texte du panneau d'une case. |
+| `src/ui/map/` | Caméra, scène 3D (`SceneBuilder`) et formes de la 2D, animations des pouvoirs et du feu (`BuildEffects`), lecture des trajets et texte du panneau d'une case. |
 | `src/ui/presentation/` | Formulaire des réglages, apparence des espèces, graphiques et placement. |
 | `src/render/platform/` | Fenêtre Windows, clavier et souris. |
 | `src/render/renderer/` | Classe `Win32Renderer` : choisit ce qu'il faut dessiner. |
 | `src/render/painters/` | Une fonction de dessin par écran ou élément. |
 | `src/render/gdi/` | Classe `Canvas` : image en mémoire, fonds, textes, boutons et polices. |
-| `src/render/gpu/` | Classe `GpuScene` : Direct3D 11 remplit les polygones de la vue 3D, Direct2D dessine les animaux de la vue 2D. |
+| `src/render/gpu/` | Classe `GpuScene` : Direct3D 11 remplit les polygones de la vue 3D, Direct2D dessine les animaux de la vue 2D. Classe `EffectPainter` : les animations, avec Direct2D. |
 | `src/app/main.cpp` | Assemblage des objets et boucle principale. |
 | `tests/` | Tests du monde, des animaux, de la simulation et de la logique d'interface. |
 

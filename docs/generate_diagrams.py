@@ -99,7 +99,7 @@ class Diagram:
         io.open(OUT + filename, "w", encoding="utf-8", newline="\n").write(svg)
 
 # ====================================================== 1. de l'application au moteur
-d = Diagram(1400, 965, "Diagramme de classes : affichage, interface et lien avec le moteur")
+d = Diagram(1560, 965, "Diagramme de classes : affichage, interface et lien avec le moteur")
 d.band(10, 170, "AFFICHAGE (Windows)", "#fff6ea", "#a8641a")
 d.band(192, 510, "INTERFACE (C++ pur)", "#f0f6ff", "#2b5f99")
 d.band(714, 180, "MOTEUR (C++ pur)", "#eefaf0", "#2c7a3f")
@@ -111,6 +111,7 @@ d.box("Canvas", 1070, 55, 130, ["Fill(), Write()", "Button(), Present()"])
 
 d.box("GroundCache", 1240, 55, 140, ["fond 2D gardé", "Draw()"])
 d.box("GpuScene", 590, 95, 155, ["Draw(), DrawShapes()"])
+d.box("EffectPainter", 1420, 55, 125, ["animations", "Draw()"])
 
 d.box("InputSource", 60, 232, 220, ["Read()"], "interface", "interface")
 d.box("UiController", 450, 232, 240, ["Handle() : UiAction", "écran affiché, case choisie"])
@@ -123,7 +124,7 @@ d.box("BenchmarkHistory", 1040, 400, 160, ["Records(), Add()", "Save() : fichier
 d.box("ChartSelection", 670, 370, 160, ["graphiques choisis"], "structure")
 d.box("Application", 450, 490, 240, ["RunFrame()", "applique les actions"])
 
-d.box("SimulationRunner", 450, 610, 240, ["thread de calcul", "Request(), Add()", "State(), Samples()"])
+d.box("SimulationRunner", 450, 610, 240, ["thread de calcul", "Request(), Add(), Invoke()", "State(), Samples()"])
 
 d.box("Benchmark", 910, 610, 175, ["avec puis sans workers", "Record(), EndRun()"], "structure")
 
@@ -145,6 +146,7 @@ d.edge("depend", [(60, 95), (18, 95), (18, 778), (150, 778)], "lit les vitesses"
 d.edge("compose", [(990, 131), (990, 150), (1310, 150), (1310, 131)], "1", (1318, 146))
 d.edge("compose", [(1240, 100), (1200, 100)], "0..1", (1220, 92), "middle")
 d.edge("compose", [(780, 124), (745, 124)], "0..1", (763, 116), "middle")
+d.edge("compose", [(970, 55), (970, 38), (1482, 38), (1482, 55)], "1", (1490, 50))
 # l'historique des tests : l'application y range chaque bilan, le contrôleur y retrouve les lignes cliquées
 d.edge("depend", [(690, 530), (1120, 530), (1120, 458)], "garde le bilan", (1128, 500))
 d.edge("assoc", [(690, 296), (845, 296), (845, 345), (1060, 345), (1060, 400)], "retrouve les lignes", (885, 339))
@@ -183,7 +185,7 @@ d.save("classes_application.svg")
 # ====================================================== 2. le moteur
 d = Diagram(1480, 1035, "Diagramme de classes : le moteur de simulation")
 d.box("SimulationSettings", 60, 40, 250, ["relief, soif, saisons, biomes…", "réglages de chaque espèce"], "structure")
-d.box("Simulation", 600, 40, 280, ["Step()", "AddAnimal(), Seed()", "Animals(), Count()"])
+d.box("Simulation", 600, 40, 280, ["Step()", "AddAnimal(), Invoke()", "Animals(), Count(), Seed()"])
 d.box("SimulationStats", 1150, 40, 260, ["RecordBirth(), RecordDeath()", "History(), Total()"])
 
 d.box("World", 60, 300, 250, ["largeur, hauteur", "At(), IsWalkable()"])
@@ -191,7 +193,7 @@ d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie", "position, direct
                                  "Advance()", "Steer()  (abstraite)", "Act()  (abstraite)"], "abstraite", "abstract")
 d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe, saison", "énergie, événements"], "structure")
 
-d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "biome, hauteur de 0 à 4"])
+d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "biome, hauteur de 0 à 4", "feu et cendres"])
 d.box("WorkerPool", 225, 222, 220, ["threads permanents", "Run() : paquets adaptés"])
 d.box("WaterRoutes", 60, 690, 250, ["pas jusqu'à la berge", "CanDrink(), NextStep()"])
 d.box("Herbivore", 500, 560, 190, ["broute", "peut fuir"], "abstraite", "abstract")

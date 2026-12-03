@@ -9,6 +9,7 @@ export import ecosim.simulation;
 export import ecosim.runner;
 export import ecosim.benchmark;
 export import ecosim.controller;
+export import ecosim.effects;
 
 export namespace ecosim {
     /// @brief Les commandes de l'utilisateur pour une image.
@@ -24,6 +25,8 @@ export namespace ecosim {
         std::optional<AnimalPlacement> placement{};
         /// @brief Durée choisie pour le test des workers, avec l'action UiAction::StartBenchmark.
         int benchmarkGenerations{BenchmarkLengths[1]};
+        /// @brief Pouvoir à lancer, avec l'action UiAction::CastPower.
+        std::optional<PowerCast> cast{};
     };
 
     /// @brief D'où viennent les commandes : le clavier et la souris, ou un scénario de test.
@@ -59,6 +62,10 @@ export namespace ecosim {
         std::size_t threadsAvailable{1};
         /// @brief Le test des workers en cours ou fini (référence non possédée) ; nul pendant une partie ordinaire.
         const Benchmark* benchmark{nullptr};
+        /// @brief Les pouvoirs en cours d'animation (référence non possédée), valables le temps du dessin.
+        std::span<const PowerEffect> effects{};
+        /// @brief Temps réel écoulé, en secondes : il anime les flammes, pause comprise.
+        double time{0.0};
     };
 
     /// @brief Ce qu'un affichage doit savoir faire.
@@ -127,8 +134,11 @@ export namespace ecosim {
         /// @brief Remplace la simulation en cours ; si la mémoire manque, reste sur l'accueil avec un message.
         /// @param create Fabrique la nouvelle simulation.
         void Launch(const std::function<Simulation()>& create);
-        /// @brief Remet l'horloge et l'animation à zéro.
+        /// @brief Remet l'horloge et les animations à zéro.
         void ResetPlayback();
+        /// @brief Fait avancer les animations, et envoie au thread les pouvoirs arrivés au moment de leur impact.
+        /// @param elapsedSeconds Temps écoulé.
+        void AdvanceEffects(double elapsedSeconds);
         /// @brief Fait passer le temps et compte les générations dues.
         /// @param frame Commandes de l'image.
         /// @param elapsedSeconds Temps écoulé.
@@ -173,5 +183,11 @@ export namespace ecosim {
         std::string notice;
         /// @brief Le test des workers ; vide pendant une partie ordinaire et sur l'accueil.
         std::optional<Benchmark> benchmark;
+        /// @brief Pouvoirs en cours d'animation.
+        std::vector<PowerEffect> effects;
+        /// @brief Nombre de pouvoirs lancés : il numérote le suivant.
+        std::uint32_t effectCount{0};
+        /// @brief Temps réel écoulé, pour les animations.
+        double effectTime{0.0};
     };
 }

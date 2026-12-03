@@ -7,6 +7,7 @@ export module ecosim.species_style;
 import std;
 export import ecosim.species;
 export import ecosim.season;
+export import ecosim.powers;
 
 export namespace ecosim {
     /// @brief Une couleur : rouge, vert et bleu, de 0 à 255.
@@ -107,4 +108,16 @@ export namespace ecosim {
     /// @brief La couleur du feuillage d'un arbre de la forêt : il suit la saison, mais reste visible sur la neige.
     /// @ingroup interface
     [[nodiscard]] Color LeafColor(std::optional<Season> season);
+    /// @brief La couleur d'une case marquée par le feu : orangée quand elle brûle, charbonneuse sous les cendres.
+    /// @param ground Couleur de la case sans le feu.
+    /// @param burning Vrai si la case est en feu.
+    /// @param scorched Vrai si elle est couverte de cendres.
+    /// @ingroup interface
+    [[nodiscard]] Color FireTint(Color ground, bool burning, bool scorched);
+    /// @brief Le nom d'un pouvoir divin, écrit sur son bouton.
+    /// @ingroup interface
+    [[nodiscard]] std::string PowerName(GodPower power);
+    /// @brief Ce que fait un pouvoir divin, en quelques mots, pour le bandeau d'aide.
+    /// @ingroup interface
+    [[nodiscard]] std::string PowerHelp(GodPower power);
 }

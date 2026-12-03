@@ -94,6 +94,8 @@ namespace ecosim {
         const FrameInput frame = input.Read(!runner, clock.IsPaused(), settings,
                                             shown ? &shown->world : nullptr);
         if (frame.action == UiAction::Quit) return false;
+        // Avancées avant l'action : un pouvoir lancé à cette image se dessine à son début.
+        AdvanceEffects(elapsedSeconds);
         Apply(frame);
         if (runner && runner->State().failed) Abandon();
         if (!runner) {
@@ -116,7 +118,7 @@ namespace ecosim {
         const double progress = state.busy || due > 0 ? 1.0 : clock.Progress();
         view.DrawSimulation(*state.snapshot, {clock.Speed(), clock.IsPaused(), progress,
                                               state.timing, state.threadsUsed, state.threadsAvailable,
-                                              CurrentBenchmark()});
+                                              CurrentBenchmark(), effects, effectTime});
         return true;
     }
 
@@ -126,10 +128,13 @@ namespace ecosim {
             StartBenchmark(frame.benchmarkGenerations);
         } else if (benchmark && action != UiAction::ReturnHome && action != UiAction::StartOrRestart
                    && action != UiAction::ResetSettings) {
-            // Pause, vitesse et ajouts sont ignorés : ils fausseraient la comparaison.
+            // Pause, vitesse, ajouts et pouvoirs sont ignorés : ils fausseraient la comparaison.
         } else if (action == UiAction::AddAnimal) {
             // Permis même après la fin : un ajout relance une simulation sans animal.
             if (runner && frame.placement) runner->Add(frame.placement->kind, frame.placement->cell);
+        } else if (action == UiAction::CastPower) {
+            // Le monde ne change qu'au moment de l'impact (AdvanceEffects).
+            if (runner && frame.cast) effects.push_back({frame.cast->power, frame.cast->cell, ++effectCount});
         } else if (action == UiAction::ResetSettings) {
             settings = DefaultSettings(mapWidth, mapHeight);
             notice.clear();
@@ -159,6 +164,19 @@ namespace ecosim {
         clock = SimulationClock{};
         animatingStep = false;
         due = 0;
+        effects.clear();
+    }
+
+    void Application::AdvanceEffects(const double elapsedSeconds) {
+        const double step = std::clamp(elapsedSeconds, 0.0, MaxEffectStep);
+        effectTime += step;
+        for (PowerEffect& effect : effects) {
+            if (runner && !effect.applied && effect.age + step >= ImpactTimeOf(effect.power)) {
+                runner->Invoke(effect.power, effect.cell);
+                effect.applied = true;
+            }
+        }
+        AgeEffects(effects, step);
     }
 
     // La simulation continue pendant la consultation des courbes.

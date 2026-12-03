@@ -48,7 +48,13 @@ namespace ecosim {
                 DrawFlatMap(canvas, simulation, playback.progress, controller.SelectedCell(),
                             controller.Flat(), ground, gpu.get(), workers.get());
             }
-            DrawHud(canvas, simulation, playback, controller.IsShowing3D(), controller.PlacingKind());
+            // Avant les compteurs et les boutons : les animations ne les voilent pas.
+            const std::vector<EffectSprite> sprites = BuildEffects(
+                simulation.world, playback.effects, playback.time, controller.Flat(),
+                controller.IsShowing3D() ? &controller.Camera() : nullptr, {canvas.Width(), canvas.Height()});
+            effectPainter.Draw(canvas.Context(), sprites, canvas.Width(), canvas.Height());
+            DrawHud(canvas, simulation, playback, controller.IsShowing3D(), controller.PlacingKind(),
+                    controller.CastingPower(), controller.IsPowerMenuOpen());
             DrawCellPanel(canvas, simulation, controller.SelectedCell(), controller.IsCellPanelOnLeft());
         }
         if (controller.IsExitDialogOpen()) DrawExitDialog(canvas);

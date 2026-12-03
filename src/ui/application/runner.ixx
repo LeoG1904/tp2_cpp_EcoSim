@@ -77,6 +77,12 @@ export namespace ecosim {
         /// @param kind Espèce.
         /// @param cell Case choisie.
         void Add(AnimalKind kind, Position cell);
+        /// @brief Demande un pouvoir divin sur une case, sans attendre.
+        ///
+        /// Il est lancé entre deux générations, dans l'ordre des demandes, avec les ajouts d'animaux. Une case hors de la carte est ignorée.
+        /// @param power Pouvoir.
+        /// @param cell Case visée.
+        void Invoke(GodPower power, Position cell);
         /// @brief La dernière photo et l'activité du thread, lues ensemble.
         [[nodiscard]] RunnerState State() const;
         /// @brief Les mesures de toutes les générations calculées jusqu'à la dernière photo publiée, dans l'ordre.
@@ -85,16 +91,18 @@ export namespace ecosim {
         void Wait() const;
 
     private:
-        /// @brief Un animal à ajouter.
-        struct Addition {
-            /// @brief Espèce.
-            AnimalKind kind;
+        /// @brief Une action de l'utilisateur sur la carte : ajouter un animal ou lancer un pouvoir.
+        struct Intervention {
+            /// @brief Espèce à ajouter, ou pouvoir à lancer.
+            std::variant<AnimalKind, GodPower> action;
             /// @brief Case choisie.
             Position cell;
         };
 
-        /// @brief Place dans la simulation les animaux demandés, hors du verrou, puis publie une photo.
-        void Insert(std::span<const Addition> animals);
+        /// @brief Met une intervention dans la file et réveille le thread.
+        void Enqueue(Intervention intervention);
+        /// @brief Applique à la simulation les interventions demandées, hors du verrou, puis publie une photo.
+        void Intervene(std::span<const Intervention> requests);
         /// @brief La boucle du thread : attendre une demande, la calculer, publier.
         void Work(std::stop_token stop);
         /// @brief Calcule une série de générations, hors du verrou.
@@ -128,10 +136,10 @@ export namespace ecosim {
         int requested{0};
         /// @brief Vrai pendant que des générations demandées restent à calculer.
         bool busy{false};
-        /// @brief Animaux demandés et pas encore pris en charge.
-        std::vector<Addition> additions;
-        /// @brief Vrai tant que des ajouts demandés ne sont pas publiés.
-        bool inserting{false};
+        /// @brief Ajouts et pouvoirs demandés et pas encore pris en charge.
+        std::vector<Intervention> interventions;
+        /// @brief Vrai tant que des interventions demandées ne sont pas publiées.
+        bool intervening{false};
         /// @brief Vrai après un échec.
         bool failed{false};
         /// @brief Le thread. Déclaré en dernier : il est arrêté avant la destruction de ce qu'il utilise.
