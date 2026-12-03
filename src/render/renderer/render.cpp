@@ -43,7 +43,7 @@ namespace ecosim {
             if (!workers) workers = std::make_unique<WorkerPool>(WorkerPool::RecommendedWorkers());
             if (controller.IsShowing3D()) {
                 DrawOrbitMap(canvas, simulation, playback.progress, controller.SelectedCell(),
-                             controller.Camera(), gpu.get(), workers.get(), &sceneBuilder);
+                             controller.Camera(), gpu.get(), workers.get(), &sceneBuilder, playback.time);
             } else {
                 DrawFlatMap(canvas, simulation, playback.progress, controller.SelectedCell(),
                             controller.Flat(), ground, gpu.get(), workers.get());

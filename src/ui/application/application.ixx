@@ -64,7 +64,7 @@ export namespace ecosim {
         const Benchmark* benchmark{nullptr};
         /// @brief Les pouvoirs en cours d'animation (référence non possédée), valables le temps du dessin.
         std::span<const PowerEffect> effects{};
-        /// @brief Temps réel écoulé, en secondes, hors confirmation de sortie : il anime les flammes, pause comprise.
+        /// @brief Temps réel écoulé, en secondes, hors confirmation de sortie : il anime les flammes et le décor de la 3D, pause comprise.
         double time{0.0};
     };
 

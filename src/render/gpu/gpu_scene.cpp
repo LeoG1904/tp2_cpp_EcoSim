@@ -447,7 +447,7 @@ namespace ecosim {
     const GpuTimings& GpuScene::LastTimings() const noexcept { return timings; }
 
     bool GpuScene::Draw(void* surface, std::span<const Face> faces, const int width, const int height,
-                        const Color background, WorkerPool* workers) {
+                        const Color background, WorkerPool* workers, std::span<const Face> backdrop) {
         if (!device || width <= 0 || height <= 0) return false;
         Device& gpu = *device;
         if (!gpu.Prepare(width, height)) {
@@ -459,7 +459,8 @@ namespace ecosim {
         const float clear[4]{background.red / 255.0f, background.green / 255.0f, background.blue / 255.0f, 1.0f};
         gpu.context->ClearRenderTargetView(gpu.view.Get(), clear);
 
-        const bool written = gpu.WriteVertices(faces, workers);
+        // Le décor est petit : un seul thread suffit.
+        const bool written = gpu.WriteVertices(backdrop, nullptr) && gpu.WriteVertices(faces, workers);
         timings.fillMs = SinceMs(start);
         if (!written || !gpu.Present(surface, timings)) {
             device.reset();

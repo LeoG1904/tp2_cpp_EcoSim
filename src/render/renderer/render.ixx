@@ -212,10 +212,11 @@ namespace ecosim {
     /// @param gpu Carte graphique à utiliser ; nul pour dessiner avec GDI.
     /// @param workers Groupe de threads qui construit les polygones et prépare leurs sommets ; nul pour tout faire sur le thread appelant.
     /// @param builder Constructeur de la scène, qui garde ses tampons d'une image à l'autre ; nul pour en créer un à chaque image.
+    /// @param time Temps réel écoulé, en secondes, qui anime le décor (ecosim::BuildBackdrop).
     /// @ingroup affichage
     void DrawOrbitMap(Canvas& canvas, const SimulationSnapshot& simulation, double progress,
                       std::optional<Position> selected, const OrbitCamera& camera, GpuScene* gpu = nullptr,
-                      WorkerPool* workers = nullptr, SceneBuilder* builder = nullptr);
+                      WorkerPool* workers = nullptr, SceneBuilder* builder = nullptr, double time = 0.0);
     /// @brief Dessine les compteurs, l'aide et les boutons par-dessus la carte.
     /// @param canvas Image à compléter.
     /// @param simulation Photo de la simulation.

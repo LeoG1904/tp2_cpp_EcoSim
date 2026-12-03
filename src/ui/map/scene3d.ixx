@@ -21,7 +21,13 @@ export namespace ecosim {
         Grass, ///< Touffe d'herbe.
         Tree, ///< Partie d'un arbre de la forêt.
         Puddle, ///< Flaque d'un marais.
-        Animal ///< Partie d'un animal.
+        Animal, ///< Partie d'un animal.
+        Sky, ///< Bande du ciel (décor, ecosim::BuildBackdrop).
+        Sun, ///< Soleil ou son halo.
+        Cloud, ///< Bouffée d'un nuage.
+        Sea, ///< Bande de la mer.
+        Wave, ///< Vague.
+        Shore ///< Socle de l'île : hauts-fonds, écume, parois et fond sous les cases.
     };
 
     /// @brief Nombre maximal de sommets d'un polygone (une touffe d'herbe).

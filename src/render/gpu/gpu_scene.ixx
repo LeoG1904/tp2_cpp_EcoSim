@@ -51,9 +51,10 @@ export namespace ecosim {
         /// @param height Hauteur de l'image, en pixels.
         /// @param background Couleur du fond.
         /// @param workers Groupe de threads qui découpe les polygones en triangles et écrit les sommets ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
+        /// @param backdrop Polygones dessinés avant les autres, comme le décor derrière la carte ; ils ne sont pas recopiés avec eux.
         /// @return Vrai si l'image est dessinée ; faux si la carte graphique a échoué, auquel cas elle n'est plus utilisée.
         bool Draw(void* surface, std::span<const Face> faces, int width, int height, Color background,
-                  WorkerPool* workers = nullptr);
+                  WorkerPool* workers = nullptr, std::span<const Face> backdrop = {});
 
         /// @brief Dit si le fond de la 2D gardé par la carte graphique est celui de cette version et de cette taille.
         /// @param version Version du fond (ecosim::GroundCache::Version).

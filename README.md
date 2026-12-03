@@ -764,6 +764,13 @@ Sur la carte, le bouton **Vue 3D** change l'affichage sans toucher à la simulat
 
 Les obstacles sont des blocs, les cerfs des modèles jaunes, les lapins de petits modèles clairs, les loups des modèles rouges plus hauts et les renards de petits modèles violets (avec des détails selon le [sexe](#mâles-et-femelles-à-lécran)), orientés dans le sens du déplacement. La couleur des prairies suit la végétation. Avec les [biomes](#biomes), une case de forêt porte un arbre à la place des touffes, et une case de marais une flaque. Des touffes d'herbe poussent sur les autres prairies : une case rase (végétation inférieure à 5) n'en a pas, puis leur nombre (jusqu'à cinq) et leur hauteur augmentent avec la végétation. Elles raccourcissent quand un cerf ou un lapin broute et repoussent au fil des générations. Avec la repousse par défaut de 1 par génération, la croissance est progressive ; le réglage **Repousse végétation** l'accélère. La vue choisie est conservée après **Recommencer** et le retour au menu ; la position de la caméra aussi, tant que la taille de la carte ne change pas.
 
+**Décor.** En 3D, la carte est une **île** : un socle de terre et de roche, entouré de hauts-fonds, d'écume et d'une mer à vaguelettes. Au loin, un ciel porte un soleil et des **nuages qui dérivent**.
+
+- **Saisons :** le ciel, le soleil et la mer en suivent les couleurs ; sans [saisons](#saisons), c'est un beau jour.
+- **Horizon :** il reste derrière la carte. La vue de départ n'en montre qu'une bande ; penchez la caméra (clic droit, vers le bas) pour voir plus de ciel. Vue de près ou de dessus, il ne reste que la mer. Le soleil se découvre en tournant.
+- **Mouvement :** l'eau et les nuages suivent le temps réel, pause comprise.
+- **Sans effet sur la partie :** le décor n'est que du dessin. Il ne lit ni les cases ni les animaux, et la simulation ne le connaît pas. La vue 2D n'en a pas.
+
 Limites de cette première version : la scène est construite par le processeur, et ses polygones sont remplis par la carte graphique avec Direct3D 11 (ou par GDI si elle n'est pas utilisable), sans textures ni éclairage dynamique. En 3D, les modèles d'animaux proches peuvent encore se chevaucher ; le panneau d'une case donne les effectifs réels. La caméra vise toujours le centre de la carte et reste au-dessus des plus hauts sommets, même zoomée et penchée à fond. La sélection vise le dessus ou le flanc d'une case, mais ignore les blocs : cliquer sur le haut d'un obstacle peut choisir la case située derrière. Avec du relief, un animal qui touche le bord d'une marche peut paraître légèrement coupé par elle ou passer devant.
 
 ## Règles de la simulation
@@ -802,7 +809,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée ; plan des paquets et tri stable en parallèle. |
 | `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul), test qui compare avec et sans workers (`Benchmark`) et historique de ses bilans (`BenchmarkHistory`). |
 | `src/ui/navigation/` | Classe `UiController` : clavier, souris et changement d'écran. |
-| `src/ui/map/` | Caméra, scène 3D (`SceneBuilder`) et formes de la 2D, animations des pouvoirs et du feu (`BuildEffects`), lecture des trajets et texte du panneau d'une case. |
+| `src/ui/map/` | Caméra, scène 3D (`SceneBuilder`), son décor (`BuildBackdrop`) et formes de la 2D, animations des pouvoirs et du feu (`BuildEffects`), lecture des trajets et texte du panneau d'une case. |
 | `src/ui/presentation/` | Formulaire des réglages, apparence des espèces, graphiques et placement. |
 | `src/render/platform/` | Fenêtre Windows, clavier et souris. |
 | `src/render/renderer/` | Classe `Win32Renderer` : choisit ce qu'il faut dessiner. |

@@ -282,6 +282,23 @@ un ordre sûr : une case n'en cache jamais une qui est dessinée après elle. Un
 Pour viser une case, ecosim::OrbitCamera::PickCell descend le rayon de la souris palier par
 palier : ecosim::InputSource lui transmet donc la carte affichée.
 
+### Le décor
+
+ecosim::BuildBackdrop produit à part les polygones du décor : ciel, soleil, nuages, mer, vagues et
+socle de l'île. ecosim::GpuScene les dessine **avant** ceux de la carte, sans les recopier avec eux.
+Le décor ne lit que la caméra, la taille de la carte, le temps réel et la saison : la simulation
+l'ignore, et il se teste sans fenêtre.
+
+- L'horizon est placé au-dessus du coin le plus lointain de la carte (ecosim::HorizonLine) : la
+  perspective exacte le mettrait presque toujours hors de l'image, la caméra regardant vers le bas.
+- Le ciel et la mer sont des bandes de couleur unie ; les nuages et le soleil, des ellipses de
+  douze côtés faites de deux polygones. La carte graphique n'utilisant pas la transparence, leurs
+  halos sont des couleurs mélangées à celle du ciel.
+- Les vagues et les rivages sont posés sur le plan de la mer, sous le sol de la carte
+  (ecosim::SeaDepth) : ils suivent la caméra comme le reste de la scène. Seul le socle grossit avec
+  le contour de la carte.
+- Un fond sombre sous les cases garde le quadrillage, que la mer teinterait sinon.
+
 ### La construction de la scène sur plusieurs threads
 
 ecosim::SceneBuilder construit la scène par étapes, chacune partagée en paquets (ecosim::RunInPackets)
