@@ -7,6 +7,8 @@ using namespace ecosim;
 
 namespace {
     constexpr Viewport Screen{1280, 720};
+    /// Une carte qui n'est pas une île.
+    const World Plain{42, 26};
 
     std::size_t CountOf(const std::vector<Face>& faces, const FaceKind kind) {
         return static_cast<std::size_t>(std::ranges::count(faces, kind, &Face::kind));
@@ -35,7 +37,7 @@ TEST_CASE("Le decor couvre toute l'image, le ciel au-dessus de l'horizon et la m
     REQUIRE(horizon > 0);
     REQUIRE(horizon <= static_cast<int>(std::lround(Screen.height * LowestHorizon)));
 
-    const std::vector<Face> faces = BuildBackdrop(camera, 42, 26, Screen, 0.0);
+    const std::vector<Face> faces = BuildBackdrop(camera, Plain, Screen, 0.0);
     std::vector<int> covered(Screen.height, 0);
     for (const Face& face : faces) {
         if (face.kind != FaceKind::Sky && face.kind != FaceKind::Sea) continue;
@@ -70,7 +72,7 @@ TEST_CASE("Vue de pres du dessus, il n'y a pas de ciel, seulement la mer", "[bac
     OrbitCamera camera{42, 26};
     camera.Rotate(0.0, 2.0);
     camera.Zoom(20);
-    const std::vector<Face> faces = BuildBackdrop(camera, 42, 26, Screen, 0.0);
+    const std::vector<Face> faces = BuildBackdrop(camera, Plain, Screen, 0.0);
     REQUIRE(CountOf(faces, FaceKind::Sky) == 0);
     REQUIRE(CountOf(faces, FaceKind::Cloud) == 0);
     REQUIRE(CountOf(faces, FaceKind::Sun) == 0);
@@ -80,7 +82,7 @@ TEST_CASE("Vue de pres du dessus, il n'y a pas de ciel, seulement la mer", "[bac
 TEST_CASE("Une camera basse voit le ciel, des nuages, des vagues et l'ile", "[backdrop]") {
     OrbitCamera camera{42, 26};
     camera.Rotate(0.0, -2.0);
-    const std::vector<Face> faces = BuildBackdrop(camera, 42, 26, Screen, 0.0);
+    const std::vector<Face> faces = BuildBackdrop(camera, Plain, Screen, 0.0);
     REQUIRE(CountOf(faces, FaceKind::Sky) > 0);
     REQUIRE(CountOf(faces, FaceKind::Cloud) > 0);
     REQUIRE(CountOf(faces, FaceKind::Wave) > 0);
@@ -90,16 +92,16 @@ TEST_CASE("Une camera basse voit le ciel, des nuages, des vagues et l'ile", "[ba
     facing.Rotate(0.46, 0.0);
     OrbitCamera away = camera;
     away.Rotate(0.46 + std::numbers::pi, 0.0);
-    REQUIRE(CountOf(BuildBackdrop(facing, 42, 26, Screen, 0.0), FaceKind::Sun) > 0);
-    REQUIRE(CountOf(BuildBackdrop(away, 42, 26, Screen, 0.0), FaceKind::Sun) == 0);
+    REQUIRE(CountOf(BuildBackdrop(facing, Plain, Screen, 0.0), FaceKind::Sun) > 0);
+    REQUIRE(CountOf(BuildBackdrop(away, Plain, Screen, 0.0), FaceKind::Sun) == 0);
 }
 
 TEST_CASE("Avec le temps les nuages derivent et l'eau bouge, le ciel ne change pas", "[backdrop]") {
     OrbitCamera camera{42, 26};
     camera.Rotate(0.0, -2.0);
-    const auto first = BuildBackdrop(camera, 42, 26, Screen, 3.0);
-    const auto again = BuildBackdrop(camera, 42, 26, Screen, 3.0);
-    const auto later = BuildBackdrop(camera, 42, 26, Screen, 8.0);
+    const auto first = BuildBackdrop(camera, Plain, Screen, 3.0);
+    const auto again = BuildBackdrop(camera, Plain, Screen, 3.0);
+    const auto later = BuildBackdrop(camera, Plain, Screen, 8.0);
     for (const FaceKind kind : {FaceKind::Sky, FaceKind::Cloud, FaceKind::Wave, FaceKind::Shore}) {
         REQUIRE(ShapesOf(first, kind) == ShapesOf(again, kind));
     }
@@ -112,9 +114,9 @@ TEST_CASE("Chaque saison a ses couleurs, et la forme du decor reste la meme", "[
     OrbitCamera camera{42, 26};
     camera.Rotate(0.0, -2.0);
     std::set<std::vector<std::array<int, 17>>> skies;
-    const std::size_t count = BuildBackdrop(camera, 42, 26, Screen, 0.0).size();
+    const std::size_t count = BuildBackdrop(camera, Plain, Screen, 0.0).size();
     for (const Season season : Seasons) {
-        const auto faces = BuildBackdrop(camera, 42, 26, Screen, 0.0, season);
+        const auto faces = BuildBackdrop(camera, Plain, Screen, 0.0, season);
         REQUIRE(faces.size() == count);
         skies.insert(ShapesOf(faces, FaceKind::Sky));
     }
@@ -126,8 +128,8 @@ TEST_CASE("Le socle suit la carte, le reste du decor ne grossit pas avec elle", 
     REQUIRE(SeaDepth(100000, 10) == SeaDepth(1000, 10));
     OrbitCamera small{42, 26};
     OrbitCamera large{1000, 1000};
-    const auto few = BuildBackdrop(small, 42, 26, Screen, 0.0);
-    const auto many = BuildBackdrop(large, 1000, 1000, Screen, 0.0);
+    const auto few = BuildBackdrop(small, Plain, Screen, 0.0);
+    const auto many = BuildBackdrop(large, World{1000, 1000}, Screen, 0.0);
     // Dégradés, soleil, nuages et vagues : au plus quelque 1 500 polygones.
     const auto apartFromShore = [](const std::vector<Face>& faces) {
         return faces.size() - CountOf(faces, FaceKind::Shore);

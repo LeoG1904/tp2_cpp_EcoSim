@@ -27,9 +27,9 @@ namespace ecosim {
         const std::vector<Face>& faces = (builder ? *builder : temporary)
                                              .Build(simulation.world, animals, progress, camera,
                                                     {canvas.Width(), canvas.Height()}, selected, workers,
-                                                    simulation.history.back().season);
+                                                    simulation.history.back().season, time);
         // Le décor couvre toute l'image ; la couleur unie ne se verrait que s'il y manquait un polygone.
-        const std::vector<Face> backdrop = BuildBackdrop(camera, simulation.world.Width(), simulation.world.Height(),
+        const std::vector<Face> backdrop = BuildBackdrop(camera, simulation.world,
                                                          {canvas.Width(), canvas.Height()}, time,
                                                          simulation.history.back().season);
         constexpr Color Background{22, 30, 42};

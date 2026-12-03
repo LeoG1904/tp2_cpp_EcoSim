@@ -27,8 +27,20 @@ export namespace ecosim {
         Cloud, ///< Bouffée d'un nuage.
         Sea, ///< Bande de la mer.
         Wave, ///< Vague.
-        Shore ///< Socle de l'île : hauts-fonds, écume, parois et fond sous les cases.
+        Shore, ///< Rivage : hauts-fonds, écume, parois du socle et fond sous les cases.
+        Beach, ///< Sable d'une case au bord de l'eau.
+        Water ///< Nappe d'eau en hauteur (créée par une source) et son écume.
     };
+
+    /// @brief De combien la surface de l'eau est plus basse que le sol de la rive, en cases.
+    /// @ingroup interface
+    inline constexpr double WaterDrop{0.12};
+
+    /// @brief Vrai pour de l'eau au niveau le plus bas : mer ou lac, que le décor (ecosim::BuildBackdrop) dessine à la place d'une dalle.
+    /// @ingroup interface
+    [[nodiscard]] inline bool IsLowWater(const Cell& cell) noexcept {
+        return cell.Ground() == Terrain::Eau && cell.Elevation() == 0;
+    }
 
     /// @brief Nombre maximal de sommets d'un polygone (une touffe d'herbe).
     /// @ingroup interface
@@ -65,6 +77,52 @@ export namespace ecosim {
     /// @param face Polygone à découper.
     /// @return Les triangles, vides si le polygone a moins de trois sommets.
     [[nodiscard]] FaceTriangles Triangulate(const Face& face);
+
+    /// @brief Les couleurs de l'eau pour un moment de l'année : les mêmes pour la mer, les lacs et l'eau en hauteur.
+    /// @ingroup interface
+    struct WaterLook {
+        /// @brief L'eau près de l'horizon.
+        Color farSea;
+        /// @brief L'eau au bas de l'image.
+        Color nearSea;
+        /// @brief Ciel à l'horizon, qui éclaircit les vagues et l'écume.
+        Color haze;
+        /// @brief Bandes d'un rivage, du large vers la terre : deux hauts-fonds puis l'écume.
+        std::array<Color, 3> bands;
+    };
+
+    /// @brief Les couleurs de l'eau d'une saison ; sans saisons, celles d'un beau jour.
+    /// @ingroup interface
+    [[nodiscard]] WaterLook WaterLookOf(std::optional<Season> season);
+
+    /// @brief Un mélange de deux couleurs.
+    /// @ingroup interface
+    /// @param from Couleur quand la part est nulle.
+    /// @param to Couleur quand la part vaut 1.
+    /// @param part Part de la seconde couleur, de 0 à 1.
+    [[nodiscard]] Color MixColors(Color from, Color to, double part);
+
+    /// @brief Une valeur de 0 à 1 qui ne dépend que de ses deux nombres : le dessin est le même à chaque image.
+    /// @ingroup interface
+    [[nodiscard]] double DecorNoise(int index, int salt);
+
+    /// @brief Ajoute le rond d'une bande de rivage autour d'une case de terre ; rien si un de ses sommets est derrière la caméra.
+    ///
+    /// Le décor et l'eau en hauteur l'utilisent tous les deux : toutes les rives ont ainsi le même dessin.
+    /// @ingroup interface
+    /// @param faces Liste complétée.
+    /// @param frame Caméra figée.
+    /// @param world Carte.
+    /// @param land Case de terre au bord de l'eau.
+    /// @param band Rang de la bande dans WaterLook::bands.
+    /// @param y Hauteur de la surface de l'eau.
+    /// @param time Temps réel écoulé : il fait aller et venir le bord.
+    /// @param bounds Rectangle auquel le rond est coupé (gauche, droite, fond, devant, en cases) ; rien pour ne pas le couper.
+    /// @param color Couleur.
+    /// @param kind Ce que représentent les polygones.
+    void AddShoreDisc(std::vector<Face>& faces, const CameraFrame& frame, const World& world, Position land,
+                      std::size_t band, double y, double time, std::optional<std::array<double, 4>> bounds,
+                      Color color, FaceKind kind);
 
     /// @brief Nombre maximal de touffes d'herbe par case.
     /// @ingroup interface
@@ -106,11 +164,12 @@ export namespace ecosim {
         /// @param selected Case choisie, le cas échéant.
         /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
         /// @param season Saison, qui colore les prairies et l'herbe ; rien sans saisons.
+        /// @param time Temps réel écoulé, en secondes : il fait bouger l'écume de l'eau en hauteur.
         /// @return Les polygones dans l'ordre de dessin ; la liste appartient au constructeur et reste valable jusqu'au prochain appel.
         const std::vector<Face>& Build(const World& world, std::span<const AnimalSnapshot> animals,
                                        double progress, const OrbitCamera& camera, Viewport viewport,
                                        std::optional<Position> selected, WorkerPool* workers = nullptr,
-                                       std::optional<Season> season = std::nullopt);
+                                       std::optional<Season> season = std::nullopt, double time = 0.0);
 
         /// @brief Cède la liste des derniers polygones ; le constructeur perd alors sa mémoire.
         /// @return Les polygones de la dernière scène.
@@ -134,9 +193,10 @@ export namespace ecosim {
     /// @param selected Case choisie, le cas échéant.
     /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
     /// @param season Saison, qui colore les prairies et l'herbe ; rien sans saisons.
+    /// @param time Temps réel écoulé, en secondes : il fait bouger l'écume de l'eau en hauteur.
     /// @return Les polygones dans l'ordre de dessin.
     [[nodiscard]] std::vector<Face> BuildScene(const World& world, std::span<const AnimalSnapshot> animals,
                                  double progress, const OrbitCamera& camera, Viewport viewport,
                                  std::optional<Position> selected, WorkerPool* workers = nullptr,
-                                 std::optional<Season> season = std::nullopt);
+                                 std::optional<Season> season = std::nullopt, double time = 0.0);
 }

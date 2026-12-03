@@ -124,7 +124,8 @@ namespace ecosim {
         std::mt19937 rng{seed};
         World world = GenerateRandomWorld(width, height, rng,
                                           settings.waterPercent, settings.obstaclePercent,
-                                          settings.reliefLevels, settings.biomesEnabled);
+                                          settings.reliefLevels, settings.biomesEnabled,
+                                          settings.islandEnabled);
         Simulation simulation{std::move(world), std::mt19937{static_cast<std::uint32_t>(rng())},
                               settings};
         for (const SpeciesInfo& info : SpeciesCatalog()) {

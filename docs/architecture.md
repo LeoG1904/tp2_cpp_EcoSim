@@ -285,19 +285,31 @@ palier : ecosim::InputSource lui transmet donc la carte affichée.
 ### Le décor
 
 ecosim::BuildBackdrop produit à part les polygones du décor : ciel, soleil, nuages, mer, vagues et
-socle de l'île. ecosim::GpuScene les dessine **avant** ceux de la carte, sans les recopier avec eux.
-Le décor ne lit que la caméra, la taille de la carte, le temps réel et la saison : la simulation
-l'ignore, et il se teste sans fenêtre.
+rivage. ecosim::GpuScene les dessine **avant** ceux de la carte, sans les recopier avec eux.
+Le décor ne lit que la caméra, la carte (sa taille et la place de son eau), le temps réel et la
+saison : la simulation l'ignore, et il se teste sans fenêtre.
 
 - L'horizon est placé au-dessus du coin le plus lointain de la carte (ecosim::HorizonLine) : la
   perspective exacte le mettrait presque toujours hors de l'image, la caméra regardant vers le bas.
 - Le ciel et la mer sont des bandes de couleur unie ; les nuages et le soleil, des ellipses de
   douze côtés faites de deux polygones. La carte graphique n'utilisant pas la transparence, leurs
   halos sont des couleurs mélangées à celle du ciel.
-- Les vagues et les rivages sont posés sur le plan de la mer, sous le sol de la carte
-  (ecosim::SeaDepth) : ils suivent la caméra comme le reste de la scène. Seul le socle grossit avec
-  le contour de la carte.
-- Un fond sombre sous les cases garde le quadrillage, que la mer teinterait sinon.
+- Les vagues et les rivages sont posés sur le plan de l'eau : ils suivent la caméra comme le reste
+  de la scène.
+- L'eau au plus bas (ecosim::IsLowWater), mer comme lacs, n'a pas de dalle dans la scène : le décor
+  la dessine, juste sous le sol (ecosim::WaterDrop). Autour de chaque case de terre qui la touche,
+  trois ronds de plus en plus petits (deux hauts-fonds puis l'écume) se recouvrent et dessinent un
+  rivage arrondi (ecosim::AddShoreDisc). La scène y ajoute les flancs des cases qui touchent l'eau
+  et le sable des plus basses.
+- L'eau en hauteur, créée par une source, est cachée au décor par le sol : la scène la dessine, avec
+  les mêmes teintes (ecosim::WaterLookOf) et les mêmes ronds, coupés à sa case.
+- Sur une île, la mer de la carte se prolonge dans celle du décor, au même niveau.
+- Sans île, la carte est posée sur un socle, la mer plus bas (ecosim::SeaDepth). Le décor ajoute la
+  surface de chaque lac, de la couleur de la mer vue au même endroit de l'image, et coupe les ronds
+  aux bords de la carte.
+- Les rivages, le socle, les surfaces des lacs et le découpage du fond grossissent avec la carte.
+- Un fond sombre sous les cases qui ont une dalle garde le quadrillage, que la mer teinterait sinon.
+  Il est découpé autour de l'eau au plus bas.
 
 ### La construction de la scène sur plusieurs threads
 

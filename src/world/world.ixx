@@ -122,6 +122,10 @@ export namespace ecosim {
         [[nodiscard]] Biome Zone() const noexcept;
         /// @brief Change le biome de la case.
         void SetZone(Biome value) noexcept;
+        /// @brief Vrai pour une case de la mer qui entoure une île : de l'eau reliée au bord de la carte.
+        [[nodiscard]] bool IsSea() const noexcept;
+        /// @brief Fait d'une case d'eau une case de la mer. Sans effet sur les prairies et les obstacles.
+        void MarkSea() noexcept;
         /// @brief Nombre de générations pendant lesquelles une case allumée brûle.
         static constexpr int BurnDuration{2};
         /// @brief Nombre de générations pendant lesquelles une case brûlée reste en cendres : le feu n'y reprend pas.
@@ -148,6 +152,8 @@ export namespace ecosim {
         int elevation{0};
         /// @brief Biome de la case.
         Biome zone{Biome::Meadow};
+        /// @brief Vrai pour la mer.
+        bool sea{false};
         /// @brief Générations de feu restantes.
         int burning{0};
         /// @brief Générations de cendres restantes.
@@ -180,6 +186,11 @@ export namespace ecosim {
         [[nodiscard]] const Cell& At(Position position) const;
         /// @brief Les cases voisines (haut, bas, gauche, droite) situées dans la carte.
         [[nodiscard]] std::vector<Position> Neighbors(Position position) const;
+        /// @brief Vrai si la carte est une île : la mer l'entoure.
+        [[nodiscard]] bool IsIsland() const noexcept;
+        /// @brief Vrai si la case est une terre qui touche l'eau (mer ou lac) par un côté.
+        /// @throws std::out_of_range si la position est hors de la grille.
+        [[nodiscard]] bool IsCoast(Position position) const;
 
     private:
         /// @brief Vérifie qu'une dimension est strictement positive.
@@ -228,7 +239,13 @@ export namespace ecosim {
         std::vector<int> steps;
     };
 
+    /// @brief Part de la carte que la mer occupe autour d'une île, en %, au moins ; le bord entier en fait toujours partie.
+    /// @ingroup moteur
+    inline constexpr int IslandSeaPercent{28};
+
     /// @brief Crée une carte cohérente à partir de deux reliefs de bruit tirés au hasard.
+    ///
+    /// Avec une île, la mer occupe d'abord tout le bord et environ IslandSeaPercent % de la carte, selon une côte irrégulière ; l'altitude monte vers le centre, et les parts d'eau (des lacs) et d'obstacles portent sur la terre qui reste.
     ///
     /// L'altitude place l'eau dans les creux et les obstacles sur les hauteurs, puis découpe la terre en paliers ; l'eau reste au palier 0. Jusqu'à 4 paliers, ils ont des surfaces égales ; au-delà, plus un palier est haut, plus il est étroit, ce qui dessine des sommets. L'humidité fixe l'herbe de départ et, avec les biomes, place le désert sur les terres les plus sèches, la forêt et le marais sur les plus humides. Les prairies restantes sont toutes reliées entre elles ; si une carte est trop morcelée, d'autres reliefs sont essayés.
     /// @param width Nombre de colonnes.
@@ -238,8 +255,10 @@ export namespace ecosim {
     /// @param obstaclePercent Part de la carte couverte d'obstacles, en %, avant de combler les prairies isolées.
     /// @param reliefLevels Palier le plus haut, de 0 (carte plate) à Cell::MaxElevation. La même graine donne les mêmes terrains quel que soit le relief.
     /// @param biomes Vrai pour répartir les biomes ; la même graine donne les mêmes terrains, paliers et herbe avec ou sans.
+    /// @param island Vrai pour une île entourée par la mer.
     /// @throws std::invalid_argument si les proportions sont négatives ou dépassent 100 au total, ou si le relief sort de ses limites.
     /// @ingroup moteur
     [[nodiscard]] World GenerateRandomWorld(int width, int height, std::mt19937& rng,
-                              int waterPercent = 10, int obstaclePercent = 10, int reliefLevels = 0, bool biomes = false);
+                              int waterPercent = 10, int obstaclePercent = 10, int reliefLevels = 0, bool biomes = false,
+                              bool island = false);
 }

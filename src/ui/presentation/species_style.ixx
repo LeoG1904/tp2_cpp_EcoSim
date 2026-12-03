@@ -79,6 +79,18 @@ export namespace ecosim {
     /// @brief La couleur d'un sol, d'autant plus claire que son palier est haut.
     /// @ingroup interface
     [[nodiscard]] Color LevelTint(Color ground, int elevation);
+    /// @brief Sable des plages d'une île.
+    /// @ingroup interface
+    inline constexpr Color BeachSand{222, 202, 148};
+    /// @brief L'eau loin de toute terre, en 2D : mer comme lac.
+    /// @ingroup interface
+    inline constexpr Color DeepWater{36, 92, 140};
+    /// @brief L'eau le long d'une terre : en 2D, et en 3D pour l'eau en hauteur.
+    /// @ingroup interface
+    inline constexpr Color ShallowWater{66, 146, 170};
+    /// @brief Dernier palier où une côte a une plage ; plus haute, elle est une falaise.
+    /// @ingroup interface
+    inline constexpr int BeachLevel{1};
     /// @brief Premier palier où le sol laisse voir la roche.
     /// @ingroup interface
     inline constexpr int RockLevel{5};

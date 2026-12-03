@@ -193,7 +193,7 @@ d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie, maladie", "positio
                                  "Advance()", "Steer()  (abstraite)", "Act()  (abstraite)"], "abstraite", "abstract")
 d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe, saison", "énergie, événements"], "structure")
 
-d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "biome, hauteur de 0 à 8", "feu et cendres"])
+d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "biome, hauteur de 0 à 8", "mer, feu et cendres"])
 d.box("WorkerPool", 225, 222, 220, ["threads permanents", "Run() : paquets adaptés"])
 d.box("WaterRoutes", 60, 690, 250, ["pas jusqu'à la berge", "CanDrink(), NextStep()"])
 d.box("Herbivore", 500, 560, 190, ["broute", "peut fuir"], "abstraite", "abstract")

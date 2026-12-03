@@ -129,10 +129,15 @@ namespace {
         return ecosim::HeightOfLevel(world.At(cell).Elevation());
     }
 
+    /// @brief La hauteur de ce qu'on voit d'une case : son sol, ou la surface de l'eau, un peu plus basse.
+    double SurfaceOf(const ecosim::World& world, const ecosim::Position cell) {
+        return TopOf(world, cell) - (world.At(cell).Ground() == ecosim::Terrain::Eau ? ecosim::WaterDrop : 0.0);
+    }
+
     /// @brief Ajoute les flancs visibles d'une case : ceux qui dominent une voisine, ou le bord de la carte, du côté de la caméra.
     void AddCliffs(const Context& context, const ecosim::World& world, const ecosim::Position cell) {
-        const double top = TopOf(world, cell);
-        if (top <= 0.0) return;
+        const double top = SurfaceOf(world, cell);
+        if (top <= 0.0 && !world.IsCoast(cell)) return;
         const double x = cell.x;
         const double z = cell.y;
         /// @brief Un côté : la voisine d'en face, les deux bouts de son bord et sa part de lumière.
@@ -155,7 +160,7 @@ namespace {
             {{cell.x, cell.y + 1}, {x, z + 1}, {x + 1, z + 1}, context.eye.z > z + 1, 0.92}}};
         for (const Side& side : sides) {
             if (!side.faces) continue;
-            const double bottom = world.IsInside(side.neighbor) ? TopOf(world, side.neighbor) : 0.0;
+            const double bottom = world.IsInside(side.neighbor) ? SurfaceOf(world, side.neighbor) : 0.0;
             if (bottom >= top) continue;
             // Les flancs des sommets sont rocheux, sans neige : elle ne tient pas sur une paroi.
             const int level = world.At(cell).Elevation();
@@ -203,7 +208,7 @@ namespace {
     /// @brief Couleur du sol selon le terrain, l'herbe, le biome et la saison.
     Color GroundColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
-            case ecosim::Terrain::Eau: return {55, 112, 190};
+            case ecosim::Terrain::Eau: return ecosim::ShallowWater;
             case ecosim::Terrain::Obstacle: return ecosim::SummitTint({78, 78, 74}, cell.Elevation());
             case ecosim::Terrain::Prairie: break;
         }
@@ -459,15 +464,107 @@ namespace {
         return std::abs(cell.x + 0.5 - context.eye.x) + std::abs(cell.y + 0.5 - context.eye.z);
     }
 
+    /// @brief Ajoute une bande à plat le long d'un côté d'une case.
+    /// @param context Caméra et liste à remplir.
+    /// @param cell Case.
+    /// @param side Côté : un pas vers la voisine.
+    /// @param width Largeur de la bande, en cases.
+    /// @param y Hauteur.
+    /// @param color Couleur.
+    /// @param kind Ce que représente la bande.
+    void AddEdge(const Context& context, const ecosim::Position cell, const ecosim::Position side, const double width,
+                 const double y, const Color color, const FaceKind kind) {
+        double left = cell.x;
+        double right = cell.x + 1.0;
+        double back = cell.y;
+        double front = cell.y + 1.0;
+        if (side.x < 0) right = left + width;
+        if (side.x > 0) left = right - width;
+        if (side.y < 0) front = back + width;
+        if (side.y > 0) back = front - width;
+        AddFace(context, std::array<Vec3, 4>{{{left, y, back}, {right, y, back}, {right, y, front}, {left, y, front}}},
+                color, kind);
+    }
+
+    /// @brief Les quatre côtés d'une case : le pas vers chaque voisine.
+    constexpr std::array<ecosim::Position, 4> CellSides{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
+
+    /// @brief Ajoute le sable d'une case basse au bord de l'eau : une bande le long de chaque côté qui la touche.
+    /// @param context Caméra et liste à remplir.
+    /// @param world Carte.
+    /// @param cell Case.
+    /// @param season Saison, qui colore le sable.
+    void AddBeach(const Context& context, const ecosim::World& world, const ecosim::Position cell,
+                  const std::optional<ecosim::Season> season) {
+        const ecosim::Cell& here = world.At(cell);
+        if (!here.IsAccessible() || here.Elevation() > ecosim::BeachLevel || !world.IsCoast(cell)) return;
+        const Color sand = ecosim::LevelTint(ecosim::SeasonTint(ecosim::BeachSand, season), here.Elevation());
+        for (const ecosim::Position side : CellSides) {
+            const ecosim::Position next{cell.x + side.x, cell.y + side.y};
+            if (!world.IsInside(next) || world.At(next).Ground() != ecosim::Terrain::Eau) continue;
+            AddEdge(context, cell, side, 0.34, TopOf(world, cell), sand, FaceKind::Beach);
+        }
+    }
+
+    /// @brief Ajoute le cadre blanc d'une case d'eau choisie : quatre bandes, qui laissent voir l'eau.
+    /// @param context Caméra et liste à remplir.
+    /// @param world Carte.
+    /// @param cell Case.
+    void AddWaterFrame(const Context& context, const ecosim::World& world, const ecosim::Position cell) {
+        for (const ecosim::Position side : CellSides) {
+            AddEdge(context, cell, side, 0.12, SurfaceOf(world, cell), {255, 255, 255}, FaceKind::Selection);
+        }
+    }
+
+    /// @brief Ajoute une case d'eau en hauteur, que le décor ne peut pas dessiner : ses flancs, puis sa nappe avec les mêmes rivages qu'un lac.
+    /// @param context Caméra et liste à remplir.
+    /// @param world Carte.
+    /// @param cell Case.
+    /// @param season Saison, qui colore l'eau.
+    /// @param time Temps réel écoulé : il fait bouger l'écume.
+    void AddHighWater(const Context& context, const ecosim::World& world, const ecosim::Position cell,
+                      const std::optional<ecosim::Season> season, const double time) {
+        AddCliffs(context, world, cell);
+        const double y = SurfaceOf(world, cell);
+        const ecosim::WaterLook look = ecosim::WaterLookOf(season);
+        // Les terres autour de la case, coins compris, dont les rivages l'atteignent.
+        std::array<ecosim::Position, 8> shore{};
+        std::size_t count = 0;
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                const ecosim::Position next{cell.x + dx, cell.y + dy};
+                if (world.IsInside(next) && world.IsCoast(next)) shore[count++] = next;
+            }
+        }
+        AddTile(context, cell.x, cell.y, 0.0, y,
+                count > 0 ? look.bands[0] : ecosim::MixColors(look.farSea, look.nearSea, 0.5), FaceKind::Water);
+        const std::array<double, 4> bounds{static_cast<double>(cell.x), cell.x + 1.0,
+                                           static_cast<double>(cell.y), cell.y + 1.0};
+        for (std::size_t band = 1; band < look.bands.size(); ++band) {
+            for (std::size_t i = 0; i < count; ++i) {
+                ecosim::AddShoreDisc(context.faces, context.frame, world, shore[i], band, y, time, bounds,
+                                     look.bands[band], FaceKind::Water);
+            }
+        }
+    }
+
     /// @brief Ajoute le sol d'une case, ses flancs et, si elle est choisie, son cadre.
     /// @param context Caméra et liste à remplir.
     /// @param world Carte.
     /// @param position Case.
     /// @param selected Case choisie, le cas échéant.
     /// @param season Saison, qui colore les prairies ; rien sans saisons.
+    /// @param time Temps réel écoulé : il fait bouger l'écume de l'eau en hauteur.
     void AddGround(const Context& context, const ecosim::World& world, const ecosim::Position position,
-                   const std::optional<ecosim::Position> selected, const std::optional<ecosim::Season> season) {
+                   const std::optional<ecosim::Position> selected, const std::optional<ecosim::Season> season,
+                   const double time) {
         const ecosim::Cell& cell = world.At(position);
+        if (cell.Ground() == ecosim::Terrain::Eau) {
+            // L'eau au plus bas est celle du décor : la case n'a pas de dalle.
+            if (!ecosim::IsLowWater(cell)) AddHighWater(context, world, position, season, time);
+            if (selected == position) AddWaterFrame(context, world, position);
+            return;
+        }
         const double ground = TopOf(world, position);
         const Color color = ecosim::LevelTint(GroundColor(cell, season), cell.Elevation());
         AddCliffs(context, world, position);
@@ -477,6 +574,7 @@ namespace {
         } else {
             AddTile(context, position.x, position.y, 0.025, ground, color, FaceKind::Ground);
         }
+        AddBeach(context, world, position, season);
         if (cell.Zone() == ecosim::Biome::Marsh) {
             // Une flaque au milieu de la case : le marais se reconnaît aussi en relief.
             AddTile(context, position.x, position.y, 0.3, ground,
@@ -514,12 +612,113 @@ namespace {
         ecosim::WorkerPool* workers;
         /// @brief Saison, qui colore le sol et l'herbe ; rien sans saisons.
         std::optional<ecosim::Season> season;
+        /// @brief Temps réel écoulé, en secondes.
+        double time;
         /// @brief Caméra figée pour l'image : son contexte ne range aucun polygone, il sert à en créer pour chaque paquet.
         const Context& context;
     };
+
+    /// @brief Un contour plat : un rond, éventuellement coupé à un rectangle.
+    struct Outline {
+        /// @brief Sommets ; seuls les count premiers servent. Un rond coupé par quatre droites en a 16 au plus.
+        std::array<Vec3, 20> points{};
+        /// @brief Nombre de sommets.
+        std::size_t count{0};
+    };
+
+    /// @brief La partie d'un contour convexe située d'un côté d'une droite.
+    /// @param outline Contour à couper.
+    /// @param axis Coordonnée comparée : x ou z.
+    /// @param limit Valeur de la droite.
+    /// @param side 1 pour garder au-delà, -1 pour garder en deçà.
+    Outline Clip(const Outline& outline, double Vec3::* axis, const double limit, const double side) {
+        Outline kept;
+        for (std::size_t i = 0; i < outline.count; ++i) {
+            const Vec3 a = outline.points[i];
+            const Vec3 b = outline.points[(i + 1) % outline.count];
+            const double first = side * (a.*axis - limit);
+            const double second = side * (b.*axis - limit);
+            if (first >= 0.0) kept.points[kept.count++] = a;
+            if ((first >= 0.0) != (second >= 0.0)) {
+                const double part = first / (first - second);
+                kept.points[kept.count++] = {std::lerp(a.x, b.x, part), a.y, std::lerp(a.z, b.z, part)};
+            }
+        }
+        return kept;
+    }
 }
 
 namespace ecosim {
+    Color MixColors(const Color from, const Color to, const double part) {
+        const auto channel = [part](const int a, const int b) {
+            return static_cast<int>(std::lround(a + (b - a) * std::clamp(part, 0.0, 1.0)));
+        };
+        return {channel(from.red, to.red), channel(from.green, to.green), channel(from.blue, to.blue)};
+    }
+
+    double DecorNoise(const int index, const int salt) {
+        std::uint32_t value = static_cast<std::uint32_t>(index) * 2654435761u + static_cast<std::uint32_t>(salt) * 40503u;
+        value = (value ^ (value >> 15)) * 0x846CA68Bu;
+        return (value ^ (value >> 16)) / 4294967296.0;
+    }
+
+    WaterLook WaterLookOf(const std::optional<Season> season) {
+        const auto look = [](const Color farSea, const Color nearSea, const Color haze) {
+            constexpr Color turquoise{96, 196, 190};
+            return WaterLook{farSea, nearSea, haze,
+                             {MixColors(nearSea, turquoise, 0.24), MixColors(nearSea, turquoise, 0.52),
+                              MixColors(haze, {255, 255, 255}, 0.55)}};
+        };
+        const WaterLook fine = look({98, 160, 188}, {22, 66, 104}, {176, 212, 236});
+        if (!season) return fine;
+        switch (*season) {
+            case Season::Spring: break;
+            case Season::Summer: return look({80, 168, 190}, {14, 72, 112}, {188, 226, 244});
+            case Season::Autumn: return look({140, 140, 158}, {38, 56, 90}, {238, 196, 152});
+            case Season::Winter: return look({136, 160, 176}, {44, 66, 90}, {208, 218, 228});
+        }
+        return fine;
+    }
+
+    void AddShoreDisc(std::vector<Face>& faces, const CameraFrame& frame, const World& world, const Position land,
+                      const std::size_t band, const double y, const double time,
+                      const std::optional<std::array<double, 4>> bounds, const Color color, const FaceKind kind) {
+        // Rayon moyen autour de la case et va-et-vient du bord, en cases, de la bande la plus large à l'écume.
+        constexpr std::array<std::pair<double, double>, 3> sizes{{{1.8, 0.08}, {1.2, 0.06}, {0.76, 0.05}}};
+        const int index = land.y * world.Width() + land.x;
+        const int salt = 21 + static_cast<int>(band) * 10;
+        const double phase = DecorNoise(index, salt) * 2.0 * std::numbers::pi;
+        const double radius = sizes.at(band).first * (0.9 + 0.2 * DecorNoise(index, salt + 1))
+                              + sizes.at(band).second * std::sin(time * 1.4 + phase);
+        Outline disc;
+        disc.count = 12;
+        for (std::size_t i = 0; i < disc.count; ++i) {
+            const double angle = static_cast<double>(i) * std::numbers::pi / 6.0;
+            disc.points[i] = {land.x + 0.5 + radius * std::cos(angle), y, land.y + 0.5 + radius * std::sin(angle)};
+        }
+        if (bounds) {
+            disc = Clip(disc, &Vec3::x, (*bounds)[0], 1.0);
+            disc = Clip(disc, &Vec3::x, (*bounds)[1], -1.0);
+            disc = Clip(disc, &Vec3::z, (*bounds)[2], 1.0);
+            disc = Clip(disc, &Vec3::z, (*bounds)[3], -1.0);
+        }
+        std::array<ScreenPoint, 20> corners{};
+        for (std::size_t i = 0; i < disc.count; ++i) {
+            const auto point = frame.Project(disc.points[i]);
+            if (!point) return;
+            corners[i] = *point;
+        }
+        // En éventail : un polygone a MaxFacePoints sommets au plus.
+        constexpr std::size_t most{MaxFacePoints - 1};
+        for (std::size_t first = 1; first + 1 < disc.count; first += most - 1) {
+            const std::size_t taken = std::min(most, disc.count - first);
+            Face face{{}, taken + 1, color, kind, std::nullopt};
+            face.points[0] = corners[0];
+            for (std::size_t i = 0; i < taken; ++i) face.points[i + 1] = corners[first + i];
+            faces.push_back(face);
+        }
+    }
+
     FaceTriangles Triangulate(const Face& face) {
         FaceTriangles result{};
         const std::size_t count = face.pointCount;
@@ -788,7 +987,7 @@ namespace ecosim {
             out.clear();
             out.reserve(last - first + 2);
             const Context local = in.context.Into(out);
-            for (std::size_t rank = first; rank < last; ++rank) AddGround(local, in.world, order[rank], in.selected, in.season);
+            for (std::size_t rank = first; rank < last; ++rank) AddGround(local, in.world, order[rank], in.selected, in.season, in.time);
         });
         // Algorithme du peintre : les volumes proches recouvrent les volumes lointains.
         ranked.resize(objects.size());
@@ -816,7 +1015,7 @@ namespace ecosim {
             // Rang des objets d'un groupe, du plus loin au plus proche : trier des rangs évite de déplacer les objets.
             std::vector<std::size_t> inGroup;
             for (std::size_t group = first; group < last; ++group) {
-                AddGround(local, in.world, order[group], in.selected, in.season);
+                AddGround(local, in.world, order[group], in.selected, in.season, in.time);
                 std::vector<Object>& objects = content[group];
                 inGroup.resize(objects.size());
                 std::iota(inGroup.begin(), inGroup.end(), std::size_t{0});
@@ -862,11 +1061,12 @@ namespace ecosim {
     const std::vector<Face>& SceneBuilder::Build(const World& world, const std::span<const AnimalSnapshot> animals,
                                                  const double progress, const OrbitCamera& camera,
                                                  const Viewport viewport, const std::optional<Position> selected,
-                                                 WorkerPool* workers, const std::optional<Season> season) {
+                                                 WorkerPool* workers, const std::optional<Season> season,
+                                                 const double time) {
         State& s = *state;
         const Context context{camera, camera.Frame(viewport), camera.Position3d(), s.faces, std::cos(camera.Yaw()),
                               -std::sin(camera.Yaw())};
-        const SceneInputs in{world, animals, progress, selected, workers, season, context};
+        const SceneInputs in{world, animals, progress, selected, workers, season, time, context};
         s.ArrangeCells(in);
         s.ModelAnimals(in);
         s.AssignPlaces(in);
@@ -880,9 +1080,9 @@ namespace ecosim {
     std::vector<Face> BuildScene(const World& world, const std::span<const AnimalSnapshot> animals,
                                  const double progress, const OrbitCamera& camera,
                                  const Viewport viewport, const std::optional<Position> selected,
-                                 WorkerPool* workers, const std::optional<Season> season) {
+                                 WorkerPool* workers, const std::optional<Season> season, const double time) {
         SceneBuilder builder;
-        builder.Build(world, animals, progress, camera, viewport, selected, workers, season);
+        builder.Build(world, animals, progress, camera, viewport, selected, workers, season, time);
         return builder.TakeFaces();
     }
 }

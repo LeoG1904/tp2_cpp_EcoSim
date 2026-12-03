@@ -27,7 +27,8 @@ ecosim::GenerateRandomWorld() ne tire pas chaque case séparément : elle constr
             |
   2. Lissage entre ces valeurs : les voisines se ressemblent
             |
-  3. Altitude : les creux deviennent de l'eau, les sommets des obstacles
+  3. Île : la mer prend le bord et le large, l'altitude monte vers le centre
+     Altitude : les creux deviennent de l'eau, les sommets des obstacles
      Humidité : elle fixe l'herbe de départ
             |
   4. Les prairies enfermées sont comblées
@@ -37,7 +38,13 @@ ecosim::GenerateRandomWorld() ne tire pas chaque case séparément : elle constr
   6. Avec les biomes, l'humidité les répartit sur les prairies
 ```
 
-La part d'eau et d'obstacles suit les réglages. Pour qu'aucun animal ne naisse enfermé, seule la
+Une partie se joue au départ sur une **île** : la mer occupe tout le bord, puis les cases les plus
+au large, selon une côte que l'altitude rend irrégulière (ecosim::IslandSeaPercent). L'eau qui touche
+la mer en fait partie. La mer est de l'eau comme une autre (ecosim::Cell::IsSea ne sert ni aux
+animaux ni au dessin de ses cases) : les animaux n'y vont pas et boivent depuis les côtes. Toute
+l'eau est dessinée de la même façon.
+
+La part d'eau et d'obstacles suit les réglages, comptée sur la terre. Pour qu'aucun animal ne naisse enfermé, seule la
 plus grande zone de prairies est gardée. Quand une carte est trop coupée, d'autres reliefs sont
 essayés avant de combler.
 

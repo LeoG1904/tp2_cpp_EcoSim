@@ -139,10 +139,12 @@ namespace ecosim {
             }
         }
 
-        /// @brief Les préréglages, et la description de celui qui est actif.
+        /// @brief Les préréglages, et la description de celui qui est actif ; à leur gauche, le bouton de l'île.
         void DrawPresets(Canvas& canvas, const SimulationSettings& current) {
             const int windowWidth = canvas.Width();
             const int windowHeight = canvas.Height();
+            canvas.Button(IslandButton(windowWidth, windowHeight), IslandButtonLabel(current.islandEnabled),
+                          current.islandEnabled ? ActiveColor : ButtonColor);
             // Le préréglage reste surligné tant qu'aucune valeur n'a été modifiée.
             std::string description = "Préréglages : choisissez un scénario, puis ajustez-le si besoin.";
             for (std::size_t i = 0; i < Presets.size(); ++i) {

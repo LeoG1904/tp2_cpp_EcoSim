@@ -139,6 +139,11 @@ export namespace ecosim {
         const UiRect panel = BiomePanel(width, height);
         return {panel.x + panel.width / 2 - 140, panel.y + 8, 280, 32};
     }
+    /// @brief Bouton qui fait de la carte une île ou non, sous la colonne du terrain, sur la ligne des préréglages.
+    [[nodiscard]] UiRect IslandButton(const int width, const int height) {
+        return {SettingColumnX(width, 0) + 5, SettingsTop(height) + SettingRows * SettingRowHeight + 16,
+                SettingColumnWidth(width) - 10, 38};
+    }
     /// @brief Bouton d'un préréglage.
     [[nodiscard]] UiRect PresetButton(const int width, const int height, const int index) {
         return {width / 2 - 316 + index * 216, SettingsTop(height) + SettingRows * SettingRowHeight + 16,

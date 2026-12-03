@@ -24,6 +24,11 @@ namespace {
     /// @brief Part des prairies qui devient forêt, en %, juste sous les marais en humidité.
     constexpr std::size_t ForestShare{25};
 
+    /// @brief Part de l'altitude qui déplace la côte d'une île : les hauteurs avancent en caps, les creux forment des baies.
+    constexpr double CoastRoughness{0.7};
+    /// @brief De combien l'altitude baisse du centre d'une île vers ses bords : les montagnes se trouvent au milieu.
+    constexpr double CentralRise{0.55};
+
     /// @brief Courbe douce de 0 à 1, plate aux extrémités : elle évite les cassures entre deux valeurs.
     double Smooth(const double t) { return t * t * (3.0 - 2.0 * t); }
 
@@ -200,9 +205,59 @@ namespace {
         double connectedShare;
     };
 
+    /// @brief Choisit les cases de la mer autour d'une île et abaisse l'altitude vers les bords.
+    ///
+    /// L'éloignement du centre suit une forme entre l'ellipse et le rectangle, pour que l'île remplisse la carte ; l'altitude le déplace, ce qui découpe la côte. Rien n'est tiré au sort de plus.
+    /// @param width Nombre de colonnes.
+    /// @param height Nombre de lignes.
+    /// @param altitude Altitude de chaque case, ligne par ligne ; abaissée vers les bords.
+    /// @return Vrai pour chaque case de la mer : tout le bord, puis les cases les plus au large jusqu'à ecosim::IslandSeaPercent.
+    std::vector<bool> ShapeIsland(const int width, const int height, std::vector<double>& altitude) {
+        const std::size_t count = altitude.size();
+        std::vector<double> offshore(count);
+        std::size_t border = 0;
+        const double mean = std::accumulate(altitude.begin(), altitude.end(), 0.0) / static_cast<double>(count);
+        for (std::size_t i = 0; i < count; ++i) {
+            const int x = static_cast<int>(i % width);
+            const int y = static_cast<int>(i / width);
+            // De 0 au centre à 1 au milieu d'un bord.
+            const double across = std::abs((x + 0.5) / width * 2.0 - 1.0);
+            const double down = std::abs((y + 0.5) / height * 2.0 - 1.0);
+            const double distance = std::pow(std::pow(across, 2.5) + std::pow(down, 2.5), 1.0 / 2.5);
+            const bool edge = x == 0 || y == 0 || x == width - 1 || y == height - 1;
+            border += edge;
+            offshore[i] = edge ? 10.0 : distance - CoastRoughness * (altitude[i] - mean);
+            altitude[i] -= CentralRise * distance * distance;
+        }
+        const std::size_t water = std::max(border, (count * ecosim::IslandSeaPercent + 50) / 100);
+        const std::vector<std::size_t> inlandFirst = Ascending(offshore);
+        std::vector<bool> sea(count, false);
+        for (std::size_t rank = count - std::min(count, water); rank < count; ++rank) sea[inlandFirst[rank]] = true;
+        return sea;
+    }
+
+    /// @brief L'eau qui touche la mer en fait partie : un lac ouvert sur le large est une baie.
+    void SpreadSea(ecosim::World& world) {
+        std::vector<ecosim::Position> queue;
+        for (int y = 0; y < world.Height(); ++y) {
+            for (int x = 0; x < world.Width(); ++x) {
+                if (world.At({x, y}).IsSea()) queue.push_back({x, y});
+            }
+        }
+        // La liste s'allonge pendant son parcours : elle sert de file d'attente.
+        for (std::size_t next = 0; next < queue.size(); ++next) {
+            for (const ecosim::Position neighbor : world.Neighbors(queue[next])) {
+                ecosim::Cell& cell = world.At(neighbor);
+                if (cell.IsSea() || cell.Ground() != ecosim::Terrain::Eau) continue;
+                cell.MarkSea();
+                queue.push_back(neighbor);
+            }
+        }
+    }
+
     /// @brief Tire deux reliefs et en déduit le terrain et l'herbe de chaque case.
     Draft Sculpt(const int width, const int height, std::mt19937& rng, const int waterPercent,
-                 const int obstaclePercent) {
+                 const int obstaclePercent, const bool island) {
         using ecosim::Cell;
         using ecosim::Position;
         using ecosim::Terrain;
@@ -221,15 +276,23 @@ namespace {
                 : static_cast<int>(rank * Cell::MaxVegetation / (count - 1));
             world.At(cellAt(dryToWet[rank])) = Cell{Terrain::Prairie, vegetation};
         }
-        // Les cases les plus basses sont noyées, les plus hautes sont des obstacles.
-        const std::vector<std::size_t> lowToHigh = Ascending(altitude);
-        const std::size_t water = (count * waterPercent + 50) / 100;
-        const std::size_t obstacles = std::min(count - water, (count * obstaclePercent + 50) / 100);
+        const std::vector<bool> sea = island ? ShapeIsland(width, height, altitude) : std::vector<bool>(count, false);
+        // Les cases de terre les plus basses sont noyées, les plus hautes sont des obstacles.
+        std::vector<std::size_t> lowToHigh = Ascending(altitude);
+        std::erase_if(lowToHigh, [&sea](const std::size_t index) { return sea[index]; });
+        const std::size_t land = lowToHigh.size();
+        const std::size_t water = (land * waterPercent + 50) / 100;
+        const std::size_t obstacles = std::min(land - water, (land * obstaclePercent + 50) / 100);
         for (std::size_t i = 0; i < water; ++i) {
             world.At(cellAt(lowToHigh[i])) = Cell{Terrain::Eau};
         }
-        for (std::size_t i = count - obstacles; i < count; ++i) {
+        for (std::size_t i = land - obstacles; i < land; ++i) {
             world.At(cellAt(lowToHigh[i])) = Cell{Terrain::Obstacle};
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            if (!sea[i]) continue;
+            world.At(cellAt(i)) = Cell{Terrain::Eau};
+            world.At(cellAt(i)).MarkSea();
         }
         const double share = LargestShare(world);
         return {std::move(world), std::move(altitude), std::move(humidity), share};
@@ -250,6 +313,10 @@ namespace ecosim {
     void Cell::SetZone(const Biome value) noexcept { zone = value; }
     bool Cell::IsBurning() const noexcept { return burning > 0; }
     bool Cell::IsScorched() const noexcept { return ash > 0; }
+    bool Cell::IsSea() const noexcept { return sea; }
+    void Cell::MarkSea() noexcept {
+        if (terrain == Terrain::Eau) sea = true;
+    }
 
     void Cell::Ignite() noexcept {
         if (!IsAccessible()) return;
@@ -306,6 +373,17 @@ namespace ecosim {
             if (IsInside(neighbor)) result.push_back(neighbor);
         }
         return result;
+    }
+
+    bool World::IsIsland() const noexcept { return cells.front().IsSea(); }
+
+    bool World::IsCoast(const Position position) const {
+        if (At(position).Ground() == Terrain::Eau) return false;
+        constexpr std::array<Position, 4> offsets{{{0, -1}, {0, 1}, {-1, 0}, {1, 0}}};
+        return std::ranges::any_of(offsets, [this, position](const Position offset) {
+            const Position next{position.x + offset.x, position.y + offset.y};
+            return IsInside(next) && At(next).Ground() == Terrain::Eau;
+        });
     }
 
     int World::ValidDimension(const int value) {
@@ -373,7 +451,7 @@ namespace ecosim {
 
     World GenerateRandomWorld(const int width, const int height, std::mt19937& rng,
                               const int waterPercent, const int obstaclePercent,
-                              const int reliefLevels, const bool biomes) {
+                              const int reliefLevels, const bool biomes, const bool island) {
         if (waterPercent < 0 || obstaclePercent < 0 || waterPercent + obstaclePercent > 100) {
             throw std::invalid_argument{"Proportions de terrain invalides"};
         }
@@ -382,11 +460,12 @@ namespace ecosim {
         }
         std::optional<Draft> best;
         for (int attempt = 0; attempt < MaxAttempts; ++attempt) {
-            Draft draft = Sculpt(width, height, rng, waterPercent, obstaclePercent);
+            Draft draft = Sculpt(width, height, rng, waterPercent, obstaclePercent, island);
             if (!best || draft.connectedShare > best->connectedShare) best = std::move(draft);
             if (best->connectedShare >= ConnectedShare) break;
         }
         FillIsolatedPrairies(best->world, best->altitude, waterPercent, obstaclePercent);
+        if (island) SpreadSea(best->world);
         // En dernier : le terrain ne changera plus.
         RaiseLand(best->world, best->altitude, reliefLevels);
         if (biomes) PlaceBiomes(best->world, best->humidity);

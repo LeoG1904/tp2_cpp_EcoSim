@@ -117,6 +117,8 @@ namespace ecosim {
         return std::format("Naissances : {} %", EffectsOf(season).birthPercent);
     }
 
+    std::string IslandButtonLabel(const bool enabled) { return enabled ? "Île : activée" : "Île : coupée"; }
+
     std::string BiomeButtonLabel(const bool enabled) { return enabled ? "Biomes : activés" : "Biomes : coupés"; }
 
     std::string BiomeSummary(const bool enabled) {

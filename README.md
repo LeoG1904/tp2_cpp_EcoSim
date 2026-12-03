@@ -30,30 +30,30 @@ Les boutons situés sous les colonnes remplacent tous les réglages. Chaque vale
 
 | Préréglage | Ce qui change par rapport aux valeurs par défaut | Comportement observé (carte 42 × 26) |
 | --- | --- | --- |
-| **Équilibre** | Repousse de la végétation 2, fuite des cerfs 50 % et des lapins 75 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations dans **68,5 %** des cas (400 cartes, de 64 à 71 % selon la série de 100). À 1000 générations, elles ne sont plus toutes là que dans 16,5 % des cas (200 cartes) |
-| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 250 générations. La moitié des extinctions a lieu avant la génération 104 environ pour les lapins et 159 pour les cerfs, qui dépensent peu d'énergie. La faim cause 86 % des morts chez les cerfs et 74 % chez les lapins |
-| **Invasion** | Beaucoup plus de loups au départ (une case sur onze), aucune fuite, meute 3 | Sur 100 cartes, la moitié des extinctions a lieu avant la génération 12 environ pour les cerfs comme pour les lapins, par capture. À la génération 100, il ne reste ni cerf ni lapin dans 99 simulations sur 100 |
+| **Équilibre** | Repousse de la végétation 2, fuite des cerfs 50 % et des lapins 75 %, ni meute ni flair | Les quatre espèces sont encore présentes à 400 générations dans **83,2 %** des cas (400 cartes, de 82 à 85 % selon la série de 100). À 1000 générations, elles ne sont plus toutes là que dans 35 % des cas (200 cartes) |
+| **Famine** | Aucune repousse, un seul loup et un seul renard | Sur 100 cartes, plus aucun cerf ni lapin à 250 générations. La moitié des extinctions a lieu avant la génération 92 environ pour les lapins et 142 pour les cerfs, qui dépensent peu d'énergie. La faim cause 89 % des morts chez les cerfs et 79 % chez les lapins |
+| **Invasion** | Beaucoup plus de loups au départ (une case sur onze), aucune fuite, meute 3 | Sur 100 cartes, la moitié des extinctions a lieu avant la génération 10 environ pour les cerfs comme pour les lapins, par capture. À la génération 100, il ne reste ni cerf ni lapin dans aucune des 100 simulations |
 
 Ces résultats sont des tendances : la carte et les animaux restent tirés au hasard. Les cartes mesurées n'ont pas servi à choisir les valeurs des espèces.
 
-**Les limites de l'Équilibre.** Les espèces qui manquent le plus souvent sont les renards : sur les 400 cartes ci-dessus, ils sont encore là à 400 générations dans 79 % des cas, les loups dans 90 %, les cerfs dans 93 % et les lapins dans 99 %. Sur 100 autres cartes, les quatre espèces sont là à 400 générations dans 68 % des cas sans [génétique](#génétique) et dans 90 % sans [soif](#soif). Au-delà de 400 générations, l'équilibre se défait peu à peu : à 1000 générations, sur 200 cartes, il reste des cerfs sur 70, des lapins sur 192, des loups sur 145 et des renards sur 93.
+**Les limites de l'Équilibre.** Les espèces qui manquent le plus souvent sont les renards : sur les 400 cartes ci-dessus, ils sont encore là à 400 générations dans 90 % des cas, les cerfs dans 94 %, les loups dans 95 % et les lapins dans 100 %. Sur 100 autres cartes, les quatre espèces sont là à 400 générations dans 78 % des cas sans [génétique](#génétique) et dans 90 % sans [soif](#soif). Au-delà de 400 générations, l'équilibre se défait peu à peu : à 1000 générations, sur 200 cartes, il reste des cerfs sur 98, des lapins sur 199, des loups sur 166 et des renards sur 145.
 
 **Les préréglages dépendent de la taille.** « Équilibre » a été réglé pour une carte d'environ 42 × 26 :
 
 | Taille | Les quatre espèces à 400 générations | Plus aucun cerf ni lapin |
 | --- | --- | --- |
-| 10 × 10 | 0 % (200 cartes) | 78,5 % |
-| 20 × 14 | 4,5 % (200 cartes) | 8,5 % |
-| 30 × 20 | 30 % (200 cartes) | 1 % |
-| 42 × 26 | 68,5 % (400 cartes) | 0 % |
-| 48 × 27 | 76,5 % (200 cartes) | 0 % |
+| 10 × 10 | 0 % (200 cartes) | 85 % |
+| 20 × 14 | 11,5 % (200 cartes) | 1,5 % |
+| 30 × 20 | 51 % (200 cartes) | 0 % |
+| 42 × 26 | 83,2 % (400 cartes) | 0 % |
+| 48 × 27 | 91,5 % (200 cartes) | 0 % |
 | 80 × 45 | 100 % (40 cartes) | 0 % |
 
 « Famine » et « Invasion » gardent leur effet aux tailles mesurées (10 × 10, 20 × 14, 48 × 27 et 80 × 45) : à la fin de l'observation (250 générations pour « Famine », 100 pour « Invasion »), il ne reste ni cerf ni lapin dans aucune des 40 simulations de chaque taille. Au-delà de 80 × 45, aucun préréglage n'a été mesuré.
 
 | Colonne | Réglages |
 | --- | --- |
-| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 8 paliers, 8 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)). Les boutons [Saisons](#saisons), [Biomes](#biomes) et [Workers](#workers) sont à part |
+| Terrain | Bouton [Île](#une-île) (activée au départ), part d'eau (0 à 50 %) et d'obstacles (0 à 40 %), comptées sur la terre quand la carte est une île, [relief](#relief) (0 à 8 paliers, 8 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)). Les boutons [Saisons](#saisons), [Biomes](#biomes) et [Workers](#workers) sont à part |
 | Cerfs et lapins | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), chance de fuir (0 à 100 %) |
 | Loups | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), esprit de meute (0 à 4) |
 | Renards | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), flair (0 à 4) |
@@ -464,9 +464,28 @@ La carte est construite par **bruit de valeur** : des valeurs sont tirées au so
 | **Altitude** | Les cases les plus basses deviennent de l'**eau**, les plus hautes des **obstacles**, selon les parts réglées à l'accueil. |
 | **Humidité** | La **végétation de départ** : des régions riches et des régions pauvres. Toutes les quantités de 0 à 100 sont réparties à parts égales. Quand les [biomes](#biomes) sont activés, elle les place aussi. |
 
-**Aucune prairie n'est isolée.** Seule la plus grande zone de prairies reliées par un côté est gardée ; les autres poches deviennent de l'eau (si elles sont basses) ou des obstacles. Si la plus grande zone réunit moins de 95 % des prairies, d'autres reliefs sont essayés, 20 au maximum, et le moins morcelé est gardé. Les parts finales peuvent donc dépasser un peu les réglages : sur 1000 cartes de 42 × 26, la correction a retiré au plus 4 % de la carte pour les réglages (10 %, 10 %), (25 %, 20 %) et (30 %, 0 %), et au plus 8 % pour (50 %, 40 %), où il reste alors très peu de prairie. Un terrain réglé à 0 % n'est jamais ajouté.
+**Aucune prairie n'est isolée.** Seule la plus grande zone de prairies reliées par un côté est gardée ; les autres poches deviennent de l'eau (si elles sont basses) ou des obstacles. Si la plus grande zone réunit moins de 95 % des prairies, d'autres reliefs sont essayés, 20 au maximum, et le moins morcelé est gardé. Les parts finales peuvent donc dépasser un peu les réglages : sur 1000 cartes de 42 × 26, la correction a retiré au plus 3 % de la carte pour les réglages (10 %, 10 %), (25 %, 20 %) et (30 %, 0 %), et au plus 6 % pour (50 %, 40 %), où il reste alors très peu de prairie (sans [île](#une-île) : 4 % et 8 %). Un terrain réglé à 0 % n'est jamais ajouté.
 
 La même graine redonne la même carte.
+
+### Une île
+
+La carte est **au départ une île** entourée par la mer, préréglages compris. Le bouton **Île** de l'accueil, sous la colonne **Terrain**, la coupe ou la rétablit ; **Valeurs par défaut** et le choix d'un préréglage la rétablissent.
+
+- **La côte :** la mer occupe tout le bord, puis les cases les plus au large, jusqu'à **28 %** de la carte au moins. La distance au centre est brouillée par l'altitude : la côte a des caps et des baies, différents d'une graine à l'autre. Sur 100 cartes de 42 × 26 (10 % d'eau), la mer occupe de 31 à 37 % de la carte, 35 % au milieu.
+- **L'intérieur :** l'altitude baisse vers les bords, ce qui place les montagnes plutôt au centre. Les parts d'**eau** (des lacs) et d'**obstacles** réglées à l'accueil portent sur la terre. Un lac ouvert sur la mer en fait partie : c'est une baie.
+- **Pour la simulation :** la mer est de l'eau comme une autre. Les animaux n'y vont pas et [boivent](#soif) depuis les côtes. Il reste moins de terre que sans île, avec le même nombre d'animaux au départ.
+- **Même hasard :** avec ou sans île, une graine tire les mêmes reliefs et place la suite du hasard au même endroit ; les terrains, eux, diffèrent.
+- **À l'écran :** la mer a le [dessin de toute l'eau](#dessin-de-leau). En 2D, elle continue jusqu'aux bords de la fenêtre ; en 3D, elle se confond avec celle du [décor](#vue-3d). Le panneau d'une case dit **Mer**, et **Eau** pour un lac.
+
+### Dessin de l'eau
+
+La mer, les lacs et l'eau créée par la [Source](#la-source) ont le **même dessin**, avec ou sans île.
+
+- **En 3D :** ni dalle ni quadrillage. Des hauts-fonds de plus en plus clairs et une **écume** qui va et vient longent la terre. L'eau d'une source sur une hauteur reste à sa hauteur, avec les mêmes teintes et la même écume. Les couleurs de l'eau suivent la [saison](#saisons).
+- **En 2D :** pas de quadrillage ; l'eau est plus claire le long de la terre et plus foncée au large.
+- **Plages :** une terre basse (paliers 0 et 1) au bord de l'eau a du sable ; plus haute, son bord est une falaise en 3D.
+- **Case choisie :** une case d'eau est entourée d'un cadre blanc qui laisse voir l'eau.
 
 ## Relief
 
@@ -483,11 +502,11 @@ La carte n'est pas plate : chaque case a une **hauteur**, comptée en paliers. L
 
 Avec 0, la carte est plate : la simulation et le dessin sont ceux d'une carte sans relief.
 
-**Survie sur les montagnes** (24 cartes de 42 × 26 avec « Équilibre », suivies 200 générations) : aucune espèce ne s'éteint avec 3 paliers ; avec 8, les loups disparaissent sur 1 carte et les renards sur 2. La population médiane reste comparable.
+**Survie sur les montagnes** (100 cartes de 42 × 26 avec « Équilibre », suivies 200 générations) : sur des [îles](#une-île), aucune espèce ne s'éteint, avec 3 paliers comme avec 8 ; la population médiane est un peu plus faible avec 8 (environ 1 020 animaux contre 1 090). Sans île, avec 8 paliers, les loups disparaissent sur 4 cartes et les renards sur 9 (2 et 4 avec 3 paliers).
 
 ## Vue 2D
 
-Au départ, la carte tient entière à l'écran, centrée, avec des cases carrées aussi grandes que possible. Des bandes sombres apparaissent si ses proportions diffèrent de celles de l'écran. La molette zoome jusqu'à des cases de 80 pixels, ou davantage si la vue d'ensemble les montre déjà plus grandes. Quand les cases mesurent moins de 4 pixels, le sol est dessiné pixel par pixel, sans quadrillage, et les animaux les plus petits deviennent des points. Le zoom est conservé avec **Recommencer** tant que la taille ne change pas.
+Au départ, la carte tient entière à l'écran, centrée, avec des cases carrées aussi grandes que possible. Si ses proportions diffèrent de celles de l'écran, la mer d'une [île](#une-île) continue jusqu'aux bords ; sans île, des bandes sombres apparaissent. La molette zoome jusqu'à des cases de 80 pixels, ou davantage si la vue d'ensemble les montre déjà plus grandes. Quand les cases mesurent moins de 4 pixels, le sol est dessiné pixel par pixel, sans quadrillage, et les animaux les plus petits deviennent des points. Le zoom est conservé avec **Recommencer** tant que la taille ne change pas.
 
 ## Déplacements
 
@@ -543,19 +562,19 @@ En plus de son énergie, chaque animal a de l'**eau**, de 0 à 100. Il en perd �
 - **Pas de petits :** un animal assoiffé **ne se reproduit pas** : il ne cherche pas de partenaire et ne peut pas être choisi. La soif est jugée au moment où le couple se forme, comme l'âge et l'énergie.
 - **Boire :** il suffit de passer sur une **berge**, une prairie qui touche l'eau par un côté. La jauge revient aussitôt à 100.
 - **Trouver l'eau :** à la création de la simulation, le chemin vers la berge la plus proche est calculé depuis chaque prairie (`WaterRoutes`). Un animal assoiffé le suit : il connaît son territoire, même sans voir l'eau, et contourne les obstacles. Ce calcul n'est refait que lorsqu'une [source](#la-source) change le terrain.
-- **Sans eau accessible :** la soif reste active. Quand aucune prairie ne touche l'eau (par exemple avec 0 % d'eau), personne ne peut boire. Un animal placé au départ meurt au plus tard après 34 générations pour un cerf et 50 pour les autres. Il ne peut se reproduire que tant qu'il n'a pas soif (moins de 14 générations pour un cerf, 20 pour les autres), et ses petits, assoiffés de naissance, ne se reproduisent jamais. Toutes les espèces s'éteignent donc : sur 100 cartes de 42 × 26 sans eau, avec les réglages de départ, il ne restait aucun animal à la génération 50. Pour une carte sans eau où les animaux vivent normalement, réglez la soif à 0.
+- **Sans eau accessible :** la soif reste active. Quand aucune prairie ne touche l'eau (une carte sans [île](#une-île) avec 0 % d'eau ; une île a toujours la mer), personne ne peut boire. Un animal placé au départ meurt au plus tard après 34 générations pour un cerf et 50 pour les autres. Il ne peut se reproduire que tant qu'il n'a pas soif (moins de 14 générations pour un cerf, 20 pour les autres), et ses petits, assoiffés de naissance, ne se reproduisent jamais. Toutes les espèces s'éteignent donc : sur 100 cartes de 42 × 26 sans île ni eau, avec les réglages de départ, il ne restait aucun animal à la génération 50. Pour une carte sans eau où les animaux vivent normalement, réglez la soif à 0.
 - **Suivi :** le panneau d'une case donne l'eau de chaque animal, et les courbes comptent les **morts de soif**.
 
-Sur 100 cartes générées avec 10 % d'eau, la moitié des prairies sont à 5 pas au plus d'une berge, 90 % à 13 pas au plus et 99 % à 22 pas au plus, quelle que soit la taille de la carte (42 × 26 à 200 × 200). Avec 3 % d'eau, ces distances passent à 9, 20 et 31 pas.
+Sur 100 îles de 42 × 26 avec 10 % de lacs, la moitié des prairies sont à 2 pas au plus d'une berge, 90 % à 6 pas au plus et 99 % à 10 pas au plus : la mer n'est jamais loin. Sur une île de 200 × 200, l'intérieur s'en éloigne : 3, 11 et 21 pas. Sans [île](#une-île), les distances sont de 5, 13 et 22 pas, quelle que soit la taille (42 × 26 à 200 × 200).
 
-**Effet observé** (100 cartes de 42 × 26, 400 générations, réglages de départ, génétique coupée) : la soif cause moins de 1 % des morts, mais elle change le déroulement, car les animaux assoiffés quittent leur repas ou leur chasse et se retrouvent au bord de l'eau.
+**Effet observé** (100 cartes de 42 × 26, 400 générations, réglages de départ, génétique coupée) : sur des îles, la soif ne cause presque aucune mort (moins de 0,01 %), mais elle change le déroulement, car les animaux assoiffés quittent leur repas ou leur chasse et se retrouvent au bord de l'eau.
 
 | Espèce encore présente | Sans soif | Avec soif |
 | --- | --- | --- |
-| Cerfs | 81 | 64 |
-| Lapins | 59 | 39 |
-| Loups | 94 | 54 |
-| Renards | 28 | 7 |
+| Cerfs | 74 | 73 |
+| Lapins | 28 | 44 |
+| Loups | 74 | 66 |
+| Renards | 7 | 6 |
 
 ## Saisons
 
@@ -681,16 +700,16 @@ Sur 100 cartes de 42 × 26, réglages de départ, moyenne des gènes à 400 gén
 
 | Espèce (cartes retenues) | Vitesse | Vue | Taille |
 | --- | --- | --- | --- |
-| Lapins (48) | **106,1 %** (43) | **97,7 %** (14) | **90,8 %** (5) |
-| Cerfs (70) | **103,0 %** (54) | 99,6 % (31) | **97,6 %** (19) |
-| Loups (37) | 99,4 % (17) | 100,2 % (17) | 99,7 % (17) |
-| Renards (4) | trop peu de cartes | | |
+| Lapins (42) | **106,8 %** (34) | 97,6 % (17) | **89,0 %** (7) |
+| Cerfs (70) | **101,7 %** (45) | 100,5 % (37) | **95,9 %** (15) |
+| Loups (40) | 101,6 % (23) | **102,3 %** (29) | **98,3 %** (12) |
+| Renards (8) | trop peu de cartes | | |
 
-- **Les herbivores évoluent** : ils deviennent plus rapides et plus petits, et les lapins voient aussi un peu moins loin. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,7 % à 100 générations, 96,1 % à 200 et 90,8 % à 400.
-- **Les loups** ne montrent pas de tendance nette, et les **renards** survivent trop rarement pour conclure.
+- **Les herbivores évoluent** : ils deviennent plus rapides et plus petits. L'écart grandit avec le temps : chez les lapins, la taille moyenne vaut 98,8 % à 100 générations, 94,1 % à 200 et 89,0 % à 400.
+- **Les loups** ont une tendance plus faible : ils voient un peu plus loin et sont un peu plus petits. Les **renards** survivent trop rarement pour conclure.
 - **Pourquoi la petite taille ?** Elle coûte moins d'énergie et permet de se reproduire avec moins, ce qui l'avantage probablement ; la part de chaque cause n'a pas été mesurée.
 - **Une partie peut s'écarter de la tendance :** sur une seule carte, le hasard compte beaucoup, surtout pour une petite population.
-- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 64 et 77, lapins 39 et 48, loups 54 et 60, renards 7 et 8).
+- **Survie :** à 400 générations, la génétique change peu le nombre de cartes où chaque espèce survit (génétique coupée, puis activée : cerfs 73 et 74, lapins 44 et 42, loups 66 et 61, renards 6 et 13).
 
 ## Mâles et femelles à l'écran
 
@@ -764,12 +783,16 @@ Sur la carte, le bouton **Vue 3D** change l'affichage sans toucher à la simulat
 
 Les obstacles sont des blocs, les cerfs des modèles jaunes, les lapins de petits modèles clairs, les loups des modèles rouges plus hauts et les renards de petits modèles violets (avec des détails selon le [sexe](#mâles-et-femelles-à-lécran)), orientés dans le sens du déplacement. La couleur des prairies suit la végétation. Avec les [biomes](#biomes), une case de forêt porte un arbre à la place des touffes, et une case de marais une flaque. Des touffes d'herbe poussent sur les autres prairies : une case rase (végétation inférieure à 5) n'en a pas, puis leur nombre (jusqu'à cinq) et leur hauteur augmentent avec la végétation. Elles raccourcissent quand un cerf ou un lapin broute et repoussent au fil des générations. Avec la repousse par défaut de 1 par génération, la croissance est progressive ; le réglage **Repousse végétation** l'accélère. La vue choisie est conservée après **Recommencer** et le retour au menu ; la position de la caméra aussi, tant que la taille de la carte ne change pas.
 
-**Décor.** En 3D, la carte est une **île** : un socle de terre et de roche, entouré de hauts-fonds, d'écume et d'une mer à vaguelettes. Au loin, un ciel porte un soleil et des **nuages qui dérivent**.
+**Décor.** En 3D, la carte est entourée d'une mer à vaguelettes jusqu'à l'horizon. Au loin, un ciel porte un soleil et des **nuages qui dérivent**.
+
+- **Eau de la carte :** la mer et les lacs sont dessinés avec le décor, de la [même façon](#dessin-de-leau).
+- **Sur une [île](#une-île) :** la mer de la carte se prolonge dans celle du décor.
+- **Sans île :** la carte est posée sur un socle de terre et de roche, entouré de hauts-fonds et d'écume.
 
 - **Saisons :** le ciel, le soleil et la mer en suivent les couleurs ; sans [saisons](#saisons), c'est un beau jour.
 - **Horizon :** il reste derrière la carte. La vue de départ n'en montre qu'une bande ; penchez la caméra (clic droit, vers le bas) pour voir plus de ciel. Vue de près ou de dessus, il ne reste que la mer. Le soleil se découvre en tournant.
 - **Mouvement :** l'eau et les nuages suivent le temps réel, pause comprise.
-- **Sans effet sur la partie :** le décor n'est que du dessin. Il ne lit ni les cases ni les animaux, et la simulation ne le connaît pas. La vue 2D n'en a pas.
+- **Sans effet sur la partie :** le décor n'est que du dessin. Il ne lit que la taille de la carte et la place de son eau, pas les animaux, et la simulation ne le connaît pas. La vue 2D n'a ni ciel ni vagues.
 
 Limites de cette première version : la scène est construite par le processeur, et ses polygones sont remplis par la carte graphique avec Direct3D 11 (ou par GDI si elle n'est pas utilisable), sans textures ni éclairage dynamique. En 3D, les modèles d'animaux proches peuvent encore se chevaucher ; le panneau d'une case donne les effectifs réels. La caméra vise toujours le centre de la carte et reste au-dessus des plus hauts sommets, même zoomée et penchée à fond. La sélection vise le dessus ou le flanc d'une case, mais ignore les blocs : cliquer sur le haut d'un obstacle peut choisir la case située derrière. Avec du relief, un animal qui touche le bord d'une marche peut paraître légèrement coupé par elle ou passer devant.
 

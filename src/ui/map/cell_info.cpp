@@ -11,7 +11,7 @@ namespace {
     /// @brief Le nom français d'une case : son terrain, ou le biome d'une prairie et la marque du feu.
     std::string PlaceName(const ecosim::Cell& cell) {
         switch (cell.Ground()) {
-            case ecosim::Terrain::Eau: return "Eau";
+            case ecosim::Terrain::Eau: return cell.IsSea() ? "Mer" : "Eau";
             case ecosim::Terrain::Obstacle: return "Obstacle";
             case ecosim::Terrain::Prairie: break;
         }

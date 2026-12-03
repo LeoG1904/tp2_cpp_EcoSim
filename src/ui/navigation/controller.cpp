@@ -203,6 +203,10 @@ namespace ecosim {
             settings.workersEnabled = !settings.workersEnabled;
             return UiAction::None;
         }
+        if (IslandButton(width, height).Contains(mouse.x, mouse.y)) {
+            settings.islandEnabled = !settings.islandEnabled;
+            return UiAction::None;
+        }
         if (BiomeButton(width, height).Contains(mouse.x, mouse.y)) {
             settings.biomesEnabled = !settings.biomesEnabled;
             return UiAction::None;

@@ -61,6 +61,9 @@ export namespace ecosim {
     /// @brief L'effet d'une saison sur les naissances, par exemple « Naissances : 150 % ».
     /// @ingroup interface
     [[nodiscard]] std::string SeasonBirthLabel(Season season);
+    /// @brief Le texte du bouton de l'île : « Île : activée » ou « Île : coupée ».
+    /// @ingroup interface
+    [[nodiscard]] std::string IslandButtonLabel(bool enabled);
     /// @brief Le texte du bouton des biomes : « Biomes : coupés » ou « Biomes : activés ».
     /// @ingroup interface
     [[nodiscard]] std::string BiomeButtonLabel(bool enabled);

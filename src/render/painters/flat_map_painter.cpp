@@ -20,7 +20,7 @@ namespace {
     /// @brief Couleur d'une case sans tenir compte de sa hauteur, selon le terrain, l'herbe, le biome et la saison.
     ecosim::Color TerrainColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
-            case ecosim::Terrain::Eau: return {60, 120, 200};
+            case ecosim::Terrain::Eau: return ecosim::DeepWater;
             // Un rocher reste de la roche, même au sommet : sa neige est un signe posé dessus (DrawZoneMark).
             case ecosim::Terrain::Obstacle:
                 return ecosim::SummitTint({90, 90, 90}, std::min(cell.Elevation(), ecosim::SnowLevel - 1));
@@ -33,9 +33,47 @@ namespace {
         return ecosim::FireTint(ecosim::SummitTint(ground, cell.Elevation()), cell.IsBurning(), cell.IsScorched());
     }
 
-    /// @brief Couleur d'une case en 2D : son terrain et sa saison, éclaircis selon son palier.
-    ecosim::Color ColorOf(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
+    /// @brief Les quatre côtés d'une case.
+    constexpr std::array<ecosim::Position, 4> Sides{{{0, -1}, {0, 1}, {-1, 0}, {1, 0}}};
+
+    /// @brief Vrai si la case voisine de ce côté existe et est de l'eau, ou n'en est pas, selon ce qui est demandé.
+    bool Neighbor(const ecosim::World& world, const ecosim::Position cell, const ecosim::Position side, const bool water) {
+        const ecosim::Position next{cell.x + side.x, cell.y + side.y};
+        return world.IsInside(next) && (world.At(next).Ground() == ecosim::Terrain::Eau) == water;
+    }
+
+    /// @brief Couleur d'une case en 2D : son terrain et sa saison, éclaircis selon son palier. Toute l'eau (mer, lac ou source) a les mêmes teintes, quel que soit son palier : plus claire le long de la terre.
+    ecosim::Color ColorOf(const ecosim::World& world, const ecosim::Position position,
+                          const std::optional<ecosim::Season> season) {
+        const ecosim::Cell& cell = world.At(position);
+        if (cell.Ground() == ecosim::Terrain::Eau) {
+            const bool shallow = std::ranges::any_of(Sides, [&](const ecosim::Position side) {
+                return Neighbor(world, position, side, false);
+            });
+            return shallow ? ecosim::ShallowWater : ecosim::DeepWater;
+        }
         return ecosim::LevelTint(TerrainColor(cell, season), cell.Elevation());
+    }
+
+    /// @brief Dessine le sable d'une case basse au bord de l'eau, le long de chaque côté qui la touche.
+    void DrawBeach(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::Position cell,
+                   const ecosim::UiRect area, const std::optional<ecosim::Season> season) {
+        const ecosim::Cell& here = world.At(cell);
+        if (!here.IsAccessible() || here.Elevation() > ecosim::BeachLevel || area.width < 3) return;
+        const ecosim::Color sand = ecosim::LevelTint(ecosim::SeasonTint(ecosim::BeachSand, season), here.Elevation());
+        const int thickness = std::max(1, area.width / 4);
+        for (const ecosim::Position side : Sides) {
+            if (!Neighbor(world, cell, side, true)) continue;
+            ecosim::UiRect strip = area;
+            if (side.x != 0) {
+                strip.width = thickness;
+                if (side.x > 0) strip.x = area.x + area.width - thickness;
+            } else {
+                strip.height = thickness;
+                if (side.y > 0) strip.y = area.y + area.height - thickness;
+            }
+            canvas.Fill(strip, sand);
+        }
     }
 
     /// @brief Dessine l'ombre au pied d'une case plus haute, à l'intérieur de la case basse.
@@ -49,7 +87,7 @@ namespace {
         const int elevation = world.At(cell).Elevation();
         const int thickness = std::max(1, area.width / 9);
         // La couleur de la case assombrie : une ombre, et non un mur.
-        const ecosim::Color base = ColorOf(world.At(cell), season);
+        const ecosim::Color base = ColorOf(world, cell, season);
         const ecosim::Color shade{base.red * 3 / 5, base.green * 3 / 5, base.blue * 3 / 5};
         for (const ecosim::Position neighbor : world.Neighbors(cell)) {
             if (world.At(neighbor).Elevation() <= elevation) continue;
@@ -109,12 +147,18 @@ namespace {
         }
     }
 
-    /// @brief Dessine une case : sa couleur, puis les ombres de ses voisines plus hautes. Rien ne dépasse de son rectangle.
+    /// @brief Dessine une case : sa couleur, sa plage, puis les ombres de ses voisines plus hautes. Rien ne dépasse de sa place sur la grille.
     void DrawCell(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view,
                   const ecosim::Position cell, const std::optional<ecosim::Season> season) {
-        const ecosim::UiRect area = CellArea(view, cell);
-        canvas.Fill(area, ColorOf(world.At(cell), season));
+        ecosim::UiRect area = CellArea(view, cell);
+        // L'eau n'a pas de quadrillage : elle remplit aussi le pixel qui sépare les cases.
+        if (world.At(cell).Ground() == ecosim::Terrain::Eau) {
+            ++area.width;
+            ++area.height;
+        }
+        canvas.Fill(area, ColorOf(world, cell, season));
         DrawZoneMark(canvas, world.At(cell), area, season);
+        DrawBeach(canvas, world, cell, area, season);
         DrawSlopeShadows(canvas, world, cell, area, season);
     }
 
@@ -142,7 +186,7 @@ namespace {
             for (int x = 0; x < wide; ++x) {
                 const auto cell = view.PickCell({left + x, top + y});
                 if (!cell) continue;
-                const ecosim::Color color = ColorOf(world.At(*cell), season);
+                const ecosim::Color color = ColorOf(world, *cell, season);
                 pixels[static_cast<std::size_t>(y) * wide + x] =
                     static_cast<std::uint32_t>(color.red << 16 | color.green << 8 | color.blue);
             }
@@ -218,28 +262,30 @@ namespace ecosim {
         for (int y = read.top; y < read.bottom; ++y) {
             for (int x = read.left; x < read.right; ++x) {
                 const Cell& cell = world.At(Position{x, y});
-                const Color color = ColorOf(cell, season);
-                // L'octet bas résume le relief (bits 0 à 3), le biome (4 et 5) et le feu (6 et 7).
+                const Color color = ColorOf(world, {x, y}, season);
+                // L'octet bas résume le relief (bits 0 à 3), le biome (4 et 5) et le feu (6 et 7) ; le bit 32 dit l'eau.
                 const int shape = cell.Elevation() | static_cast<int>(cell.Zone()) << 4
                                   | static_cast<int>(cell.IsBurning()) << 6 | static_cast<int>(cell.IsScorched()) << 7;
-                current.push_back(static_cast<std::uint32_t>(color.red << 24 | color.green << 16
-                                                             | color.blue << 8 | shape));
+                current.push_back(static_cast<std::uint64_t>(cell.Ground() == Terrain::Eau) << 32
+                                  | static_cast<std::uint32_t>(color.red << 24 | color.green << 16
+                                                               | color.blue << 8 | shape));
             }
         }
         const bool resized = !image || image->Width() != canvas.Width() || image->Height() != canvas.Height();
         bool redrawAll = resized || placed != placement || size != mapSize || current.size() != cells.size();
         // De loin, le sol est une image calculée pixel par pixel : elle se refait en entier.
         const bool farAway = view.CellSize() < SmallestDrawnCell;
-        // Les ombres suivent les paliers des voisines : un palier différent, donc une autre carte, redessine tout.
-        // Le feu n'en fait pas partie : il ne change que sa propre case.
-        constexpr std::uint32_t reliefAndBiome{0x3F};
+        // Les ombres suivent les paliers des voisines et les plages leur eau : un palier différent, donc une autre carte,
+        // ou une case devenue de l'eau (une source) redessine tout. Le feu n'en fait pas partie : il ne change que sa case.
+        constexpr std::uint64_t reliefBiomeAndWater{0x1'0000'003F};
         for (std::size_t i = 0; !redrawAll && i < current.size(); ++i) {
-            const bool otherMap = (current[i] & reliefAndBiome) != (cells[i] & reliefAndBiome);
+            const bool otherMap = (current[i] & reliefBiomeAndWater) != (cells[i] & reliefBiomeAndWater);
             if (current[i] != cells[i] && (farAway || otherMap)) redrawAll = true;
         }
         if (redrawAll) {
             if (resized) image = std::make_unique<Canvas>(nullptr, canvas.Width(), canvas.Height());
-            image->Fill({0, 0, canvas.Width(), canvas.Height()}, {30, 30, 30});
+            // Autour d'une île, la mer continue jusqu'aux bords de l'image.
+            image->Fill({0, 0, canvas.Width(), canvas.Height()}, world.IsIsland() ? DeepWater : Color{30, 30, 30});
             DrawGround(*image, world, view, season);
             placement = placed;
             mapSize = size;

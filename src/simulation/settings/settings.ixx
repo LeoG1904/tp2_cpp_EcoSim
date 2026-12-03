@@ -49,6 +49,8 @@ export namespace ecosim {
         int obstaclePercent{10};
         /// @brief Palier le plus haut de la carte ; 0 donne une carte plate.
         int reliefLevels{8};
+        /// @brief Vrai pour que la carte soit une île entourée par la mer ; les parts d'eau et d'obstacles portent alors sur la terre.
+        bool islandEnabled{true};
         /// @brief Herbe gagnée par prairie à chaque génération.
         int vegetationGrowth{1};
         /// @brief Nombre de générations d'une saison (ecosim::Season) ; 0 sans saisons. Une année fait quatre saisons.

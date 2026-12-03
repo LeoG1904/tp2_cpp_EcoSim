@@ -109,9 +109,9 @@ namespace ecosim {
         std::vector<void*> fonts;
     };
 
-    /// @brief Le fond de la carte 2D gardé d'une image à l'autre : le sol, le quadrillage et les ombres du relief.
+    /// @brief Le fond de la carte 2D gardé d'une image à l'autre : le sol, le quadrillage, l'eau, les plages et les ombres du relief.
     ///
-    /// Quand seules des couleurs changent, seules les cases concernées sont repeintes. Il est redessiné en entier si le zoom, la position, la taille ou un palier change, et à chaque changement quand les cases font moins de 4 pixels. Sans changement, il est seulement recopié.
+    /// Quand seules des couleurs changent, seules les cases concernées sont repeintes. Il est redessiné en entier si le zoom, la position, la taille ou un palier change, si une case devient de l'eau, et à chaque changement quand les cases font moins de 4 pixels. Sans changement, il est seulement recopié.
     /// @ingroup affichage
     class GroundCache {
     public:
@@ -141,10 +141,10 @@ namespace ecosim {
         std::array<double, 3> placement{};
         /// @brief Largeur et hauteur de la carte, en cases, au moment du dessin.
         std::array<int, 2> mapSize{};
-        /// @brief Couleur et palier de chaque case montrée, et de ses voisines pour les ombres.
-        std::vector<std::uint32_t> cells;
+        /// @brief Couleur, palier et eau de chaque case montrée, et de ses voisines pour les ombres et les plages.
+        std::vector<std::uint64_t> cells;
         /// @brief Les mêmes valeurs pour l'image en cours ; gardé pour ne pas réserver de mémoire à chaque image.
-        std::vector<std::uint32_t> current;
+        std::vector<std::uint64_t> current;
     };
 
     /// @brief Dessine l'accueil et ses réglages.
