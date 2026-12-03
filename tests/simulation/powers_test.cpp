@@ -173,3 +173,18 @@ TEST_CASE("Chaque pouvoir a sa portée", "[powers]") {
     REQUIRE(Reaches(GodPower::Rain, {3, 3}, {6.4, 3.5}));
     REQUIRE_FALSE(Reaches(GodPower::Manna, {3, 3}, {6.6, 3.5}));
 }
+
+TEST_CASE("Au bord de la carte aussi, deux foyers ont chacun leur chance", "[powers]") {
+    // La case du milieu a un feu à sa gauche et un à sa droite : 45 % chacun, soit 70 % à eux deux.
+    constexpr int games{2000};
+    int caught = 0;
+    for (int seed = 0; seed < games; ++seed) {
+        World world = Field(5, 1);
+        world.At({0, 0}).Ignite();
+        world.At({2, 0}).Ignite();
+        SpreadFire(world, static_cast<std::uint32_t>(seed), 1);
+        caught += world.At(Position{1, 0}).IsBurning();
+    }
+    REQUIRE(caught > games * 65 / 100);
+    REQUIRE(caught < games * 75 / 100);
+}

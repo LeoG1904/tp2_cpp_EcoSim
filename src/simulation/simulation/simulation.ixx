@@ -14,7 +14,7 @@ export import ecosim.workers;
 export import ecosim.powers;
 
 export namespace ecosim {
-    /// @brief Fait repousser l'herbe de toutes les prairies, pour une génération.
+    /// @brief Fait repousser l'herbe de toutes les prairies qui ne brûlent pas, pour une génération.
     /// @param world Carte à modifier.
     /// @param growth Repousse normale d'une prairie.
     /// @param generation Numéro de la génération calculée : la saison et la part de chaque biome en dépendent.

@@ -208,7 +208,7 @@ namespace ecosim {
             for (int x = read.left; x < read.right; ++x) {
                 const Cell& cell = world.At(Position{x, y});
                 const Color color = ColorOf(cell, season);
-                // L'octet bas résume le relief, le biome et le feu : l'un d'eux changé, la case est à repeindre.
+                // L'octet bas résume le relief (bits 0 à 3), le biome (4 et 5) et le feu (6 et 7).
                 const int shape = cell.Elevation() | static_cast<int>(cell.Zone()) << 4
                                   | static_cast<int>(cell.IsBurning()) << 6 | static_cast<int>(cell.IsScorched()) << 7;
                 current.push_back(static_cast<std::uint32_t>(color.red << 24 | color.green << 16
@@ -220,8 +220,11 @@ namespace ecosim {
         // De loin, le sol est une image calculée pixel par pixel : elle se refait en entier.
         const bool farAway = view.CellSize() < SmallestDrawnCell;
         // Les ombres suivent les paliers des voisines : un palier différent, donc une autre carte, redessine tout.
+        // Le feu n'en fait pas partie : il ne change que sa propre case.
+        constexpr std::uint32_t reliefAndBiome{0x3F};
         for (std::size_t i = 0; !redrawAll && i < current.size(); ++i) {
-            if (current[i] != cells[i] && (farAway || (current[i] & 0xFF) != (cells[i] & 0xFF))) redrawAll = true;
+            const bool otherMap = (current[i] & reliefAndBiome) != (cells[i] & reliefAndBiome);
+            if (current[i] != cells[i] && (farAway || otherMap)) redrawAll = true;
         }
         if (redrawAll) {
             if (resized) image = std::make_unique<Canvas>(nullptr, canvas.Width(), canvas.Height());
@@ -231,7 +234,7 @@ namespace ecosim {
             mapSize = size;
             version = ++lastVersion;
         } else if (current != cells) {
-            // Seules les cases dont la couleur a changé sont repeintes, par-dessus l'ancien fond.
+            // Seules les cases dont la couleur ou le feu a changé sont repeintes, par-dessus l'ancien fond.
             const int wide = read.right - read.left;
             for (int y = visible.top; y < visible.bottom; ++y) {
                 for (int x = visible.left; x < visible.right; ++x) {

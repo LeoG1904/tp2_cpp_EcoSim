@@ -168,7 +168,8 @@ def generate(out):
          ["Démarre ou recommence une partie, revient à l'accueil, met en pause, change la vitesse, "
           "avance d'une seule génération.",
           "Un animal posé à la souris est confié au thread de calcul. Un pouvoir divin lance d'abord "
-          "son animation : AdvanceEffects() le confie au thread au moment de l'impact.",
+          "son animation : AdvanceEffects() le confie au thread au moment de l'impact. La confirmation "
+          "de sortie le fige.",
           "Pendant le test des workers, pause, vitesse, ajouts et pouvoirs sont ignorés : ils "
           "fausseraient la comparaison."]),
         ("clock", "Faire avancer l'horloge", "Application::Advance(), SimulationClock",

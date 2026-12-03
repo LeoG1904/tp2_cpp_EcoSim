@@ -16,6 +16,16 @@ namespace {
     /// @brief La liste des formes d'une image, dans l'ordre de dessin.
     using Sprites = std::vector<EffectSprite>;
 
+    /// @brief Une passe d'un effet dessiné en plusieurs couches, de la plus large à la plus fine.
+    struct Layer {
+        /// @brief Taille de la couche : multiplie l'épaisseur d'un trait ou les dimensions d'une flamme.
+        double scale;
+        /// @brief Couleur.
+        Color color;
+        /// @brief Opacité, de 0 à 1.
+        double opacity;
+    };
+
     /// @brief Un tour complet, en radians.
     constexpr double Turn{2.0 * std::numbers::pi};
 
@@ -131,7 +141,6 @@ namespace {
         const double fade = Unit((0.55 - effect.age) / 0.15);
         const double core = effect.age < 0.32 ? 3.5 : 2.0;
         const std::vector<std::vector<ScreenPoint>> paths = Bolt(effect, ground);
-        struct Layer { double scale; Color color; double opacity; };
         for (const Layer layer : {Layer{7.0, {90, 120, 255}, 0.22}, Layer{3.2, {150, 180, 255}, 0.55},
                                   Layer{1.0, {255, 255, 255}, 1.0}}) {
             for (std::size_t i = 0; i < paths.size(); ++i) {
@@ -377,7 +386,6 @@ namespace {
             const double tall = cell * (i == 1 ? 1.05 : 0.7) * flicker;
             const double wide = cell * (i == 1 ? 0.52 : 0.38);
             const double sway = cell * 0.14 * std::sin(time * 5.0 + phase);
-            struct Layer { double scale; Color color; double opacity; };
             for (const Layer layer : {Layer{1.0, {232, 70, 14}, 0.92}, Layer{0.66, {255, 158, 28}, 0.95},
                                       Layer{0.34, {255, 232, 120}, 1.0}}) {
                 out.push_back({.kind = SpriteKind::Flame, .color = layer.color, .opacity = layer.opacity, .x = x,
@@ -436,7 +444,9 @@ namespace {
     /// @brief Anime le feu de la carte : lueurs au sol d'abord, puis flammes, étincelles et fumées.
     void AddBurning(Sprites& out, const std::pair<std::vector<Site>, std::vector<Site>>& sites, const double time) {
         const auto& [fires, ashes] = sites;
-        const std::size_t stride = 1 + fires.size() / ecosim::MaxAnimatedFires;
+        // Une case sur stride : 1 tant que les feux ne dépassent pas la limite.
+        const std::size_t stride = std::max<std::size_t>(
+            1, (fires.size() + ecosim::MaxAnimatedFires - 1) / ecosim::MaxAnimatedFires);
         const bool detailed = fires.size() <= ecosim::MaxDetailedFires;
         for (std::size_t i = 0; i < fires.size(); i += stride) {
             const Site& site = fires[i];

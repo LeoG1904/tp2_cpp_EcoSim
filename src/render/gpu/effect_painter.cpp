@@ -133,10 +133,12 @@ namespace ecosim {
             96.0f, 96.0f, D2D1_RENDER_TARGET_USAGE_NONE, D2D1_FEATURE_LEVEL_DEFAULT};
         ID2D1DCRenderTarget* made = nullptr;
         if (FAILED(factory->CreateDCRenderTarget(&properties, &made))) return false;
-        target.reset(made);
+        Owned<ID2D1DCRenderTarget> created{made};
         ID2D1SolidColorBrush* brush = nullptr;
-        if (FAILED(target->CreateSolidColorBrush(D2D1_COLOR_F{0.0f, 0.0f, 0.0f, 1.0f}, &brush))) return false;
+        if (FAILED(created->CreateSolidColorBrush(D2D1_COLOR_F{0.0f, 0.0f, 0.0f, 1.0f}, &brush))) return false;
         solid.reset(brush);
+        // La surface n'est gardée qu'avec son pinceau : sinon les deux sont recréés à l'image suivante.
+        target = std::move(created);
         return true;
     }
 

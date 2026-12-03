@@ -95,7 +95,8 @@ namespace ecosim {
                                             shown ? &shown->world : nullptr);
         if (frame.action == UiAction::Quit) return false;
         // Avancées avant l'action : un pouvoir lancé à cette image se dessine à son début.
-        AdvanceEffects(elapsedSeconds);
+        // La confirmation de sortie les fige, comme la simulation : aucun pouvoir n'agit derrière elle.
+        if (!frame.exitDialogOpen) AdvanceEffects(elapsedSeconds);
         Apply(frame);
         if (runner && runner->State().failed) Abandon();
         if (!runner) {

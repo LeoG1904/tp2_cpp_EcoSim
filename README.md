@@ -139,7 +139,7 @@ Un clic à côté du menu déroulé le referme sans agir sur la carte ; les autr
 
 #### Animations
 
-En 2D comme en 3D, chaque pouvoir est animé en temps réel, pause comprise. Il n'y a pas de son.
+En 2D comme en 3D, chaque pouvoir est animé en temps réel, pause comprise. La confirmation de sortie (`Échap`) fige les animations : aucun pouvoir n'agit derrière elle. Il n'y a pas de son.
 
 | Animation | Ce qu'on voit | Durée | Le pouvoir agit à |
 | --- | --- | --- | --- |
@@ -156,9 +156,9 @@ Les animations sont dessinées avec Direct2D (transparence et bords lissés), pa
 
 | | Sans biomes | Avec biomes |
 | --- | --- | --- |
-| Part des prairies brûlées (de la plus faible à la plus forte) | 1 à 48 % | 0 à 52 % |
-| Valeur médiane | 7,5 % | 12 % |
-| Durée du feu, en générations | de 6 à plus de 80 | de 3 à plus de 80 |
+| Part des prairies brûlées (de la plus faible à la plus forte) | 1 à 48 % | 0 à 54 % |
+| Valeur médiane | 7,5 % | 11,5 % |
+| Durée du feu, en générations | de 5 à plus de 80 | de 2 à plus de 80 |
 
 D'une carte à l'autre, l'écart est très grand : l'herbe que les animaux ont broutée sert de coupe-feu. Huit cartes ne donnent qu'un ordre de grandeur.
 

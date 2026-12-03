@@ -135,6 +135,20 @@ TEST_CASE("Les cases en feu ont des flammes qui bougent, en 2D comme en 3D", "[e
     }
 }
 
+TEST_CASE("Jusqu'à la limite, chaque case en feu a ses flammes", "[effects]") {
+    const int fires = static_cast<int>(MaxAnimatedFires);
+    World world{25, 40};
+    for (int i = 0; i < fires; ++i) world.At({i % 25, i / 25}).Ignite();
+    const FlatView view{25, 40, {1280, 720}};
+    const auto flames = [&] {
+        return CountOf(BuildEffects(world, {}, 1.0, view, nullptr, {1280, 720}), SpriteKind::Flame);
+    };
+    REQUIRE(flames() == 9 * fires);
+    // Une case de plus : elles sont réparties, une sur deux.
+    world.At({fires % 25, fires / 25}).Ignite();
+    REQUIRE(flames() == 9 * (fires / 2 + 1));
+}
+
 TEST_CASE("Un grand incendie reste limité en nombre de formes", "[effects]") {
     World world{100, 60};
     for (int y = 0; y < 60; ++y) {
@@ -144,6 +158,33 @@ TEST_CASE("Un grand incendie reste limité en nombre de formes", "[effects]") {
     const auto sprites = BuildEffects(world, {}, 1.0, view, nullptr, {1280, 720});
     REQUIRE(CountOf(sprites, SpriteKind::Flame) <= static_cast<long>(9 * MaxAnimatedFires));
     REQUIRE(CountOf(sprites, SpriteKind::Disc) == 0);
+}
+
+TEST_CASE("La confirmation de sortie fige les pouvoirs et les flammes", "[effects][application]") {
+    ScriptedInput input;
+    EffectView view;
+    Application application{input, view, 20, 12, 5u};
+    const auto frame = [&](const bool dialog, const UiAction action = UiAction::None,
+                           const std::optional<PowerCast> cast = std::nullopt) {
+        input.next.action = action;
+        input.next.cast = cast;
+        input.next.exitDialogOpen = dialog;
+        application.RunFrame(0.05);
+        application.WaitForSimulation();
+    };
+    frame(false, UiAction::StartOrRestart);
+    frame(false, UiAction::TogglePause);
+    const Position target = application.CurrentSimulation()->animals.front().position;
+    frame(false, UiAction::CastPower, PowerCast{GodPower::Lightning, target});
+    const double time = view.time;
+    for (int i = 0; i < 40; ++i) frame(true);
+    REQUIRE_FALSE(application.CurrentSimulation()->world.At(target).IsScorched());
+    REQUIRE(view.effects.size() == 1);
+    REQUIRE(view.effects.front().age == 0.0);
+    REQUIRE(view.time == time);
+    // « Annuler » : l'éclair reprend là où il en était.
+    for (int i = 0; i < 3; ++i) frame(false);
+    REQUIRE(application.CurrentSimulation()->world.At(target).IsScorched());
 }
 
 TEST_CASE("Le pouvoir agit au moment de l'impact, même en pause ; recommencer l'annule", "[effects][application]") {

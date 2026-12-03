@@ -14,6 +14,7 @@ export namespace ecosim {
     /// @ingroup affichage
     class EffectPainter {
     public:
+        /// @brief Ne crée aucun objet Direct2D : ils le sont au premier dessin.
         EffectPainter();
         ~EffectPainter();
 

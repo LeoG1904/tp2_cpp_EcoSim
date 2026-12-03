@@ -56,8 +56,8 @@ ecosim::GroundCache, propriété de ecosim::Win32Renderer, garde dans sa propre 
 vue 2D. À chaque image, il relève la couleur et le palier des cases visibles, et de leurs voisines
 à cause des ombres. Avec le même zoom, la même position et les mêmes tailles, seules les cases
 dont la couleur a changé sont repeintes dans l'image gardée, qui est ensuite recopiée : rien ne
-dépasse du rectangle d'une case. Tout est redessiné si un palier diffère, car les ombres en
-dépendent, ou quand le sol est calculé pixel par pixel (cases de moins de 4 pixels). Pour que peu
+dépasse du rectangle d'une case. Tout est redessiné si un palier ou un biome diffère, car les ombres en
+dépendent (un feu, lui, ne repeint que sa case), ou quand le sol est calculé pixel par pixel (cases de moins de 4 pixels). Pour que peu
 de cases changent à la fois, la couleur d'une prairie ne suit l'herbe que par paliers
 (ecosim::ShownVegetation) ; la simulation, elle, garde la quantité exacte. Comparer les cases elles-mêmes
 évite de dépendre d'un numéro de génération : un ajout d'animal, un pouvoir divin ou une nouvelle
@@ -249,7 +249,7 @@ La même vue sert au dessin et aux clics, qui restent ainsi toujours d'accord.
 
 ecosim::Application garde les pouvoirs en cours d'animation (ecosim::PowerEffect). À chaque image,
 avant l'action de l'utilisateur, elle les fait vieillir avec le temps réel (ecosim::AgeEffects),
-même en pause, et confie au thread de calcul ceux qui atteignent leur impact
+même en pause (mais pas pendant la confirmation de sortie), et confie au thread de calcul ceux qui atteignent leur impact
 (ecosim::ImpactTimeOf). Elle les prête à l'affichage dans ecosim::PlaybackState, avec le temps
 écoulé qui fait bouger les flammes.
 
