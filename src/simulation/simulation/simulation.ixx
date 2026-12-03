@@ -45,6 +45,8 @@ export namespace ecosim {
         std::optional<int> hydration{};
         /// @brief Gènes ; vides quand la génétique est coupée.
         std::optional<Genes> genes{};
+        /// @brief Vrai tant qu'il est malade de la peste.
+        bool sick{false};
     };
 
     /// @brief Une copie complète de ce qu'il faut afficher, à la fin d'une génération.
@@ -118,7 +120,7 @@ export namespace ecosim {
         void Step();
         /// @brief Lance un pouvoir divin sur une case, entre deux générations.
         ///
-        /// La foudre et le feu tuent sur-le-champ les animaux atteints ; la pluie les abreuve ; la manne les rassasie. Ces morts ne comptent dans aucune cause de décès. Les effectifs de la génération en cours sont mesurés à nouveau.
+        /// La foudre et le feu tuent sur-le-champ les animaux atteints ; la pluie les abreuve ; la manne les rassasie ; la peste les rend malades ; la tornade les emporte au loin ; la source fait naître de l'eau, que les animaux assoiffés peuvent alors rejoindre. Les morts dues à un pouvoir, peste comprise, ne comptent dans aucune cause de décès. Les effectifs de la génération en cours sont mesurés à nouveau.
         /// @param power Pouvoir.
         /// @param cell Case visée.
         /// @throws std::invalid_argument si la case est hors de la carte.
@@ -129,7 +131,7 @@ export namespace ecosim {
         World world;
         /// @brief Réglages fixés à la création.
         SimulationSettings settings;
-        /// @brief Chemins vers l'eau, calculés à la création.
+        /// @brief Chemins vers l'eau, calculés à la création puis après chaque source.
         WaterRoutes water;
         /// @brief Les animaux vivants, possédés par la simulation.
         std::vector<std::unique_ptr<Animal>> animals;
@@ -153,6 +155,10 @@ export namespace ecosim {
         SimulationStats stats;
         /// @brief Vrai tant que la carte peut porter du feu ou des cendres : sinon ils ne sont pas parcourus.
         bool scorched{false};
+        /// @brief Vrai tant que des animaux peuvent être malades : sinon la peste n'est pas calculée.
+        bool plagued{false};
+        /// @brief Nombre de pouvoirs lancés : il distingue le hasard de deux lancers au même moment.
+        std::uint64_t casts{0};
 
         /// @brief Crée un animal au centre d'une case, sans mesurer les populations.
         /// @throws std::invalid_argument si la case n'est pas une prairie.

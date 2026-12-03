@@ -71,7 +71,7 @@ Chaque espèce n'a que **trois réglages**. Ses autres caractéristiques sont fi
 | Avancer d'une génération | Flèche **droite** ou **haut**, ou bouton **Génération +1**, pendant la pause |
 | Voir le détail d'une case | Clic sur la case ; second clic ou bouton **X** pour fermer |
 | [Ajouter des animaux](#ajouter-des-animaux) | Bouton **+ Cerf**, **+ Lapin**, **+ Loup** ou **+ Renard**, puis clic sur une prairie |
-| Lancer un [pouvoir divin](#pouvoirs-divins) | Menu **Pouvoirs divins**, choisir **Foudre**, **Incendie**, **Pluie** ou **Manne**, puis clic sur la carte |
+| Lancer un [pouvoir divin](#pouvoirs-divins) | Menu **Pouvoirs divins**, choisir **Foudre**, **Incendie**, **Pluie**, **Manne**, **Peste**, **Tornade** ou **Source**, puis clic sur la carte |
 | Zoomer sur la carte 2D | **Molette**, vers l'endroit sous la souris |
 | Déplacer la carte 2D zoomée | Maintenir le **clic droit** et glisser |
 | Revoir toute la carte | Bouton **Recentrer** |
@@ -107,10 +107,10 @@ Le déroulement n'est alors plus celui que la graine seule aurait donné.
 
 ### Pouvoirs divins
 
-Sur la carte, en 2D comme en 3D, le menu déroulant **Pouvoirs divins**, à gauche des boutons d'ajout, propose quatre actions sur le monde.
+Sur la carte, en 2D comme en 3D, le menu déroulant **Pouvoirs divins**, à gauche des boutons d'ajout, propose sept actions sur le monde.
 
 1. Cliquez sur le bouton du menu, puis sur un pouvoir : la liste se referme, et le bouton, surligné, porte le nom du pouvoir tenu.
-2. **Cliquez sur la carte**, autant de fois que voulu. Toute case peut être visée, eau et obstacles compris, mais seules les prairies changent.
+2. **Cliquez sur la carte**, autant de fois que voulu. Toute case peut être visée, eau et obstacles compris, mais seul le sol des prairies change.
 3. Appuyez sur `Échap`, ou choisissez de nouveau le même pouvoir dans le menu, pour terminer.
 
 Un clic à côté du menu déroulé le referme sans agir sur la carte ; les autres boutons agissent tout de suite.
@@ -121,6 +121,9 @@ Un clic à côté du menu déroulé le referme sans agir sur la carte ; les autr
 | **Incendie** | un carré de 3 × 3 | les cases s'allument, les animaux qui s'y trouvent meurent, puis le feu se propage seul |
 | **Pluie** | 3 cases | herbe à 100, feu éteint, cendres effacées ; les animaux atteints retrouvent toute leur eau |
 | **Manne** | 3 cases | les animaux atteints retrouvent toute leur énergie et finissent leur repos : adultes et à deux, ils peuvent se reproduire aussitôt |
+| **Peste** | 2 cases | les animaux atteints tombent [malades](#la-peste), puis la maladie passe d'un animal à l'autre |
+| **Tornade** | 2,5 cases | l'herbe est arrachée ; les animaux atteints sont emportés et déposés sur une prairie au hasard, à plus de 5 cases de la case visée, sans mourir |
+| **Source** | la case visée et ses 4 voisines | les prairies deviennent de l'**eau**, à la même hauteur ; les animaux qui s'y trouvaient rejoignent la prairie la plus proche |
 
 **Le feu**
 
@@ -130,12 +133,37 @@ Un clic à côté du menu déroulé le referme sans agir sur la carte ; les autr
 - Un animal qui **finit sa marche sur une case en feu** meurt. Les animaux ne fuient pas le feu.
 - Le feu a son propre hasard : il ne décale pas celui du reste de la simulation.
 
+#### La peste
+
+- Un animal atteint est malade pendant **5 générations**. Son pelage verdit, le panneau de sa case le dit « malade » et le haut de l'écran compte les malades.
+- À chaque génération, après la marche, chaque malade a **8 %** de chances de contaminer chaque animal sain qui se trouve à **1 case** au plus, quelle que soit son espèce.
+- À la fin de sa maladie, il a **50 %** de chances de **mourir** ; sinon il guérit et reste **immunisé**. Les petits naissent sains, sans immunité.
+- La maladie ne change rien d'autre : un malade marche, mange et peut avoir des petits.
+- La peste a son propre hasard : il ne décale pas celui du reste de la simulation.
+
+**Ampleur observée** (24 cartes de 42 × 26 avec « Équilibre », une peste lancée à la génération 60 là où elle atteint le plus d'animaux, suivie 80 générations) :
+
+| | Valeur médiane | De la plus faible à la plus forte |
+| --- | --- | --- |
+| Animaux infectés au lancer | 146 | 101 à 203 |
+| Animaux tombés malades en tout, en part de la population du lancer | 49 % | 26 à 100 % |
+| Durée de l'épidémie, en générations | 73 | de 36 à 80 ou plus |
+
+Environ la moitié des malades disparaissent. Aucune espèce ne s'est éteinte, avec ou sans la peste : la population se reconstitue, et 80 générations plus tard elle est du même ordre que dans la même partie sans peste. Ces cartes portent beaucoup d'animaux (plus de 1 500 au lancer) ; quand ils sont dispersés, la maladie se transmet mal.
+
+#### La source
+
+- Les cases changées restent de l'eau jusqu'à la fin de la partie. L'eau et les obstacles déjà là ne bougent pas ; l'herbe, le biome et le feu de ces cases disparaissent.
+- Les [chemins vers l'eau](#soif) sont recalculés aussitôt : les animaux assoiffés peuvent boire sur les nouvelles berges.
+- Un animal ne meurt noyé que s'il ne reste **aucune** prairie sur la carte.
+- Une source peut couper un passage : les animaux se retrouvent alors séparés par l'eau.
+
 **À savoir**
 
 - **Quand :** pendant la marche ou la pause. Le pouvoir agit au moment où son [animation](#animations) touche le sol (de 0,1 à 0,9 s après le clic), entre deux générations ; le temps n'avance pas. Le feu, lui, ne se propage qu'avec les générations.
-- **Courbes :** les effectifs et la végétation en tiennent compte, mais un animal tué par la foudre ou le feu n'est compté dans aucune cause de mort.
+- **Courbes :** les effectifs et la végétation en tiennent compte, mais un animal tué par un pouvoir (foudre, feu, peste, noyade) n'est compté dans aucune cause de mort.
 - **À l'écran :** les cendres assombrissent le sol et noircissent les arbres. Le panneau d'une case précise « en feu » ou « brûlé ».
-- Les pouvoirs ne changent ni les terrains ni le relief. Sans eux, la simulation se déroule exactement comme avant leur ajout.
+- Seule la **source** change un terrain ; aucun pouvoir ne change le relief. Sans eux, la simulation se déroule exactement comme avant leur ajout.
 
 #### Animations
 
@@ -147,6 +175,9 @@ En 2D comme en 3D, chaque pouvoir est animé en temps réel, pause comprise. La 
 | **Incendie** | un météore tombe en biais et explose : boule de feu, onde, étincelles et fumée | 1,4 s | 0,4 s |
 | **Pluie** | un nuage se rassemble, son ombre couvre la zone, les gouttes tombent et font des ronds | 2,4 s | 0,7 s |
 | **Manne** | une lumière dorée descend, des grains tombent en se balançant et des étoiles scintillent | 2,2 s | 0,9 s |
+| **Peste** | un miasme vert et violet se répand au sol, des bulles montent | 2,2 s | 0,6 s |
+| **Tornade** | un entonnoir se forme et serpente, des vents et des débris tournent autour, la poussière se soulève | 2,6 s | 0,9 s |
+| **Source** | le sol bouillonne, un jet jaillit, retombe en gouttes et fait des ronds | 2,0 s | 0,5 s |
 
 Les cases en feu portent en plus des **flammes qui dansent**, avec des lueurs, des étincelles et de la fumée ; une case en cendres sur quatre fume encore. Les voiles qui éclairent toute la carte (foudre, explosion) n'ont lieu qu'une fois par lancer, sans clignotement, et ne s'additionnent pas. **Recommencer** avant l'impact annule le pouvoir.
 
@@ -508,7 +539,7 @@ En plus de son énergie, chaque animal a de l'**eau**, de 0 à 100. Il en perd �
 - **Avoir soif :** à 60 ou moins, il part boire. La **fuite passe avant** ; la soif passe avant la reproduction, la nourriture et la chasse. Un chasseur assoiffé capture tout de même une proie qui se trouve à portée.
 - **Pas de petits :** un animal assoiffé **ne se reproduit pas** : il ne cherche pas de partenaire et ne peut pas être choisi. La soif est jugée au moment où le couple se forme, comme l'âge et l'énergie.
 - **Boire :** il suffit de passer sur une **berge**, une prairie qui touche l'eau par un côté. La jauge revient aussitôt à 100.
-- **Trouver l'eau :** à la création de la simulation, le chemin vers la berge la plus proche est calculé depuis chaque prairie (`WaterRoutes`). Un animal assoiffé le suit : il connaît son territoire, même sans voir l'eau, et contourne les obstacles. Le terrain ne changeant pas, ce calcul n'a lieu qu'une fois.
+- **Trouver l'eau :** à la création de la simulation, le chemin vers la berge la plus proche est calculé depuis chaque prairie (`WaterRoutes`). Un animal assoiffé le suit : il connaît son territoire, même sans voir l'eau, et contourne les obstacles. Ce calcul n'est refait que lorsqu'une [source](#la-source) change le terrain.
 - **Sans eau accessible :** la soif reste active. Quand aucune prairie ne touche l'eau (par exemple avec 0 % d'eau), personne ne peut boire. Un animal placé au départ meurt au plus tard après 34 générations pour un cerf et 50 pour les autres. Il ne peut se reproduire que tant qu'il n'a pas soif (moins de 14 générations pour un cerf, 20 pour les autres), et ses petits, assoiffés de naissance, ne se reproduisent jamais. Toutes les espèces s'éteignent donc : sur 100 cartes de 42 × 26 sans eau, avec les réglages de départ, il ne restait aucun animal à la génération 50. Pour une carte sans eau où les animaux vivent normalement, réglez la soif à 0.
 - **Suivi :** le panneau d'une case donne l'eau de chaque animal, et les courbes comptent les **morts de soif**.
 
@@ -740,8 +771,9 @@ Limites de cette première version : la scène est construite par le processeur,
 2. La végétation repousse sur les prairies qui ne brûlent pas, plus ou moins selon la [saison](#saisons) et le [biome](#biomes) quand ils sont activés.
 3. Pendant 10 petits pas, les cerfs et les lapins, puis les loups et les renards, se déplacent ; ceux qui passent sur une berge boivent, et les chasseurs capturent les proies qu'ils atteignent (au plus une chacun). Après un petit pas sur trois, les animaux qui se superposent sont écartés.
 4. Les cerfs et les lapins encore vivants mangent la végétation de la case où ils se trouvent ; ceux qui finissent sur une case en feu meurent, comme les chasseurs.
-5. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active (deux fois plus dans le désert). Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas, avec une chance ajustée par la saison.
-6. Les animaux morts sont retirés ; les effectifs, la végétation totale et les événements de la génération sont enregistrés par `SimulationStats`.
+5. Pendant une [peste](#la-peste), les malades contaminent leurs voisins ; à la fin de leur maladie, ils meurent ou guérissent.
+6. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active (deux fois plus dans le désert). Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas, avec une chance ajustée par la saison.
+7. Les animaux morts sont retirés ; les effectifs, la végétation totale et les événements de la génération sont enregistrés par `SimulationStats`.
 
 Ce modèle s'écarte du sujet, qui prévoit le choix d'une cellule voisine à chaque génération.
 
@@ -762,7 +794,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/stats/` | Classe `SimulationStats` : historique et événements. |
 | `src/simulation/settings/` | Réglages, valeurs par défaut et préréglages. |
 | `src/simulation/season/` | Les saisons : leur succession et leurs effets sur la repousse et les naissances. |
-| `src/simulation/powers/` | Les pouvoirs divins : leur effet sur la carte et la propagation du feu. |
+| `src/simulation/powers/` | Les pouvoirs divins : leur effet sur la carte et les animaux, la propagation du feu et de la peste. |
 | `src/simulation/clock/` | Classe `SimulationClock` : vitesses et pause. |
 | `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée ; plan des paquets et tri stable en parallèle. |
 | `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul), test qui compare avec et sans workers (`Benchmark`) et historique de ses bilans (`BenchmarkHistory`). |

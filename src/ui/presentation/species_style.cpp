@@ -133,14 +133,24 @@ namespace ecosim {
         return {mix(ground.red, 52), mix(ground.green, 46), mix(ground.blue, 42)};
     }
 
+    Color SickTint(const Color body) {
+        // Assez de vert pour reconnaître les malades de loin, assez du pelage pour reconnaître l'espèce.
+        constexpr int percent{60};
+        const auto mix = [](const int from, const int to) { return (from * (100 - percent) + to * percent) / 100; };
+        return {mix(body.red, 140), mix(body.green, 225), mix(body.blue, 40)};
+    }
+
     std::string PowerName(const GodPower power) {
         switch (power) {
             case GodPower::Lightning: return "Foudre";
             case GodPower::Fire: return "Incendie";
             case GodPower::Rain: return "Pluie";
-            case GodPower::Manna: break;
+            case GodPower::Manna: return "Manne";
+            case GodPower::Plague: return "Peste";
+            case GodPower::Tornado: return "Tornade";
+            case GodPower::Spring: break;
         }
-        return "Manne";
+        return "Source";
     }
 
     std::string PowerHelp(const GodPower power) {
@@ -148,9 +158,12 @@ namespace ecosim {
             case GodPower::Lightning: return "tue autour et grille l'herbe";
             case GodPower::Fire: return "allume 9 cases, le feu s'étend ensuite";
             case GodPower::Rain: return "herbe et eau au maximum, feu éteint";
-            case GodPower::Manna: break;
+            case GodPower::Manna: return "rassasie et repose les animaux proches";
+            case GodPower::Plague: return "infecte les animaux proches, qui en contaminent d'autres";
+            case GodPower::Tornado: return "emporte les animaux au loin et arrache l'herbe";
+            case GodPower::Spring: break;
         }
-        return "rassasie et repose les animaux proches";
+        return "fait jaillir un petit lac";
     }
 
     bool IsYoung(const int age) { return age < Animal::AdultAge; }

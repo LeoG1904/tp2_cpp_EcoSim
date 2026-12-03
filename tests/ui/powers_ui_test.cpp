@@ -8,6 +8,7 @@ import ecosim.species;
 import ecosim.species_style;
 import ecosim.effects;
 import ecosim.cell_info;
+import ecosim.flat_scene;
 import ecosim.runner;
 
 using namespace ecosim;
@@ -227,4 +228,31 @@ TEST_CASE("Le feu et les cendres se voient : couleur et panneau d'une case", "[p
     const SimulationSnapshot snapshot = simulation.Snapshot();
     REQUIRE(DescribeCell(snapshot, {0, 0})[1] == "Terrain : Prairie (en feu)");
     REQUIRE(DescribeCell(snapshot, {1, 0})[1] == "Terrain : Prairie (brûlé)");
+}
+
+TEST_CASE("Un animal malade se voit : couleur et panneau de sa case", "[powers][style]") {
+    constexpr Color coat{150, 100, 60};
+    const Color sick = SickTint(coat);
+    REQUIRE(sick.green > coat.green + 50);
+    REQUIRE(sick.blue < coat.blue);
+
+    Simulation simulation{World{3, 1}, std::mt19937{1}};
+    simulation.AddAnimal(AnimalKind::Wolf, {0, 0});
+    const SimulationSnapshot healthy = simulation.Snapshot();
+    simulation.Invoke(GodPower::Plague, {0, 0});
+    const SimulationSnapshot ill = simulation.Snapshot();
+    REQUIRE(DescribeCell(ill, {0, 0})[4].ends_with(", malade"));
+    REQUIRE_FALSE(DescribeCell(healthy, {0, 0})[4].ends_with(", malade"));
+
+    // Le corps de l'animal est verdi sur la carte.
+    const FlatView view{3, 1, {Width, Height}};
+    const auto shapes = [&view](const SimulationSnapshot& snapshot) {
+        return BuildFlatShapes(snapshot.animals, 1.0, view, {Width, Height}, nullptr);
+    };
+    const auto greens = [](const std::vector<FlatShape>& drawn) {
+        int sum = 0;
+        for (const FlatShape& shape : drawn) sum += shape.color.green;
+        return sum;
+    };
+    REQUIRE(greens(shapes(ill)) > greens(shapes(healthy)));
 }

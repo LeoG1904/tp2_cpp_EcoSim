@@ -47,6 +47,10 @@ namespace ecosim {
         for (const SpeciesInfo& species : SpeciesCatalog()) {
             counts += std::format("   {} {}", species.pluralName, simulation.Count(species.kind));
         }
+        // Les malades ne sont annoncés que pendant une peste.
+        if (const auto sick = std::ranges::count(simulation.animals, true, &AnimalSnapshot::sick); sick > 0) {
+            counts += std::format("   malades {}", sick);
+        }
         // Sur la neige ou le sable, le texte blanc ne se lirait plus : il est cerné de sombre.
         const auto outlined = [&](const int x, const int y, const std::string_view text) {
             constexpr Color outline{20, 28, 34};

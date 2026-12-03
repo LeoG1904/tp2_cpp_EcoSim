@@ -200,6 +200,20 @@ namespace ecosim {
         restLeft = 0;
     }
 
+    bool Animal::IsSick() const noexcept { return sickness > 0; }
+
+    bool Animal::CanCatch() const noexcept { return IsAlive() && sickness == 0 && !immune; }
+
+    void Animal::Infect(const int generations) {
+        if (CanCatch()) sickness = std::max(0, generations);
+    }
+
+    bool Animal::AgeSickness() {
+        if (sickness == 0 || --sickness > 0) return false;
+        immune = true;
+        return true;
+    }
+
     bool Animal::CanReproduce() const {
         return IsAlive() && !IsThirsty() && age >= AdultAge && restLeft == 0
                && energy >= ReproductionEnergy();

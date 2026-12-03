@@ -28,7 +28,8 @@ namespace ecosim {
                               animal->Age(), animal->Energy(),
                               animal->Trajectory(), animal->ParentId(), animal->Gender(),
                               thirst ? std::optional<int>{animal->Hydration()} : std::nullopt,
-                              genetics ? std::optional<Genes>{animal->Genome()} : std::nullopt});
+                              genetics ? std::optional<Genes>{animal->Genome()} : std::nullopt,
+                              animal->IsSick()});
         }
         return result;
     }

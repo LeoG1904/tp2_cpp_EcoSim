@@ -198,7 +198,7 @@ export namespace ecosim {
         std::vector<Cell> cells;
     };
 
-    /// @brief Le chemin vers l'eau depuis chaque prairie, calculé une seule fois : le terrain ne change pas pendant une simulation.
+    /// @brief Le chemin vers l'eau depuis chaque prairie, mesuré une fois pour toutes : il faut le refaire si le terrain change (le pouvoir « source »).
     ///
     /// Un animal boit depuis une berge : une prairie qui touche l'eau par un côté. Le chemin passe de case en case, par les côtés, sans traverser d'obstacle.
     /// @ingroup moteur

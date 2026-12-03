@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Les formes de chaque animation : foudre, météore, pluie, manne et feu de la carte.
+ * @brief Les formes de chaque animation : foudre, météore, pluie, manne, peste, tornade, source et feu de la carte.
  */
 module ecosim.effects;
 
@@ -364,6 +364,195 @@ namespace {
         }
     }
 
+    // ------------------------------------------------------------------ la peste
+
+    /// @brief La peste : un miasme vert et violet qui se répand au sol et des bulles qui montent.
+    void AddPlague(Sprites& out, const PowerEffect& effect, const EffectSpot& spot) {
+        const double length = ecosim::DurationOf(effect.power);
+        const double radius = ecosim::RadiusOf(effect.power) * spot.cell;
+        const double presence = FadeInOut(effect.age, 0.35, length, 0.7);
+        const double spread = Unit(effect.age / ecosim::ImpactTimeOf(effect.power));
+        const std::uint32_t seed = SeedOf(effect);
+        Glow(out, spot.ground.x, spot.ground.y, radius * 1.35 * spread, radius * 1.35 * spread * spot.flattening,
+             {52, 74, 20}, 0.75 * presence);
+        // Les volutes partent du centre et dérivent en tournant lentement.
+        for (std::uint32_t i = 0; i < 26; ++i) {
+            const double angle = Turn * Noise(seed, i) + effect.age * (i % 2 == 0 ? 0.6 : -0.45);
+            const double reach = radius * (0.15 + 0.9 * Noise(seed, 40 + i)) * (0.25 + 0.75 * spread);
+            const double puff = radius * (0.26 + 0.24 * Noise(seed, 80 + i));
+            const double lift = puff * 0.35 + 6.0 * std::sin(effect.age * 2.5 + i);
+            const Color color = i % 3 == 0 ? Color{128, 62, 150} : Color{148, 200, 48};
+            Glow(out, spot.ground.x + std::cos(angle) * reach,
+                 spot.ground.y + std::sin(angle) * reach * spot.flattening - lift, puff, puff * 0.8, color,
+                 0.8 * presence);
+        }
+        for (std::uint32_t i = 0; i < 46; ++i) {
+            const auto [x, y] = InZone(seed, 200 + i, spot, radius);
+            const double risen = (effect.age - 0.2 - 1.2 * Noise(seed, 1400 + i)) / 0.7;
+            if (risen < 0.0 || risen >= 1.0) continue;
+            const double size = std::max(2.0, spot.cell * 0.09) * (0.6 + Noise(seed, 1500 + i));
+            const double bubbleY = y - risen * std::max(40.0, radius * 0.8);
+            Disc(out, x, bubbleY, size, {172, 220, 60}, 0.55 * (1.0 - risen));
+            Ring(out, x, bubbleY, size, size, 1.4, {40, 62, 12}, 1.0 - risen);
+        }
+        const double since = effect.age - ecosim::ImpactTimeOf(effect.power);
+        if (since >= 0.0 && since < 0.9) {
+            const double wave = radius * (0.7 + 0.5 * since);
+            Ring(out, spot.ground.x, spot.ground.y, wave, wave * spot.flattening, 3.5, {190, 232, 80},
+                 1.0 - since / 0.9);
+        }
+    }
+
+    // ------------------------------------------------------------------ la tornade
+
+    /// @brief La forme de l'entonnoir à une hauteur donnée.
+    struct Funnel {
+        /// @brief Abscisse de son axe au sol.
+        double x;
+        /// @brief Ordonnée de son pied.
+        double y;
+        /// @brief Rayon du pouvoir, en pixels.
+        double radius;
+        /// @brief Hauteur de l'entonnoir, en pixels.
+        double height;
+        /// @brief Temps de l'animation, qui le fait onduler.
+        double age;
+
+        /// @brief La demi-largeur à une part de la hauteur, de 0 (pied) à 1 (sommet).
+        [[nodiscard]] double Width(const double level) const { return radius * (0.09 + 0.6 * level * level); }
+        /// @brief Le centre à une part de la hauteur : il serpente, davantage vers le haut.
+        [[nodiscard]] std::pair<double, double> Center(const double level) const {
+            return {x + std::sin(age * 6.0 + level * 5.0) * radius * 0.17 * level
+                        + std::sin(age * 2.2) * radius * 0.22 * level,
+                    y - level * height};
+        }
+    };
+
+    /// @brief Un arc de vent qui tourne autour de l'entonnoir.
+    void AddGust(Sprites& out, const Funnel& funnel, const double level, const double start, const double thickness,
+                 const Color color, const double opacity) {
+        const auto [x, y] = funnel.Center(level);
+        const double width = funnel.Width(level);
+        std::vector<ScreenPoint> points;
+        for (int i = 0; i <= 10; ++i) {
+            const double angle = start + i * 0.26;
+            points.push_back({static_cast<int>(x + std::cos(angle) * width),
+                              static_cast<int>(y + std::sin(angle) * width * 0.3)});
+        }
+        out.push_back({.kind = SpriteKind::Path, .color = color, .opacity = opacity, .thickness = thickness,
+                       .points = std::move(points)});
+    }
+
+    /// @brief La tornade : un entonnoir qui serpente, des arcs de vent, des débris emportés et la poussière au pied.
+    void AddTornado(Sprites& out, const PowerEffect& effect, const EffectSpot& spot) {
+        const double length = ecosim::DurationOf(effect.power);
+        const double radius = ecosim::RadiusOf(effect.power) * spot.cell;
+        const double presence = FadeInOut(effect.age, 0.4, length, 0.6);
+        const double grown = Unit(effect.age / ecosim::ImpactTimeOf(effect.power));
+        const std::uint32_t seed = SeedOf(effect);
+        const Funnel funnel{static_cast<double>(spot.ground.x), static_cast<double>(spot.ground.y), radius,
+                            std::max(190.0, radius * 1.7) * (0.35 + 0.65 * grown), effect.age};
+        Glow(out, funnel.x, funnel.y, radius * 1.1, radius * 1.1 * spot.flattening, {70, 62, 48}, 0.6 * presence);
+        for (int i = 0; i < 24; ++i) {
+            const double level = i / 23.0;
+            const auto [x, y] = funnel.Center(level);
+            const double width = funnel.Width(level);
+            const int shade = 104 + static_cast<int>(64 * level);
+            Glow(out, x, y, width * 1.35, std::max(6.0, width * 0.46), {shade, shade, shade + 8}, 0.85 * presence);
+        }
+        for (std::uint32_t i = 0; i < 30; ++i) {
+            const double level = (static_cast<double>(i) + Noise(seed, 20 + i)) / 30.0;
+            const double start = Turn * Noise(seed, 60 + i) + effect.age * (13.0 - 5.0 * level);
+            const bool light = i % 3 == 0;
+            AddGust(out, funnel, level, start, light ? 1.6 : 2.6,
+                    light ? Color{232, 236, 240} : Color{78, 80, 90}, 0.8 * presence);
+        }
+        // L'herbe et la terre arrachées tournent autour.
+        for (std::uint32_t i = 0; i < 54; ++i) {
+            const double level = std::fmod(Noise(seed, 100 + i) + effect.age * 0.35, 1.0);
+            const double angle = Turn * Noise(seed, 200 + i) + effect.age * (9.0 - 3.0 * level);
+            const double orbit = funnel.Width(level) * (1.1 + 0.6 * Noise(seed, 300 + i));
+            const auto [x, y] = funnel.Center(level);
+            const double debrisX = x + std::cos(angle) * orbit;
+            const double debrisY = y + std::sin(angle) * orbit * 0.3;
+            const double size = std::max(2.0, spot.cell * 0.1);
+            const Color color = i % 2 == 0 ? Color{86, 150, 52} : Color{110, 80, 48};
+            Line(out, debrisX, debrisY, debrisX + std::sin(angle) * size, debrisY - std::cos(angle) * size * 0.4,
+                 2.4, color, presence);
+        }
+        for (std::uint32_t i = 0; i < 14; ++i) {
+            const double angle = Turn * Noise(seed, 400 + i) + effect.age * 4.0;
+            const double reach = radius * (0.2 + 0.55 * Noise(seed, 420 + i));
+            const double puff = radius * (0.14 + 0.12 * Noise(seed, 440 + i));
+            Glow(out, funnel.x + std::cos(angle) * reach, funnel.y + std::sin(angle) * reach * spot.flattening, puff,
+                 puff * 0.7, {164, 138, 100}, 0.6 * presence);
+        }
+    }
+
+    // ------------------------------------------------------------------ la source
+
+    /// @brief La source : le sol bouillonne, un jet jaillit, retombe en gouttes et fait des ronds.
+    void AddSpring(Sprites& out, const PowerEffect& effect, const EffectSpot& spot) {
+        const double length = ecosim::DurationOf(effect.power);
+        // La zone est petite : l'animation garde une taille qui se voit de loin.
+        const double radius = std::max(48.0, ecosim::RadiusOf(effect.power) * spot.cell);
+        const double presence = FadeInOut(effect.age, 0.25, length, 0.5);
+        const double since = effect.age - ecosim::ImpactTimeOf(effect.power);
+        const double tall = radius * 2.2;
+        const std::uint32_t seed = SeedOf(effect);
+        const double x = spot.ground.x;
+        const double y = spot.ground.y;
+        Glow(out, x, y, radius * 1.4, radius * 1.4 * spot.flattening, {70, 170, 255}, 0.7 * presence);
+        // Avant le jet, des bulles crèvent à la surface.
+        for (std::uint32_t i = 0; i < 16; ++i) {
+            const auto [bubbleX, bubbleY] = InZone(seed, i, spot, radius * 0.8);
+            const double popped = (effect.age - 0.45 * Noise(seed, 1600 + i)) / 0.3;
+            if (popped < 0.0 || popped >= 1.0) continue;
+            const double size = 2.0 + 7.0 * popped;
+            Ring(out, bubbleX, bubbleY, size, size * 0.6, 1.8, {215, 242, 255}, 1.0 - popped);
+        }
+        if (since < 0.0) return;
+        // La colonne d'eau monte puis retombe.
+        const double column = Unit(since / 0.25) * Unit((1.1 - since) / 0.35);
+        if (column > 0.0) {
+            const double top = y - tall * 0.85 * column;
+            Line(out, x, y, x, top, radius * 0.34, {60, 150, 235}, 0.55 * column);
+            Line(out, x, y, x, top, radius * 0.17, {150, 212, 255}, 0.85 * column);
+            Line(out, x, y, x, top, radius * 0.06, {240, 251, 255}, column);
+            Glow(out, x, top, radius * 0.45, radius * 0.32, {225, 246, 255}, 0.9 * column);
+        }
+        for (std::uint32_t i = 0; i < 110; ++i) {
+            const double flown = (since - 0.8 * Noise(seed, 1700 + i)) / 0.6;
+            if (flown < 0.0) continue;
+            const double angle = Turn * Noise(seed, 100 + i);
+            const double reach = radius * (0.25 + 1.0 * Noise(seed, 300 + i));
+            const double high = tall * (0.4 + 0.6 * Noise(seed, 500 + i));
+            // Une goutte suit une parabole du centre jusqu'au sol.
+            const auto at = [&](const double part) {
+                return std::pair{x + std::cos(angle) * reach * part,
+                                 y + std::sin(angle) * reach * part * spot.flattening
+                                     - 4.0 * high * part * (1.0 - part)};
+            };
+            if (flown < 1.0) {
+                const auto [dropX, dropY] = at(flown);
+                const auto [tailX, tailY] = at(std::max(0.0, flown - 0.07));
+                Line(out, tailX, tailY, dropX, dropY, 3.4, {35, 100, 200}, 0.6 * presence);
+                Line(out, tailX, tailY, dropX, dropY, 1.6, {215, 240, 255}, presence);
+            } else if (flown < 1.6 && i % 3 == 0) {
+                const auto [dropX, dropY] = at(1.0);
+                const double ripple = 2.0 + 9.0 * (flown - 1.0) / 0.6;
+                Ring(out, dropX, dropY, ripple, ripple * 0.5, 1.6, {225, 244, 255}, (1.6 - flown) / 0.6 * presence);
+            }
+        }
+        for (int i = 0; i < 3; ++i) {
+            const double spreading = (since - 0.3 * i) / 0.9;
+            if (spreading < 0.0 || spreading >= 1.0) continue;
+            const double wave = radius * (0.3 + 1.2 * spreading);
+            Ring(out, x, y, wave, wave * spot.flattening, 1.0 + 3.0 * (1.0 - spreading), {195, 232, 255},
+                 (1.0 - spreading) * presence);
+        }
+    }
+
     // ------------------------------------------------------------------ le feu de la carte
 
     /// @brief Une case à animer : son emplacement et la graine de ses détails.
@@ -509,6 +698,9 @@ namespace ecosim {
             }
             case GodPower::Rain: AddRain(sprites, effect, spot); break;
             case GodPower::Manna: AddManna(sprites, effect, spot); break;
+            case GodPower::Plague: AddPlague(sprites, effect, spot); break;
+            case GodPower::Tornado: AddTornado(sprites, effect, spot); break;
+            case GodPower::Spring: AddSpring(sprites, effect, spot); break;
         }
     }
 

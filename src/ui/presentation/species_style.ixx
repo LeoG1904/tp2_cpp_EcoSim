@@ -114,6 +114,9 @@ export namespace ecosim {
     /// @param scorched Vrai si elle est couverte de cendres.
     /// @ingroup interface
     [[nodiscard]] Color FireTint(Color ground, bool burning, bool scorched);
+    /// @brief La couleur d'un animal malade de la peste : celle de son pelage, tirée vers un vert maladif.
+    /// @ingroup interface
+    [[nodiscard]] Color SickTint(Color body);
     /// @brief Le nom d'un pouvoir divin, écrit sur son bouton.
     /// @ingroup interface
     [[nodiscard]] std::string PowerName(GodPower power);

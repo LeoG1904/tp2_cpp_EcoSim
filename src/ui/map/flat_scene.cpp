@@ -73,9 +73,19 @@ namespace {
         }
     }
 
+    /// @brief L'aspect d'un animal : celui de son sexe et de son âge, le corps verdi s'il est malade.
+    ecosim::SexLook LookFor(const ecosim::AnimalSnapshot& animal) {
+        ecosim::SexLook look = ecosim::LookOf(animal.kind, animal.sex, animal.age);
+        if (animal.sick) look.body = ecosim::SickTint(look.body);
+        return look;
+    }
+
     /// @brief Ajoute les formes d'un animal : corps, tête et, s'il est assez grand, les détails de son âge ou de son sexe.
-    void AddAnimal(const AnimalBrush& brush, const ecosim::AnimalKind kind, const ecosim::Sex sex, const int age) {
-        const ecosim::SexLook& look = ecosim::LookOf(kind, sex, age);
+    void AddAnimal(const AnimalBrush& brush, const ecosim::AnimalSnapshot& animal) {
+        const ecosim::AnimalKind kind = animal.kind;
+        const ecosim::Sex sex = animal.sex;
+        const int age = animal.age;
+        const ecosim::SexLook look = LookFor(animal);
         const bool young = ecosim::IsYoung(age);
         const bool male = sex == ecosim::Sex::Male;
         const bool detailed = brush.radius >= SmallestDetailedRadius;
@@ -144,11 +154,10 @@ namespace ecosim {
                 // Vu de très loin, un animal reste un point de deux pixels.
                 if (radius < 1.5) {
                     shapes.push_back({ShapeKind::Dot, static_cast<int>(x), static_cast<int>(y), 0, 0, 2,
-                                      LookOf(animal.kind, animal.sex, animal.age).body});
+                                      LookFor(animal).body});
                     continue;
                 }
-                AddAnimal({shapes, x, y, radius, PathHeading(animal.path, progress)}, animal.kind, animal.sex,
-                          animal.age);
+                AddAnimal({shapes, x, y, radius, PathHeading(animal.path, progress)}, animal);
             }
         });
         std::size_t total = 0;

@@ -434,11 +434,13 @@ namespace {
     /// @param z Centre, sur l'axe des lignes.
     /// @param heading Sens de la marche, en radians.
     /// @param build Gène de taille.
+    /// @param sick Vrai s'il est malade : son pelage est verdi.
     void AnimalModel(std::vector<Box>& boxes, const ecosim::AnimalKind kind, const ecosim::Sex sex, const int age,
-                     const double x, const double z, const double heading, const double build) {
+                     const double x, const double z, const double heading, const double build, const bool sick) {
         boxes.clear();
         const ecosim::SpeciesStyle& style = ecosim::StyleOf(kind);
-        const ecosim::SexLook& look = ecosim::LookOf(kind, sex, age);
+        ecosim::SexLook look = ecosim::LookOf(kind, sex, age);
+        if (sick) look.body = ecosim::SickTint(look.body);
         const bool young = ecosim::IsYoung(age);
         const ModelParts model{boxes, kind, x, z, heading, (young ? ecosim::YoungScale : 1.0) * build};
         // Un jeune a la tête grosse pour son corps.
@@ -674,7 +676,7 @@ namespace ecosim {
                 const Point point = PathPoint(animal.path, in.progress);
                 const double ground = GroundUnder(world, animal.path, in.progress);
                 AnimalModel(object.boxes, animal.kind, animal.sex, animal.age, point.x, point.y,
-                            PathHeading(animal.path, in.progress), SizeScale(animal.genes));
+                            PathHeading(animal.path, in.progress), SizeScale(animal.genes), animal.sick);
                 for (Box& box : object.boxes) {
                     box.bottom += ground;
                     box.top += ground;

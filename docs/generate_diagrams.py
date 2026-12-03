@@ -189,7 +189,7 @@ d.box("Simulation", 600, 40, 280, ["Step()", "AddAnimal(), Invoke()", "Animals()
 d.box("SimulationStats", 1150, 40, 260, ["RecordBirth(), RecordDeath()", "History(), Total()"])
 
 d.box("World", 60, 300, 250, ["largeur, hauteur", "At(), IsWalkable()"])
-d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie", "position, direction, trajet", "caractéristiques, réglages, gènes",
+d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie, maladie", "position, direction, trajet", "caractéristiques, réglages, gènes",
                                  "Advance()", "Steer()  (abstraite)", "Act()  (abstraite)"], "abstraite", "abstract")
 d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe, saison", "énergie, événements"], "structure")
 
@@ -229,7 +229,7 @@ d.edge("depend", [(880, 98), (1100, 98), (1100, 815), (1150, 815)], "crée", (11
 d.edge("depend", [(600, 108), (475, 108), (475, 815), (500, 815)], "consulte", (467, 775), "end")
 # les chemins vers l'eau
 d.edge("compose", [(610, 134), (610, 160), (488, 160), (488, 722), (310, 722)], "1", (320, 714))
-d.edge("depend", [(310, 748), (332, 748), (332, 370), (310, 370)], "mesure à la création", (326, 668), "end")
+d.edge("depend", [(310, 748), (332, 748), (332, 370), (310, 370)], "mesure, puis après une source", (326, 668), "end")
 d.edge("assoc", [(1240, 876), (1240, 912), (185, 912), (185, 766)], "suit les chemins", (195, 904))
 # les workers
 d.edge("compose", [(625, 134), (625, 180), (335, 180), (335, 222)], "0..1", (343, 214))

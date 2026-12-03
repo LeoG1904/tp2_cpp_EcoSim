@@ -180,17 +180,12 @@ namespace ecosim {
         if (!world.IsInside(cell)) throw std::invalid_argument{"Le pouvoir vise une case hors de la carte"};
         StrikeCells(world, power, cell);
         scorched = scorched || power == GodPower::Lightning || power == GodPower::Fire;
+        plagued = plagued || power == GodPower::Plague;
+        // Une source change le terrain : les chemins vers l'eau sont mesurés à nouveau.
+        if (power == GodPower::Spring) water = WaterRoutes{world};
         // Le feu tue ceux qui se trouvent sur une case allumée, pas à une distance donnée.
         if (power == GodPower::Fire) BurnAnimals();
-        for (auto& animal : animals) {
-            if (!Reaches(power, cell, animal->Location())) continue;
-            switch (power) {
-                case GodPower::Lightning: animal->Die(); break;
-                case GodPower::Fire: break;
-                case GodPower::Rain: animal->Drink(); break;
-                case GodPower::Manna: animal->Feast(); break;
-            }
-        }
+        StrikeAnimals(world, animals, power, cell, DecisionSeed(decisionSeed, ++casts, generation, 0));
         std::erase_if(animals, [](const auto& animal) { return !animal->IsAlive(); });
         stats.RecordSample(Measure());
     }
@@ -205,6 +200,8 @@ namespace ecosim {
         MoveAndInteract();
         // Les brûlés meurent avant le métabolisme : ils ne sont comptés dans aucune cause de décès.
         if (scorched) BurnAnimals();
+        // La peste passe d'un voisin à l'autre là où chacun a fini ; ses morts ne comptent dans aucune cause non plus.
+        if (plagued) plagued = SpreadPlague(world, animals, decisionSeed, generation + 1);
         LiveAndReproduce();
         ++generation;
         stats.RecordSample(Measure());

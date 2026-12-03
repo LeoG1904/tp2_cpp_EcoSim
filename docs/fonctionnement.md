@@ -65,7 +65,8 @@ qui touche l'eau, remplit la jauge.
   Un animal assoiffé vise la case voisine qui a un pas de moins
 ```
 
-ecosim::WaterRoutes fait ce calcul **une seule fois**. La carte ne gardant qu'une zone de
+ecosim::WaterRoutes fait ce calcul à la création de la partie, et ne le refait que lorsqu'un
+pouvoir « source » change le terrain. La carte ne gardant qu'une zone de
 prairies reliées, il suffit d'une berge pour que tout le monde puisse boire. Sans aucune berge,
 la soif reste active : personne ne peut boire.
 
@@ -86,6 +87,7 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
      - un petit pas sur trois : les animaux qui se superposent sont écartés
      - enfin, les couples se forment
      (ensuite, les animaux qui sont sur une case en feu meurent)
+     (puis, pendant une peste, les malades contaminent leurs voisins, guérissent ou meurent)
             |
   3. Métabolisme
      chaque survivant vieillit, perd de l'énergie et, avec la soif, de l'eau
@@ -253,9 +255,9 @@ ecosim::EffectsOf() donne les effets de chaque biome (ecosim::BiomeEffects).
 
 ## Les pouvoirs divins
 
-Quatre actions (ecosim::GodPower) que l'utilisateur déclenche sur une case, entre deux générations,
-avec ecosim::Simulation::Invoke. ecosim::StrikeCells() change la carte ; la simulation s'occupe des
-animaux. ecosim::RadiusOf() donne la portée de chacune.
+Sept actions (ecosim::GodPower) que l'utilisateur déclenche sur une case, entre deux générations,
+avec ecosim::Simulation::Invoke. ecosim::StrikeCells() change la carte, puis
+ecosim::StrikeAnimals() touche les animaux. ecosim::RadiusOf() donne la portée de chacune.
 
 | Pouvoir | Portée (cases) | Sur la carte | Sur les animaux |
 | --- | --- | --- | --- |
@@ -263,6 +265,9 @@ animaux. ecosim::RadiusOf() donne la portée de chacune.
 | Incendie | 1,5 | les cases s'allument | ceux d'une case en feu meurent |
 | Pluie | 3 | herbe au maximum, ni feu ni cendres | eau au maximum |
 | Manne | 3 | rien | énergie au maximum, repos terminé |
+| Peste | 2 | rien | malades pendant 5 générations |
+| Tornade | 2,5 | herbe arrachée | déposés au loin, sans mourir |
+| Source | 1 | les prairies deviennent de l'eau | ceux qui sont dans l'eau rejoignent la prairie la plus proche |
 
 ```
   case allumée :  en feu 2 générations  ->  cendres 12 générations  ->  normale
@@ -278,6 +283,28 @@ mêmes moments, redonne le même incendie, et le hasard du reste de la simulatio
 La simulation ne parcourt la carte à la recherche du feu qu'après un incendie ou la foudre, et
 seulement tant qu'il reste du feu ou des cendres. Un animal tué par un pouvoir n'est compté dans
 aucune cause de mort.
+
+### La peste
+
+```
+  sain  --contaminé-->  malade 5 générations  --50 %-->  mort
+                                              \--50 %-->  guéri, immunisé
+```
+
+ecosim::SpreadPlague() est appelée une fois par génération, après la marche : les voisins sont
+ceux de la fin du trajet. Chaque couple d'un malade et d'un animal sain à une case au plus a son
+propre tirage, fixé par la graine, les deux identifiants et la génération : l'ordre de la liste des
+animaux ne change rien. Les nouveaux malades ne contaminent qu'à la génération suivante. La
+simulation ne l'appelle qu'après un pouvoir « peste », et seulement tant qu'il reste des malades.
+
+### La tornade et la source
+
+La tornade (ecosim::StrikeAnimals) tire pour chaque animal emporté une prairie à plus de deux
+rayons de la case visée ; un numéro de lancer distingue deux tornades de la même génération. La
+source remplace des prairies par de l'eau (ecosim::StrikeCells) : la simulation recalcule alors les
+chemins vers l'eau (ecosim::WaterRoutes) et déplace les animaux qui ne sont plus sur une prairie.
+Dans les deux cas, l'animal est posé d'un coup (ecosim::Animal::Place) : il n'est pas dessiné en
+train de glisser.
 
 Dans l'application, chaque pouvoir est précédé de son animation (ecosim::PowerEffect) : la
 simulation ne le reçoit qu'au moment de l'impact (ecosim::ImpactTimeOf). Les animations n'utilisent

@@ -61,6 +61,7 @@ namespace ecosim {
                                         animal.sex == Sex::Female ? "femelle" : "mâle", animal.id,
                                         animal.age, animal.energy));
             if (animal.hydration) lines.back() += std::format(", eau {}", *animal.hydration);
+            if (animal.sick) lines.back() += ", malade";
             if (animal.genes) {
                 lines.push_back(std::format("      vitesse {} %, vue {} %, taille {} %", animal.genes->speed,
                                             animal.genes->vision, animal.genes->size));

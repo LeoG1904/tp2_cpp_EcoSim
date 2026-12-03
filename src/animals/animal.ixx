@@ -292,6 +292,10 @@ export namespace ecosim {
         [[nodiscard]] const AnimalOptions& Options() const noexcept;
         /// @brief Vrai s'il lui reste de l'énergie et de l'eau, et qu'il n'a pas atteint l'âge maximum.
         [[nodiscard]] bool IsAlive() const noexcept;
+        /// @brief Vrai tant que l'animal est malade de la peste.
+        [[nodiscard]] bool IsSick() const noexcept;
+        /// @brief Vrai s'il est vivant, sain et pas immunisé : il peut tomber malade.
+        [[nodiscard]] bool CanCatch() const noexcept;
 
         /// @brief Installe l'animal à un endroit, sans trajet.
         void Place(Point point, double direction);
@@ -324,6 +328,11 @@ export namespace ecosim {
         void Die();
         /// @brief Rassasie l'animal et met fin à son repos après une portée : la manne.
         void Feast();
+        /// @brief Rend malade pour un nombre de générations. Sans effet s'il est déjà malade, immunisé ou mort.
+        void Infect(int generations);
+        /// @brief Fait passer une génération à sa maladie.
+        /// @return Vrai si elle vient de se terminer : l'animal est alors immunisé.
+        bool AgeSickness();
         /// @brief Vrai s'il est vivant, sans soif, adulte, assez nourri et reposé depuis sa dernière portée.
         [[nodiscard]] bool CanReproduce() const;
         /// @brief Vrai si les deux sont de la même espèce, de sexes différents et prêts à se reproduire.
@@ -386,6 +395,10 @@ export namespace ecosim {
         Animal* partner{nullptr};
         /// @brief Générations d'attente avant de pouvoir se reproduire à nouveau.
         int restLeft{0};
+        /// @brief Générations de maladie restantes ; 0 quand il est sain.
+        int sickness{0};
+        /// @brief Vrai après une maladie terminée : il ne peut plus l'attraper.
+        bool immune{false};
         /// @brief Position libre actuelle, en cases.
         Point location;
         /// @brief Direction actuelle, en radians.

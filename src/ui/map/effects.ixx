@@ -27,19 +27,25 @@ export namespace ecosim {
             case GodPower::Lightning: return 0.9;
             case GodPower::Fire: return 1.4;
             case GodPower::Rain: return 2.4;
-            case GodPower::Manna: break;
+            case GodPower::Manna:
+            case GodPower::Plague: break;
+            case GodPower::Tornado: return 2.6;
+            case GodPower::Spring: return 2.0;
         }
         return 2.2;
     }
 
-    /// @brief Moment de l'animation où le pouvoir agit sur le monde, en secondes : l'éclair touche, le météore s'écrase, les gouttes ou les grains arrivent au sol.
+    /// @brief Moment de l'animation où le pouvoir agit sur le monde, en secondes : l'éclair touche, le météore s'écrase, les gouttes ou les grains arrivent au sol, le miasme couvre la zone, la tornade est formée, l'eau jaillit.
     /// @ingroup interface
     [[nodiscard]] constexpr double ImpactTimeOf(const GodPower power) noexcept {
         switch (power) {
             case GodPower::Lightning: return 0.12;
             case GodPower::Fire: return 0.4;
             case GodPower::Rain: return 0.7;
-            case GodPower::Manna: break;
+            case GodPower::Manna:
+            case GodPower::Tornado: break;
+            case GodPower::Plague: return 0.6;
+            case GodPower::Spring: return 0.5;
         }
         return 0.9;
     }

@@ -311,8 +311,10 @@ def generate(out):
                             "sans workers, une même graine donne exactement la même partie."]))
     ticks_end = y - GAP + 12
     y += 12
-    step("live", "Vivre, naître, mourir", "Simulation::BurnAnimals(), LiveAndReproduce()",
+    step("live", "Vivre, naître, mourir", "Simulation::BurnAnimals(), SpreadPlague(), LiveAndReproduce()",
          ["• S'il y a du feu, les animaux qui sont sur une case allumée meurent d'abord.",
+          "• Pendant une peste, les malades contaminent leurs voisins ; en fin de maladie, ils meurent "
+          "ou guérissent.",
           "• Tous vieillissent : âge + 1, l'énergie et l'eau baissent (l'eau deux fois plus au désert).",
           "• Chaque femelle en couple dont le partenaire vit tente une portée (chance de naissance, "
           "ajustée par la saison). Les petits mélangent les gènes des parents ; les deux parents perdent 20 d'énergie, puis "
