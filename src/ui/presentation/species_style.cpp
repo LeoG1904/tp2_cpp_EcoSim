@@ -51,6 +51,51 @@ namespace ecosim {
         return {lighter(ground.red), lighter(ground.green), lighter(ground.blue)};
     }
 
+    std::string SeasonName(const Season season) {
+        switch (season) {
+            case Season::Spring: return "Printemps";
+            case Season::Summer: return "Été";
+            case Season::Autumn: return "Automne";
+            case Season::Winter: return "Hiver";
+        }
+        return {};
+    }
+
+    Color SeasonTint(const Color ground, const std::optional<Season> season) {
+        if (!season) return ground;
+        // La couleur vers laquelle la prairie glisse, et la part de ce glissement en %.
+        struct Blend {
+            Color target;
+            int percent;
+        };
+        const Blend blend = *season == Season::Spring ? Blend{{120, 215, 90}, 18}
+                          : *season == Season::Summer ? Blend{{205, 185, 75}, 32}
+                          : *season == Season::Autumn ? Blend{{185, 105, 40}, 45}
+                                                      : Blend{{232, 238, 246}, 70};
+        Color base = ground;
+        if (*season == Season::Winter) {
+            // La neige éteint d'abord les couleurs : sans cela, une herbe vive resterait vert menthe.
+            const int gray = (30 * ground.red + 59 * ground.green + 11 * ground.blue) / 100;
+            const auto fade = [gray](const int channel) { return (channel * 30 + gray * 70) / 100; };
+            base = {fade(ground.red), fade(ground.green), fade(ground.blue)};
+        }
+        const auto mix = [&blend](const int from, const int to) {
+            return (from * (100 - blend.percent) + to * blend.percent) / 100;
+        };
+        return {mix(base.red, blend.target.red), mix(base.green, blend.target.green),
+                mix(base.blue, blend.target.blue)};
+    }
+
+    Color SeasonBandColor(const Season season) {
+        switch (season) {
+            case Season::Spring: return {36, 54, 44};
+            case Season::Summer: return {56, 52, 36};
+            case Season::Autumn: return {58, 43, 36};
+            case Season::Winter: break;
+        }
+        return {45, 54, 72};
+    }
+
     bool IsYoung(const int age) { return age < Animal::AdultAge; }
 
     const SexLook& LookOf(const AnimalKind kind, const Sex sex, const int age) {

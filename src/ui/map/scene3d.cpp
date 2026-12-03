@@ -198,15 +198,15 @@ namespace {
         }
     }
 
-    /// @brief Couleur du sol selon le terrain et l'herbe.
-    Color GroundColor(const ecosim::Cell& cell) {
+    /// @brief Couleur du sol selon le terrain, l'herbe et la saison.
+    Color GroundColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {55, 112, 190};
             case ecosim::Terrain::Obstacle: return {78, 78, 74};
             case ecosim::Terrain::Prairie: break;
         }
         const double ratio = static_cast<double>(cell.Vegetation()) / ecosim::Cell::MaxVegetation;
-        return {static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
+        return ecosim::SeasonTint({static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70}, season);
     }
 
     /// @brief Nombre pseudo-aléatoire stable, de 0 à 1 : l'herbe ne bouge pas d'une image à l'autre.
@@ -227,8 +227,9 @@ namespace {
     /// @param z Ligne de la case.
     /// @param vegetation Quantité d'herbe de la case.
     /// @param ground Hauteur du sol.
+    /// @param season Saison, qui colore l'herbe ; rien sans saisons.
     void AddGrass(const Context& context, Object* slots, const int x, const int z,
-                  const int vegetation, const double ground) {
+                  const int vegetation, const double ground, const std::optional<ecosim::Season> season) {
         // Places des touffes dans la case ; un petit décalage évite l'effet de quadrillage.
         constexpr std::array<std::pair<double, double>, ecosim::MaxGrassTufts> places{{
             {0.50, 0.50}, {0.24, 0.26}, {0.74, 0.72}, {0.73, 0.28}, {0.27, 0.74}}};
@@ -250,7 +251,7 @@ namespace {
                              corner(-0.03, top * 0.30), corner(lean, top),
                              corner(0.03, top * 0.30), corner(0.11 + lean, top * 0.65),
                              corner(0.09, 0.0)},
-                            {25 + shade / 2, 105 + shade, 35}};
+                            ecosim::SeasonTint({25 + shade / 2, 105 + shade, 35}, season)};
             // La place garde la mémoire de ses blocs d'une image à l'autre.
             slots[i].distance = SquaredDistance(context.eye, {baseX, ground + top / 2, baseZ});
             slots[i].boxes.clear();
@@ -422,11 +423,12 @@ namespace {
     /// @param world Carte.
     /// @param position Case.
     /// @param selected Case choisie, le cas échéant.
+    /// @param season Saison, qui colore les prairies ; rien sans saisons.
     void AddGround(const Context& context, const ecosim::World& world, const ecosim::Position position,
-                   const std::optional<ecosim::Position> selected) {
+                   const std::optional<ecosim::Position> selected, const std::optional<ecosim::Season> season) {
         const ecosim::Cell& cell = world.At(position);
         const double ground = TopOf(world, position);
-        const Color color = ecosim::LevelTint(GroundColor(cell), cell.Elevation());
+        const Color color = ecosim::LevelTint(GroundColor(cell, season), cell.Elevation());
         AddCliffs(context, world, position);
         if (selected == position) {
             AddTile(context, position.x, position.y, 0.0, ground, {255, 255, 255}, FaceKind::Selection);
@@ -464,6 +466,8 @@ namespace {
         std::optional<ecosim::Position> selected;
         /// @brief Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant.
         ecosim::WorkerPool* workers;
+        /// @brief Saison, qui colore le sol et l'herbe ; rien sans saisons.
+        std::optional<ecosim::Season> season;
         /// @brief Caméra figée pour l'image : son contexte ne range aucun polygone, il sert à en créer pour chaque paquet.
         const Context& context;
     };
@@ -698,7 +702,7 @@ namespace ecosim {
                 Object* slots = content[GroupOfRank(rank)].data() + placeOf[rank];
                 const double ground = TopOf(world, position);
                 if (cell.Ground() == Terrain::Prairie) {
-                    AddGrass(in.context, slots, position.x, position.y, cell.Vegetation(), ground);
+                    AddGrass(in.context, slots, position.x, position.y, cell.Vegetation(), ground, in.season);
                 }
                 if (cell.Ground() == Terrain::Obstacle) {
                     const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, ground + 0.55, 0.0,
@@ -728,7 +732,7 @@ namespace ecosim {
             out.clear();
             out.reserve(last - first + 2);
             const Context local = in.context.Into(out);
-            for (std::size_t rank = first; rank < last; ++rank) AddGround(local, in.world, order[rank], in.selected);
+            for (std::size_t rank = first; rank < last; ++rank) AddGround(local, in.world, order[rank], in.selected, in.season);
         });
         // Algorithme du peintre : les volumes proches recouvrent les volumes lointains.
         ranked.resize(objects.size());
@@ -756,7 +760,7 @@ namespace ecosim {
             // Rang des objets d'un groupe, du plus loin au plus proche : trier des rangs évite de déplacer les objets.
             std::vector<std::size_t> inGroup;
             for (std::size_t group = first; group < last; ++group) {
-                AddGround(local, in.world, order[group], in.selected);
+                AddGround(local, in.world, order[group], in.selected, in.season);
                 std::vector<Object>& objects = content[group];
                 inGroup.resize(objects.size());
                 std::iota(inGroup.begin(), inGroup.end(), std::size_t{0});
@@ -802,11 +806,11 @@ namespace ecosim {
     const std::vector<Face>& SceneBuilder::Build(const World& world, const std::span<const AnimalSnapshot> animals,
                                                  const double progress, const OrbitCamera& camera,
                                                  const Viewport viewport, const std::optional<Position> selected,
-                                                 WorkerPool* workers) {
+                                                 WorkerPool* workers, const std::optional<Season> season) {
         State& s = *state;
         const Context context{camera, camera.Frame(viewport), camera.Position3d(), s.faces, std::cos(camera.Yaw()),
                               -std::sin(camera.Yaw())};
-        const SceneInputs in{world, animals, progress, selected, workers, context};
+        const SceneInputs in{world, animals, progress, selected, workers, season, context};
         s.ArrangeCells(in);
         s.ModelAnimals(in);
         s.AssignPlaces(in);
@@ -820,9 +824,9 @@ namespace ecosim {
     std::vector<Face> BuildScene(const World& world, const std::span<const AnimalSnapshot> animals,
                                  const double progress, const OrbitCamera& camera,
                                  const Viewport viewport, const std::optional<Position> selected,
-                                 WorkerPool* workers) {
+                                 WorkerPool* workers, const std::optional<Season> season) {
         SceneBuilder builder;
-        builder.Build(world, animals, progress, camera, viewport, selected, workers);
+        builder.Build(world, animals, progress, camera, viewport, selected, workers, season);
         return builder.TakeFaces();
     }
 }

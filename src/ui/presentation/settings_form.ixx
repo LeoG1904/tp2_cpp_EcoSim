@@ -47,6 +47,20 @@ export namespace ecosim {
     /// @brief L'avertissement d'une grande carte, ou un texte vide.
     /// @ingroup interface
     [[nodiscard]] std::string MapWarning(const SimulationSettings& settings);
+    /// @brief Le texte du bouton des saisons : « Saisons : coupées » ou « Saisons : 25 générations ».
+    /// @param seasonLength Nombre de générations d'une saison.
+    /// @ingroup interface
+    [[nodiscard]] std::string SeasonButtonLabel(int seasonLength);
+    /// @brief La phrase d'introduction de l'encadré des saisons : leur durée, ou le fait qu'elles sont coupées.
+    /// @param seasonLength Nombre de générations d'une saison.
+    /// @ingroup interface
+    [[nodiscard]] std::string SeasonSummary(int seasonLength);
+    /// @brief L'effet d'une saison sur la repousse, par exemple « Repousse de l'herbe : 200 % ».
+    /// @ingroup interface
+    [[nodiscard]] std::string SeasonGrowthLabel(Season season);
+    /// @brief L'effet d'une saison sur les naissances, par exemple « Chance de naissance : 150 % ».
+    /// @ingroup interface
+    [[nodiscard]] std::string SeasonBirthLabel(Season season);
 
     /// @brief La saisie d'une valeur au clavier, appliquée seulement à la validation.
     /// @ingroup interface

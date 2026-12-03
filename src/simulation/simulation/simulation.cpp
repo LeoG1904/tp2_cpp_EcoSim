@@ -137,11 +137,13 @@ namespace ecosim {
             if (HasThirst()) animal->LoseWater();
         }
         std::vector<std::unique_ptr<Animal>> newborns;
+        // La saison de la génération en cours de calcul change la fréquence des naissances.
+        const std::optional<Season> season = SeasonAt(generation + 1, settings.seasonLength);
         for (Animal* animal : living) {
             // La femelle d'un couple met la portée au monde, si son partenaire a survécu.
             Animal* const partner = animal->Partner();
             if (animal->Gender() == Sex::Female && partner && partner->IsAlive() && animal->IsAlive()) {
-                std::bernoulli_distribution birth{animal->Options().birthPercent / 100.0};
+                std::bernoulli_distribution birth{SeasonalBirthChance(animal->Options().birthPercent, season)};
                 if (birth(rng)) {
                     GiveBirth(*animal, *partner, newborns);
                     animal->PayReproductionCost();
@@ -165,7 +167,8 @@ namespace ecosim {
     void Simulation::Step() {
         if (IsFinished()) return;
         stats.BeginGeneration();
-        GrowVegetation(world, settings.vegetationGrowth);
+        // La génération qui se calcule porte le numéro suivant : c'est sa saison qui compte.
+        GrowVegetation(world, SeasonalGrowth(settings.vegetationGrowth, generation + 1, settings.seasonLength));
         MoveAndInteract();
         LiveAndReproduce();
         ++generation;

@@ -32,6 +32,9 @@ export namespace ecosim {
     /// Ce n'est pas une taille garantie : la mémoire et le temps de calcul s'épuisent bien avant.
     /// @ingroup moteur
     inline constexpr int InputLimit{999999};
+    /// @brief Les durées de saison proposées à l'accueil, en générations ; 0 coupe les saisons.
+    /// @ingroup moteur
+    inline constexpr std::array<int, 4> SeasonLengths{0, 10, 25, 50};
 
     /// @brief Tous les réglages d'une simulation.
     /// @ingroup moteur
@@ -48,6 +51,8 @@ export namespace ecosim {
         int reliefLevels{3};
         /// @brief Herbe gagnée par prairie à chaque génération.
         int vegetationGrowth{1};
+        /// @brief Nombre de générations d'une saison (ecosim::Season) ; 0 sans saisons. Une année fait quatre saisons.
+        int seasonLength{0};
         /// @brief Vrai pour que les animaux aient soif ; sans eau accessible, ils finissent par mourir de soif.
         bool thirstEnabled{true};
         /// @brief Vrai pour que les animaux aient des gènes différents et les transmettent ; faux pour qu'ils soient tous à la valeur de leur espèce.

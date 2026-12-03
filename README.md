@@ -53,7 +53,7 @@ Ces résultats sont des tendances : la carte et les animaux restent tirés au ha
 
 | Colonne | Réglages |
 | --- | --- |
-| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), le bouton [Workers](#workers) à part, largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)) |
+| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), les boutons [Saisons](#saisons) et [Workers](#workers) à part, largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)) |
 | Cerfs et lapins | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), chance de fuir (0 à 100 %) |
 | Loups | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), esprit de meute (0 à 4) |
 | Renards | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), flair (0 à 4) |
@@ -464,6 +464,47 @@ Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies
 | Loups | 94 | 54 |
 | Renards | 28 | 7 |
 
+## Saisons
+
+Les saisons sont **coupées** au départ et dans les préréglages. Le bouton **Saisons** de l'accueil, en haut à droite sous **Workers**, fait défiler les durées : coupées, 10, 25 ou 50 générations par saison. Une année enchaîne printemps, été, automne et hiver ; la génération 0 est au printemps. **Valeurs par défaut** et le choix d'un préréglage les coupent de nouveau : activez-les après avoir choisi le préréglage.
+
+| Saison | Repousse de l'herbe | Chance de naissance |
+| --- | --- | --- |
+| Printemps | 200 % | 150 % |
+| Été | 130 % | 110 % |
+| Automne | 70 % | 90 % |
+| Hiver | 0 % | 50 % |
+
+L'accueil rappelle ces effets dans un encadré sous les colonnes des espèces, que les saisons soient activées ou non.
+
+- **Repousse :** le pourcentage s'applique au réglage « repousse ». L'herbe restant un nombre entier, la quantité d'une saison est répartie entre ses générations. Sur une année, une case reçoit la même herbe que sans saisons, à un point près ; comme elle plafonne à 100, une partie de la repousse du printemps peut toutefois se perdre.
+- **Naissances :** le pourcentage multiplie la chance de chaque espèce, sans dépasser 100 %. Les lapins (70 % au départ) sont plafonnés au printemps.
+- **À l'écran :** le bandeau nomme la saison, le sol des prairies change de teinte en 2D comme en 3D (vif au printemps, jauni en été, roux en automne, enneigé en hiver) et le fond des [courbes](#utilisation) est découpé par saison. La teinte ne change que le dessin : la quantité d'herbe est celle du panneau d'une case.
+
+Sans saisons, la simulation se déroule exactement comme avant leur ajout.
+
+**Effet observé** (cartes de 42 × 26, graines 1 à 400 pour « Équilibre » et 1 à 200 pour les réglages de départ, 400 générations). La colonne indique la durée d'une saison.
+
+| « Équilibre » | Coupées | 10 | 25 | 50 |
+| --- | --- | --- | --- | --- |
+| Les quatre espèces présentes | 71,0 % | 67,0 % | 47,5 % | 0 % |
+| Cerfs présents | 92,2 % | 97,8 % | 98,5 % | 71,2 % |
+| Lapins présents | 98,8 % | 99,8 % | 99,5 % | 71,2 % |
+| Loups présents | 91,8 % | 90,2 % | 88,8 % | 13,8 % |
+| Renards présents | 80,5 % | 75,0 % | 53,8 % | 1,0 % |
+
+| Réglages de départ | Coupées | 10 | 25 | 50 |
+| --- | --- | --- | --- | --- |
+| Les quatre espèces présentes | 3,0 % | 1,5 % | 1,0 % | 0 % |
+| Plus aucun cerf ni lapin | 16,5 % | 17,0 % | 18,5 % | 57,5 % |
+
+- **Saisons courtes (10) :** le résultat change peu.
+- **Saisons de 25 générations :** les renards disparaissent bien plus souvent.
+- **Saisons de 50 générations :** l'hiver sans herbe est trop long, l'écosystème s'effondre.
+- **« Famine » et « Invasion »** gardent leur effet : sur 100 cartes chacune, il ne reste presque jamais de cerf ni de lapin, quelle que soit la durée.
+
+Sans saisons, « Équilibre » donne ici 71,0 % contre 68,5 % dans le tableau des [préréglages](#préréglages), dans la plage de 64 à 71 % qu'il indique : seules les valeurs mesurées sur les mêmes cartes se comparent.
+
 ## Reproduction
 
 Il faut **une femelle et un mâle** de la même espèce. Les deux doivent être adultes (5 générations au moins), avoir assez d'énergie pour leur espèce, avoir fini leur repos et ne pas avoir [soif](#soif). Un animal seul ne se reproduit jamais.
@@ -595,10 +636,10 @@ Limites de cette première version : la scène est construite par le processeur,
 
 À chaque génération :
 
-1. La végétation repousse sur les prairies.
+1. La végétation repousse sur les prairies, plus ou moins selon la [saison](#saisons) quand elles sont activées.
 2. Pendant 10 petits pas, les cerfs et les lapins, puis les loups et les renards, se déplacent ; ceux qui passent sur une berge boivent, et les chasseurs capturent les proies qu'ils atteignent (au plus une chacun). Après un petit pas sur trois, les animaux qui se superposent sont écartés.
 3. Les cerfs et les lapins encore vivants mangent la végétation de la case où ils se trouvent.
-4. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active. Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas.
+4. Les survivants vieillissent et perdent de l'énergie, ainsi que de l'eau si la soif est active. Les femelles qui ont trouvé un partenaire pendant la génération peuvent mettre bas, avec une chance ajustée par la saison.
 5. Les animaux morts sont retirés ; les effectifs, la végétation totale et les événements de la génération sont enregistrés par `SimulationStats`.
 
 Ce modèle s'écarte du sujet, qui prévoit le choix d'une cellule voisine à chaque génération.
@@ -619,6 +660,7 @@ Les fichiers `.ixx` exposent les modules C++ ; leurs implémentations sont dans 
 | `src/simulation/habitat/` | Classe `GridHabitat` : voisinage des animaux, captures et partage des repas. |
 | `src/simulation/stats/` | Classe `SimulationStats` : historique et événements. |
 | `src/simulation/settings/` | Réglages, valeurs par défaut et préréglages. |
+| `src/simulation/season/` | Les saisons : leur succession et leurs effets sur la repousse et les naissances. |
 | `src/simulation/clock/` | Classe `SimulationClock` : vitesses et pause. |
 | `src/simulation/workers/` | Classe `WorkerPool` : les threads qui se partagent les paquets d'animaux, de taille adaptée ; plan des paquets et tri stable en parallèle. |
 | `src/ui/application/` | Déroulement de l'application, interfaces `InputSource` et `View`, classe `SimulationRunner` (le thread de calcul), test qui compare avec et sans workers (`Benchmark`) et historique de ses bilans (`BenchmarkHistory`). |

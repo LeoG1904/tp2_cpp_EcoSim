@@ -6,6 +6,7 @@ export module ecosim.species_style;
 
 import std;
 export import ecosim.species;
+export import ecosim.season;
 
 export namespace ecosim {
     /// @brief Une couleur : rouge, vert et bleu, de 0 à 255.
@@ -84,4 +85,15 @@ export namespace ecosim {
     /// @brief L'apparence d'un animal : celle des jeunes de l'espèce, sinon celle de son sexe.
     /// @ingroup interface
     [[nodiscard]] const SexLook& LookOf(AnimalKind kind, Sex sex, int age);
+    /// @brief Le nom d'une saison : « Printemps », « Été », « Automne » ou « Hiver ».
+    /// @ingroup interface
+    [[nodiscard]] std::string SeasonName(Season season);
+    /// @brief La couleur de l'herbe et du sol d'une prairie selon la saison : vive au printemps, jaunie en été, rousse en automne, enneigée en hiver.
+    /// @param ground Couleur sans saison.
+    /// @param season Saison ; rien, sans saisons : la couleur est inchangée.
+    /// @ingroup interface
+    [[nodiscard]] Color SeasonTint(Color ground, std::optional<Season> season);
+    /// @brief Le fond sombre d'une saison, derrière les courbes et sur l'accueil : discret, pour que le reste se lise.
+    /// @ingroup interface
+    [[nodiscard]] Color SeasonBandColor(Season season);
 }

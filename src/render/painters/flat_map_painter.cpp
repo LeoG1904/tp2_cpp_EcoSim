@@ -17,8 +17,8 @@ import ecosim.flat_view;
 import ecosim.flat_scene;
 
 namespace {
-    /// @brief Couleur d'une case sans tenir compte de sa hauteur, selon le terrain et l'herbe.
-    ecosim::Color TerrainColor(const ecosim::Cell& cell) {
+    /// @brief Couleur d'une case sans tenir compte de sa hauteur, selon le terrain, l'herbe et la saison.
+    ecosim::Color TerrainColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {60, 120, 200};
             case ecosim::Terrain::Obstacle: return {90, 90, 90};
@@ -26,12 +26,12 @@ namespace {
         }
         const double ratio = static_cast<double>(ecosim::ShownVegetation(cell.Vegetation()))
                              / ecosim::Cell::MaxVegetation;
-        return {static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
+        return ecosim::SeasonTint({static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70}, season);
     }
 
-    /// @brief Couleur d'une case en 2D : son terrain, éclairci selon son palier.
-    ecosim::Color ColorOf(const ecosim::Cell& cell) {
-        return ecosim::LevelTint(TerrainColor(cell), cell.Elevation());
+    /// @brief Couleur d'une case en 2D : son terrain et sa saison, éclaircis selon son palier.
+    ecosim::Color ColorOf(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
+        return ecosim::LevelTint(TerrainColor(cell, season), cell.Elevation());
     }
 
     /// @brief Dessine l'ombre au pied d'une case plus haute, à l'intérieur de la case basse.
@@ -39,12 +39,13 @@ namespace {
     /// @param world Carte.
     /// @param cell La case basse.
     /// @param area Rectangle de la case basse, en pixels.
+    /// @param season Saison, qui colore la case.
     void DrawSlopeShadows(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::Position cell,
-                          const ecosim::UiRect area) {
+                          const ecosim::UiRect area, const std::optional<ecosim::Season> season) {
         const int elevation = world.At(cell).Elevation();
         const int thickness = std::max(1, area.width / 9);
         // La couleur de la case assombrie : une ombre, et non un mur.
-        const ecosim::Color base = ColorOf(world.At(cell));
+        const ecosim::Color base = ColorOf(world.At(cell), season);
         const ecosim::Color shade{base.red * 3 / 5, base.green * 3 / 5, base.blue * 3 / 5};
         for (const ecosim::Position neighbor : world.Neighbors(cell)) {
             if (world.At(neighbor).Elevation() <= elevation) continue;
@@ -73,19 +74,20 @@ namespace {
 
     /// @brief Dessine une case : sa couleur, puis les ombres de ses voisines plus hautes. Rien ne dépasse de son rectangle.
     void DrawCell(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view,
-                  const ecosim::Position cell) {
+                  const ecosim::Position cell, const std::optional<ecosim::Season> season) {
         const ecosim::UiRect area = CellArea(view, cell);
-        canvas.Fill(area, ColorOf(world.At(cell)));
-        DrawSlopeShadows(canvas, world, cell, area);
+        canvas.Fill(area, ColorOf(world.At(cell), season));
+        DrawSlopeShadows(canvas, world, cell, area, season);
     }
 
     /// @brief Dessine les cases visibles.
-    void DrawGround(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view) {
+    void DrawGround(ecosim::Canvas& canvas, const ecosim::World& world, const ecosim::FlatView& view,
+                    const std::optional<ecosim::Season> season) {
         const ecosim::CellRange visible = view.VisibleCells();
         const auto edge = [](const double value) { return static_cast<int>(std::floor(value)); };
         if (view.CellSize() >= SmallestDrawnCell) {
             for (int y = visible.top; y < visible.bottom; ++y) {
-                for (int x = visible.left; x < visible.right; ++x) DrawCell(canvas, world, view, {x, y});
+                for (int x = visible.left; x < visible.right; ++x) DrawCell(canvas, world, view, {x, y}, season);
             }
             return;
         }
@@ -102,7 +104,7 @@ namespace {
             for (int x = 0; x < wide; ++x) {
                 const auto cell = view.PickCell({left + x, top + y});
                 if (!cell) continue;
-                const ecosim::Color color = ColorOf(world.At(*cell));
+                const ecosim::Color color = ColorOf(world.At(*cell), season);
                 pixels[static_cast<std::size_t>(y) * wide + x] =
                     static_cast<std::uint32_t>(color.red << 16 | color.green << 8 | color.blue);
             }
@@ -166,7 +168,8 @@ namespace {
 }
 
 namespace ecosim {
-    void GroundCache::Update(Canvas& canvas, const World& world, const FlatView& view) {
+    void GroundCache::Update(Canvas& canvas, const World& world, const FlatView& view,
+                             const std::optional<Season> season) {
         const std::array<double, 3> placed{view.CellSize(), view.ScreenX(0.0), view.ScreenY(0.0)};
         const std::array<int, 2> size{world.Width(), world.Height()};
         // Comparer les cases coûte bien moins que les dessiner. Une case de plus tout autour : ses voisines font des ombres.
@@ -177,7 +180,7 @@ namespace ecosim {
         for (int y = read.top; y < read.bottom; ++y) {
             for (int x = read.left; x < read.right; ++x) {
                 const Cell& cell = world.At(Position{x, y});
-                const Color color = ColorOf(cell);
+                const Color color = ColorOf(cell, season);
                 current.push_back(static_cast<std::uint32_t>(color.red << 24 | color.green << 16
                                                              | color.blue << 8 | cell.Elevation()));
             }
@@ -193,7 +196,7 @@ namespace ecosim {
         if (redrawAll) {
             if (resized) image = std::make_unique<Canvas>(nullptr, canvas.Width(), canvas.Height());
             image->Fill({0, 0, canvas.Width(), canvas.Height()}, {30, 30, 30});
-            DrawGround(*image, world, view);
+            DrawGround(*image, world, view, season);
             placement = placed;
             mapSize = size;
             version = ++lastVersion;
@@ -203,7 +206,7 @@ namespace ecosim {
             for (int y = visible.top; y < visible.bottom; ++y) {
                 for (int x = visible.left; x < visible.right; ++x) {
                     const std::size_t i = static_cast<std::size_t>(y - read.top) * wide + (x - read.left);
-                    if (current[i] != cells[i]) DrawCell(*image, world, view, {x, y});
+                    if (current[i] != cells[i]) DrawCell(*image, world, view, {x, y}, season);
                 }
             }
             version = ++lastVersion;
@@ -211,8 +214,8 @@ namespace ecosim {
         cells.swap(current);
     }
 
-    void GroundCache::Draw(Canvas& canvas, const World& world, const FlatView& view) {
-        Update(canvas, world, view);
+    void GroundCache::Draw(Canvas& canvas, const World& world, const FlatView& view, const std::optional<Season> season) {
+        Update(canvas, world, view, season);
         BitBlt(static_cast<HDC>(canvas.Context()), 0, 0, canvas.Width(), canvas.Height(),
                static_cast<HDC>(image->Context()), 0, 0, SRCCOPY);
     }
@@ -225,6 +228,7 @@ namespace ecosim {
                      const std::optional<Position> selected, const FlatView& view, GroundCache& ground,
                      GpuScene* gpu, WorkerPool* workers) {
         const World& world = simulation.world;
+        const std::optional<Season> season = simulation.history.back().season;
         // Copie modifiable : les nouveau-nés sont rattachés au trajet de leur parent.
         std::vector<AnimalSnapshot> animals = simulation.animals;
         AttachNewbornsToParents(animals);
@@ -236,13 +240,13 @@ namespace ecosim {
         // En cas d'échec, GDI reprend.
         bool drawn = false;
         if (gpu && gpu->IsAvailable()) {
-            ground.Update(canvas, world, view);
+            ground.Update(canvas, world, view, season);
             drawn = (gpu->HasBackground(ground.Version(), canvas.Width(), canvas.Height())
                      || gpu->SetBackground(ground.Image().Context(), canvas.Width(), canvas.Height(), ground.Version()))
                     && gpu->DrawShapes(buffer, shapes, canvas.Width(), canvas.Height());
         }
         if (!drawn) {
-            ground.Draw(canvas, world, view);
+            ground.Draw(canvas, world, view, season);
             DrawFlatShapes(canvas, shapes);
         }
 

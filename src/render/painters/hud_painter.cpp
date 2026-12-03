@@ -34,17 +34,29 @@ namespace ecosim {
             status = std::format("{}   ({})", BenchmarkStatus(*playback.benchmark, simulation.generation), help);
         }
         std::string counts = std::format("Génération {}", simulation.generation);
+        if (const std::optional<Season> season = simulation.history.back().season) {
+            counts += std::format("   {}", SeasonName(*season));
+        }
         for (const SpeciesInfo& species : SpeciesCatalog()) {
             counts += std::format("   {} {}", species.pluralName, simulation.Count(species.kind));
         }
-        canvas.Write(10, 10, counts, WhiteText);
-        canvas.Write(10, 30, status, WhiteText);
+        // Sur une prairie enneigée, le texte blanc ne se lirait plus : avec les saisons, il est cerné de sombre.
+        const bool outlined = simulation.history.back().season.has_value();
+        const auto line = [&](const int y, const std::string_view text) {
+            constexpr Color outline{20, 28, 34};
+            constexpr std::array<std::pair<int, int>, 4> offsets{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
+            if (outlined) {
+                for (const auto& [dx, dy] : offsets) canvas.Write(10 + dx, y + dy, text, outline);
+            }
+            canvas.Write(10, y, text, WhiteText);
+        };
+        line(10, counts);
+        line(30, status);
         const std::string threads = playback.threadsUsed > 1
             ? std::format("threads sollicités : {} sur {}", playback.threadsUsed, playback.threadsAvailable)
             : std::string{"un seul thread"};
-        canvas.Write(10, 50, std::format("Calcul d'une génération : {:.1f} ms (moyenne {:.1f} ms sur {})   {}",
-                                         playback.timing.lastMs, playback.timing.AverageMs(),
-                                         playback.timing.steps, threads), WhiteText);
+        line(50, std::format("Calcul d'une génération : {:.1f} ms (moyenne {:.1f} ms sur {})   {}",
+                             playback.timing.lastMs, playback.timing.AverageMs(), playback.timing.steps, threads));
 
         const auto button = [&](const UiRect area, const std::string_view label) {
             canvas.SideButton(area, label, 9);

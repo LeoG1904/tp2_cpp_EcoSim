@@ -97,10 +97,12 @@ export namespace ecosim {
         /// @param viewport Taille de l'image.
         /// @param selected Case choisie, le cas échéant.
         /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
+        /// @param season Saison, qui colore les prairies et l'herbe ; rien sans saisons.
         /// @return Les polygones dans l'ordre de dessin ; la liste appartient au constructeur et reste valable jusqu'au prochain appel.
         const std::vector<Face>& Build(const World& world, std::span<const AnimalSnapshot> animals,
                                        double progress, const OrbitCamera& camera, Viewport viewport,
-                                       std::optional<Position> selected, WorkerPool* workers = nullptr);
+                                       std::optional<Position> selected, WorkerPool* workers = nullptr,
+                                       std::optional<Season> season = std::nullopt);
 
         /// @brief Cède la liste des derniers polygones ; le constructeur perd alors sa mémoire.
         /// @return Les polygones de la dernière scène.
@@ -123,8 +125,10 @@ export namespace ecosim {
     /// @param viewport Taille de l'image.
     /// @param selected Case choisie, le cas échéant.
     /// @param workers Groupe de threads qui partage le travail ; nul pour tout faire sur le thread appelant. Un seul thread à la fois doit l'utiliser.
+    /// @param season Saison, qui colore les prairies et l'herbe ; rien sans saisons.
     /// @return Les polygones dans l'ordre de dessin.
     [[nodiscard]] std::vector<Face> BuildScene(const World& world, std::span<const AnimalSnapshot> animals,
                                  double progress, const OrbitCamera& camera, Viewport viewport,
-                                 std::optional<Position> selected, WorkerPool* workers = nullptr);
+                                 std::optional<Position> selected, WorkerPool* workers = nullptr,
+                                 std::optional<Season> season = std::nullopt);
 }

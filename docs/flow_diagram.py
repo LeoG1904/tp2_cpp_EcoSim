@@ -249,7 +249,8 @@ def generate(out):
 
     generation = open_frame()
     step("grow", "Faire repousser l'herbe", "GrowVegetation()",
-         ["Chaque case de prairie gagne de l'herbe, selon le réglage « repousse »."],
+         ["Chaque case de prairie gagne de l'herbe, selon le réglage « repousse » et, si elles sont "
+          "activées, la saison : le double au printemps, rien en hiver."],
          ("card", "packets", ("Comment se fait un partage", "RunInPackets(), WorkerPool::Run()",
                               ["La liste des animaux est coupée en paquets d'au moins 64, environ 4 "
                                "par thread.",
@@ -308,14 +309,14 @@ def generate(out):
     y += 12
     step("live", "Vivre, naître, mourir", "Simulation::LiveAndReproduce()",
          ["• Tous vieillissent : âge + 1, l'énergie et l'eau baissent.",
-          "• Chaque femelle en couple dont le partenaire vit tente une portée (chance de naissance). "
-          "Les petits mélangent les gènes des parents ; les deux parents perdent 20 d'énergie, puis "
+          "• Chaque femelle en couple dont le partenaire vit tente une portée (chance de naissance, "
+          "ajustée par la saison). Les petits mélangent les gènes des parents ; les deux parents perdent 20 d'énergie, puis "
           "se reposent.",
           "• Les morts sont comptés : faim, soif ou vieillesse.",
           "• Les morts sont retirés, les petits ajoutés."])
     step("measure", "Mesurer", "SimulationStats::RecordSample(), SimulationRunner::Compute()",
-         ["Compte les animaux de chaque espèce, leur énergie et leurs gènes, pour les courbes. "
-          "Mesure la durée de la génération."])
+         ["Compte les animaux de chaque espèce, leur énergie et leurs gènes, et note la saison, pour "
+          "les courbes. Mesure la durée de la génération."])
     step("publish", "Publier une photo", "SimulationRunner::Publish()",
          ["Environ toutes les 0,05 s de calcul, copie la carte, les animaux et l'historique dans une "
           "photo, puis la publie. La fenêtre dessinera la plus récente."])

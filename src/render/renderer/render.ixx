@@ -118,12 +118,14 @@ namespace ecosim {
         /// @param canvas Image à couvrir : elle donne la taille du fond.
         /// @param world Carte à montrer.
         /// @param view Zoom et position de la carte.
-        void Update(Canvas& canvas, const World& world, const FlatView& view);
+        /// @param season Saison, qui colore les prairies ; rien sans saisons.
+        void Update(Canvas& canvas, const World& world, const FlatView& view, std::optional<Season> season = std::nullopt);
         /// @brief Pose le fond sur l'image, après l'avoir mis à jour si besoin. Il couvre toute l'image.
         /// @param canvas Image à couvrir.
         /// @param world Carte à montrer.
         /// @param view Zoom et position de la carte.
-        void Draw(Canvas& canvas, const World& world, const FlatView& view);
+        /// @param season Saison, qui colore les prairies ; rien sans saisons.
+        void Draw(Canvas& canvas, const World& world, const FlatView& view, std::optional<Season> season = std::nullopt);
         /// @brief Numéro de la version du fond : il change dès qu'une case du fond est repeinte. Deux fonds n'ont jamais le même.
         [[nodiscard]] std::uint64_t Version() const noexcept;
         /// @brief L'image du fond, qui existe après la première mise à jour.

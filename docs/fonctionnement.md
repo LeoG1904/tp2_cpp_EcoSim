@@ -72,7 +72,7 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
 
 ```
   1. Repousse
-     chaque prairie gagne de l'herbe
+     chaque prairie gagne de l'herbe (selon la saison, si elles sont activées)
             |
   2. Dix petits pas, et à chacun :
      - les cerfs et les lapins décident tous, puis avancent
@@ -86,7 +86,7 @@ ecosim::Simulation::Step() applique toujours les mêmes étapes, dans cet ordre.
      chaque survivant vieillit, perd de l'énergie et, avec la soif, de l'eau
             |
   4. Reproduction
-     les femelles en couple peuvent avoir une portée
+     les femelles en couple peuvent avoir une portée (chance ajustée par la saison)
             |
   5. Statistiques
      effectifs, herbe, naissances et morts
@@ -192,6 +192,30 @@ son **instinct** (ces deux derniers forment ecosim::AnimalOptions).
 | Flair (renards) | La valeur s'ajoute à la distance de vue. |
 
 La valeur 0 désactive l'instinct.
+
+## Les saisons
+
+Coupées au départ, elles se choisissent à l'accueil : 10, 25 ou 50 générations par saison.
+ecosim::SeasonAt() donne la saison d'une génération, et ecosim::EffectsOf() ses effets.
+
+| Saison | Repousse de l'herbe | Chance de naissance |
+| --- | --- | --- |
+| Printemps | 200 % | 150 % |
+| Été | 130 % | 110 % |
+| Automne | 70 % | 90 % |
+| Hiver | 0 % | 50 % |
+
+```
+  Génération  1 .. 25     26 .. 50    51 .. 75    76 .. 100   101 ..
+              printemps -> été ------> automne --> hiver -----> printemps
+```
+
+Les pourcentages valent 100 en moyenne : une année n'ajoute ni ne retire d'herbe ou de
+naissances, elle les **déplace** d'une saison à l'autre (au plafond près : 100 d'herbe par case,
+100 % de chance de naissance). L'herbe restant un nombre entier, ecosim::SeasonalGrowth()
+répartit la quantité d'une saison entre ses générations : à 70 %, une repousse de 1 donne par
+exemple 7 points en 10 générations. La saison de chaque génération est gardée avec ses mesures
+(ecosim::PopulationSample) : l'écran s'en sert pour teinter le sol et le fond des courbes.
 
 ## La génétique
 

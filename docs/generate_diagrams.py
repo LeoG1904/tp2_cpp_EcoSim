@@ -182,14 +182,14 @@ d.save("classes_application.svg")
 
 # ====================================================== 2. le moteur
 d = Diagram(1480, 1035, "Diagramme de classes : le moteur de simulation")
-d.box("SimulationSettings", 60, 40, 250, ["eau, relief, soif, génétique…", "réglages de chaque espèce"], "structure")
+d.box("SimulationSettings", 60, 40, 250, ["eau, relief, soif, saisons…", "réglages de chaque espèce"], "structure")
 d.box("Simulation", 600, 40, 280, ["Step()", "AddAnimal(), Seed()", "Animals(), Count()"])
 d.box("SimulationStats", 1150, 40, 260, ["RecordBirth(), RecordDeath()", "History(), Total()"])
 
 d.box("World", 60, 300, 250, ["largeur, hauteur", "At(), IsWalkable()"])
 d.box("Animal", 560, 300, 310, ["identifiant, âge, énergie", "position, direction, trajet", "caractéristiques, réglages, gènes",
                                  "Advance()", "Steer()  (abstraite)", "Act()  (abstraite)"], "abstraite", "abstract")
-d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe", "énergie, événements"], "structure")
+d.box("PopulationSample", 1150, 300, 260, ["effectifs, herbe, saison", "énergie, événements"], "structure")
 
 d.box("Cell", 60, 560, 250, ["terrain, herbe de 0 à 100", "hauteur de 0 à 4"])
 d.box("WorkerPool", 225, 222, 220, ["threads permanents", "Run() : paquets adaptés"])

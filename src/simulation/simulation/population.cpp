@@ -47,6 +47,7 @@ namespace ecosim {
 
     PopulationSample Simulation::Measure() const {
         PopulationSample sample{generation};
+        sample.season = SeasonAt(generation, settings.seasonLength);
         for (const auto& animal : animals) {
             SpeciesSample& species = sample.species[animal->Kind()];
             ++species.population;

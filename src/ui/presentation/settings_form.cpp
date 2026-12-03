@@ -97,6 +97,29 @@ namespace ecosim {
         return {};
     }
 
+    std::string SeasonButtonLabel(const int seasonLength) {
+        if (seasonLength <= 0) return "Saisons : coupées";
+        return std::format("Saisons : {} générations", seasonLength);
+    }
+
+    std::string SeasonSummary(const int seasonLength) {
+        if (seasonLength <= 0) {
+            return "Coupées (bouton en haut à droite). Activées, elles appliquent ces pourcentages à vos réglages.";
+        }
+        return std::format("{} générations par saison, à partir du printemps. 100 % : la valeur de vos réglages.",
+                           seasonLength);
+    }
+
+    std::string SeasonGrowthLabel(const Season season) {
+        const int percent = EffectsOf(season).growthPercent;
+        if (percent == 0) return "Repousse de l'herbe : aucune";
+        return std::format("Repousse de l'herbe : {} %", percent);
+    }
+
+    std::string SeasonBirthLabel(const Season season) {
+        return std::format("Chance de naissance : {} %", EffectsOf(season).birthPercent);
+    }
+
     std::string MapWarning(const SimulationSettings& settings) {
         const long long cells = static_cast<long long>(settings.mapWidth) * settings.mapHeight;
         if (cells < LargeMapCells) return {};

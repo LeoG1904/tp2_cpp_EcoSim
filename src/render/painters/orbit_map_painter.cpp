@@ -25,7 +25,8 @@ namespace ecosim {
         SceneBuilder temporary;
         const std::vector<Face>& faces = (builder ? *builder : temporary)
                                              .Build(simulation.world, animals, progress, camera,
-                                                    {canvas.Width(), canvas.Height()}, selected, workers);
+                                                    {canvas.Width(), canvas.Height()}, selected, workers,
+                                                    simulation.history.back().season);
         constexpr Color Background{22, 30, 42};
         // La carte graphique dessine tout l'écran, fond compris ; en cas d'échec, GDI reprend.
         if (gpu && gpu->Draw(canvas.Context(), faces, canvas.Width(), canvas.Height(), Background, workers)) return;

@@ -6,6 +6,7 @@ export module ecosim.stats;
 
 import std;
 export import ecosim.animal;
+export import ecosim.season;
 
 export namespace ecosim {
     /// @brief Naissances et morts d'une espèce.
@@ -52,6 +53,8 @@ export namespace ecosim {
         long long vegetation{0};
         /// @brief Mesure de chaque espèce.
         PerSpecies<SpeciesSample> species{};
+        /// @brief Saison de cette génération ; vide sans saisons.
+        std::optional<Season> season{};
     };
 
     /// @brief Les causes de mort : faim, vieillesse, capture ou soif.

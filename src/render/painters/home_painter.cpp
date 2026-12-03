@@ -31,7 +31,8 @@ namespace ecosim {
             canvas.WriteCentered(centerX, top - 82, "Réglez votre écosystème, puis démarrez la simulation", SoftText);
         }
 
-        /// @brief Le fond et le titre de chaque colonne de réglages : le terrain, puis une par espèce.
+        /// @brief Le fond et le titre de chaque colonne de réglages : le terrain, sur toute la hauteur, puis une par
+        /// espèce, plus courte.
         void DrawColumnPanels(Canvas& canvas) {
             const int windowWidth = canvas.Width();
             const int top = SettingsTop(canvas.Height());
@@ -39,9 +40,36 @@ namespace ecosim {
             canvas.SetFont(24, true);
             for (int column = 0; column < SettingColumns; ++column) {
                 const int x = SettingColumnX(windowWidth, column);
-                canvas.Fill({x + 5, top - 48, columnWidth - 10, SettingRows * SettingRowHeight + 48}, PanelColor);
+                const int rows = column == 0 ? SettingRows : SpeciesSettingRows;
+                canvas.Fill({x + 5, top - 48, columnWidth - 10, rows * SettingRowHeight + 48}, PanelColor);
                 canvas.WriteCentered(x + columnWidth / 2, top - 40, ColumnTitle(static_cast<std::size_t>(column)),
                                      ColumnColor(static_cast<std::size_t>(column)));
+            }
+        }
+
+        /// @brief L'encadré des saisons : une carte par saison, avec ses effets, qu'elles soient activées ou non.
+        /// @param canvas Image à compléter.
+        /// @param seasonLength Nombre de générations d'une saison.
+        void DrawSeasonPanel(Canvas& canvas, const int seasonLength) {
+            const int windowWidth = canvas.Width();
+            const UiRect panel = SeasonPanel(windowWidth, canvas.Height());
+            const int columnWidth = SettingColumnWidth(windowWidth);
+            canvas.Fill(panel, PanelColor);
+            canvas.SetFont(24, true);
+            canvas.WriteCentered(panel.x + panel.width / 2, panel.y + 6, "Saisons", LightText);
+            canvas.SetFont(16);
+            canvas.WriteCentered(panel.x + panel.width / 2, panel.y + 40, SeasonSummary(seasonLength), SoftText);
+            int column = 1;
+            for (const Season season : Seasons) {
+                const UiRect card{SettingColumnX(windowWidth, column++) + 13, panel.y + 66, columnWidth - 26,
+                                  panel.height - 74};
+                const int centerX = card.x + card.width / 2;
+                canvas.Fill(card, SeasonBandColor(season));
+                canvas.SetFont(20, true);
+                canvas.WriteCentered(centerX, card.y + 8, SeasonName(season), LightText);
+                canvas.SetFont(16);
+                canvas.WriteCentered(centerX, card.y + 40, SeasonGrowthLabel(season), LightText);
+                canvas.WriteCentered(centerX, card.y + 64, SeasonBirthLabel(season), LightText);
             }
         }
 
@@ -89,7 +117,7 @@ namespace ecosim {
             canvas.WriteCentered(windowWidth / 2, firstPreset.y + firstPreset.height + 10, description, SoftText);
         }
 
-        /// @brief Les boutons des workers, du test et de son historique, dans les coins du haut.
+        /// @brief Les boutons des workers, des saisons, du test et de son historique, dans les coins du haut.
         void DrawTestButtons(Canvas& canvas, const SimulationSettings& current, const int benchmarkGenerations,
                              const std::size_t savedTests) {
             const bool workers = current.workersEnabled;
@@ -98,6 +126,8 @@ namespace ecosim {
                           workers ? ActiveColor : ButtonColor);
             canvas.WriteCentered(workersButton.x + workersButton.width / 2, workersButton.y + workersButton.height + 6,
                                  "Pour comparer, la carte est reprise", SoftText);
+            canvas.Button(SeasonButton(canvas.Width()), SeasonButtonLabel(current.seasonLength),
+                          current.seasonLength > 0 ? ActiveColor : ButtonColor);
             canvas.Button(BenchmarkButton(), "Comparer les workers", ConfirmColor);
             canvas.Button(BenchmarkLengthButton(), std::format("Test de {} générations", benchmarkGenerations),
                           ButtonColor);
@@ -137,6 +167,7 @@ namespace ecosim {
         DrawBackdrop(canvas, cellSize);
         DrawTitle(canvas);
         DrawColumnPanels(canvas);
+        DrawSeasonPanel(canvas, current.seasonLength);
         DrawSettingFields(canvas, current, editor);
         DrawPresets(canvas, current);
         DrawTestButtons(canvas, current, benchmarkGenerations, savedTests);

@@ -45,6 +45,8 @@ export namespace ecosim {
     }
     /// @brief Bouton qui active ou coupe les workers, en haut à droite de l'accueil.
     [[nodiscard]] UiRect WorkersButton(const int width) { return {width - 300, 20, 280, 40}; }
+    /// @brief Bouton qui change la durée des saisons, sous le bouton des workers de l'accueil.
+    [[nodiscard]] UiRect SeasonButton(const int width) { return {width - 300, 96, 280, 34}; }
     /// @brief Bouton qui lance le test des workers, en haut à gauche de l'accueil.
     [[nodiscard]] UiRect BenchmarkButton() { return {20, 20, 280, 40}; }
     /// @brief Bouton qui change la durée du test des workers.
@@ -87,6 +89,8 @@ export namespace ecosim {
     inline constexpr int SettingRows{8};
     /// @brief Hauteur d'une ligne de réglage.
     inline constexpr int SettingRowHeight{36};
+    /// @brief Nombre de lignes de réglages d'une espèce ; les saisons sont rappelées en dessous.
+    inline constexpr int SpeciesSettingRows{3};
     /// @brief Largeur d'une colonne de réglages.
     [[nodiscard]] int SettingColumnWidth(const int width) {
         const int available = (width - 40) / SettingColumns;
@@ -106,6 +110,12 @@ export namespace ecosim {
     [[nodiscard]] UiRect ValueBox(const int width, const int height, const int column, const int row) {
         return {SettingColumnX(width, column) + SettingColumnWidth(width) - 82,
                 SettingsTop(height) + row * SettingRowHeight, 66, 32};
+    }
+    /// @brief Encadré qui rappelle les effets des saisons, sous les colonnes des espèces.
+    [[nodiscard]] UiRect SeasonPanel(const int width, const int height) {
+        const int top = SettingsTop(height) + SpeciesSettingRows * SettingRowHeight + 12;
+        return {SettingColumnX(width, 1) + 5, top, (SettingColumns - 1) * SettingColumnWidth(width) - 10,
+                SettingsTop(height) + SettingRows * SettingRowHeight - top};
     }
     /// @brief Bouton d'un préréglage.
     [[nodiscard]] UiRect PresetButton(const int width, const int height, const int index) {

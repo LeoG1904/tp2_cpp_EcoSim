@@ -91,6 +91,24 @@ namespace {
         DeleteObject(brush);
     }
 
+    /// @brief Colore le fond de la zone de tracé selon les saisons : une bande par saison. Sans saisons, rien n'est dessiné.
+    /// @param canvas Image à compléter.
+    /// @param plot Zone de tracé.
+    /// @param history Mesures de toutes les générations.
+    void DrawSeasonBands(ecosim::Canvas& canvas, const UiRect plot,
+                         const std::span<const ecosim::PopulationSample> history) {
+        for (std::size_t start = 0; start < history.size();) {
+            std::size_t end = start + 1;
+            while (end < history.size() && history[end].season == history[start].season) ++end;
+            if (history[start].season) {
+                const int left = PointX(plot, start, history.size());
+                const int right = end < history.size() ? PointX(plot, end, history.size()) : plot.x + plot.width;
+                canvas.Fill({left, plot.y, std::max(1, right - left), plot.height}, ecosim::SeasonBandColor(*history[start].season));
+            }
+            start = end;
+        }
+    }
+
     /// @brief Dessine un graphique complet : titre, légende, axes et courbes.
     /// @param canvas Image à compléter.
     /// @param panel Emplacement du graphique.
@@ -132,6 +150,8 @@ namespace {
             legendX += 17 + canvas.Measure(label).cx + 22;
         }
         if (series.empty()) canvas.Write(legendX, panel.y + 30, "Aucune espèce à afficher", MutedInk);
+
+        DrawSeasonBands(canvas, plot, history);
 
         for (int tick = 0; tick <= 4; ++tick) {
             const int y = plot.y + tick * plot.height / 4;
@@ -201,6 +221,12 @@ namespace {
             counts += std::format("    {} {}", species.pluralName, simulation.Count(species.kind));
         }
         canvas.Write(20, 78, std::format("{}    {}", counts, status), ecosim::WhiteText);
+        // La légende des saisons a sa place à côté du titre : à la suite de l'état, elle passerait sous « Reprendre ».
+        if (!simulation.history.empty() && simulation.history.back().season) {
+            canvas.SetFont(17);
+            canvas.Write(540, ecosim::BackButton().y + 8,
+                         "Fond des courbes : vert printemps, jaune été, brun automne, bleu hiver", MutedInk);
+        }
     }
 
     /// @brief Les cases à cocher des statistiques et des espèces, et les boutons du type de courbes.
@@ -268,7 +294,8 @@ namespace ecosim {
             HoveredGeneration(windowWidth, windowHeight, count, history.size(), pointer);
         const std::size_t shown = hovered.value_or(history.size() - 1);
         if (hovered) {
-            canvas.Write(CumulativeButton().x + CumulativeButton().width + 24, CumulativeButton().y + 7,
+            // À côté du titre : sur la ligne des boutons, le texte passerait sous « Gènes ».
+            canvas.Write(320, BackButton().y + 8,
                          std::format("Valeurs à la génération {}", history[shown].generation), HighlightColor);
         }
 
