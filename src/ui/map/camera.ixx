@@ -23,6 +23,12 @@ export namespace ecosim {
     /// @ingroup interface
     inline constexpr double LevelHeight{0.3};
 
+    /// @brief Hauteur du dessus d'un palier en 3D, en cases : une marche de LevelHeight jusqu'au 4e palier, deux au-delà, pour que les sommets se dressent.
+    /// @ingroup interface
+    [[nodiscard]] constexpr double HeightOfLevel(const int level) noexcept {
+        return LevelHeight * (level + std::max(0, level - 4));
+    }
+
     /// @brief Un point de l'écran, en pixels.
     /// @ingroup interface
     struct ScreenPoint {

@@ -60,7 +60,9 @@ namespace ecosim {
 
     Vec3 OrbitCamera::Position3d() const {
         const double flat = distance * std::cos(pitch);
-        return {mapWidth / 2.0 + flat * std::sin(yaw), distance * std::sin(pitch),
+        // Zoomée à fond et penchée, la caméra reste au-dessus des plus hauts sommets.
+        const double height = std::max(distance * std::sin(pitch), HeightOfLevel(Cell::MaxElevation) + 0.4);
+        return {mapWidth / 2.0 + flat * std::sin(yaw), height,
                 mapHeight / 2.0 + flat * std::cos(yaw)};
     }
 
@@ -110,15 +112,18 @@ namespace ecosim {
                        axes.forward.z + axes.right.z * across + axes.up.z * above};
         if (ray.y >= 0.0) return std::nullopt;
         const Vec3 eye = Position3d();
-        for (int level = world ? Cell::MaxElevation : 0; level >= 0; --level) {
-            const double travel = (level * LevelHeight - eye.y) / ray.y;
+        const int highest = static_cast<int>(std::lround(HeightOfLevel(Cell::MaxElevation) / LevelHeight));
+        for (int step = world ? highest : 0; step >= 0; --step) {
+            const double height = step * LevelHeight;
+            const double travel = (height - eye.y) / ray.y;
             if (travel < 0.0) continue;
             const double x = eye.x + ray.x * travel;
             const double z = eye.z + ray.z * travel;
             if (x < 0.0 || z < 0.0 || x >= mapWidth || z >= mapHeight) continue;
             const Position cell{static_cast<int>(x), static_cast<int>(z)};
             // Le rayon est arrivé à cette hauteur dans une case au moins aussi haute : il la touche.
-            if (!world || level == 0 || world->At(cell).Elevation() >= level) return cell;
+            // La marge absorbe les arrondis entre deux hauteurs égales.
+            if (!world || step == 0 || HeightOfLevel(world->At(cell).Elevation()) >= height - 1e-9) return cell;
         }
         return std::nullopt;
     }

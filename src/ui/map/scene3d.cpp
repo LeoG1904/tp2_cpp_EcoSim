@@ -126,7 +126,7 @@ namespace {
 
     /// @brief La hauteur du dessus d'une case.
     double TopOf(const ecosim::World& world, const ecosim::Position cell) {
-        return world.At(cell).Elevation() * ecosim::LevelHeight;
+        return ecosim::HeightOfLevel(world.At(cell).Elevation());
     }
 
     /// @brief Ajoute les flancs visibles d'une case : ceux qui dominent une voisine, ou le bord de la carte, du côté de la caméra.
@@ -157,8 +157,10 @@ namespace {
             if (!side.faces) continue;
             const double bottom = world.IsInside(side.neighbor) ? TopOf(world, side.neighbor) : 0.0;
             if (bottom >= top) continue;
-            const Color soil = Shade(ecosim::LevelTint({112, 86, 56}, world.At(cell).Elevation()),
-                                     side.light);
+            // Les flancs des sommets sont rocheux, sans neige : elle ne tient pas sur une paroi.
+            const int level = world.At(cell).Elevation();
+            const Color earth = ecosim::SummitTint({112, 86, 56}, std::min(level, ecosim::SnowLevel - 1));
+            const Color soil = Shade(ecosim::LevelTint(earth, level), side.light);
             AddFace(context, std::array<Vec3, 4>{{{side.from.first, bottom, side.from.second},
                                                   {side.to.first, bottom, side.to.second},
                                                   {side.to.first, top, side.to.second},
@@ -202,13 +204,13 @@ namespace {
     Color GroundColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {55, 112, 190};
-            case ecosim::Terrain::Obstacle: return {78, 78, 74};
+            case ecosim::Terrain::Obstacle: return ecosim::SummitTint({78, 78, 74}, cell.Elevation());
             case ecosim::Terrain::Prairie: break;
         }
         const double ratio = static_cast<double>(cell.Vegetation()) / ecosim::Cell::MaxVegetation;
         const Color grass{static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
-        return ecosim::FireTint(ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season),
-                                cell.IsBurning(), cell.IsScorched());
+        const Color ground = ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season);
+        return ecosim::FireTint(ecosim::SummitTint(ground, cell.Elevation()), cell.IsBurning(), cell.IsScorched());
     }
 
     /// @brief Nombre pseudo-aléatoire stable, de 0 à 1 : l'herbe ne bouge pas d'une image à l'autre.
@@ -748,10 +750,21 @@ namespace ecosim {
                     }
                 }
                 if (cell.Ground() == Terrain::Obstacle) {
-                    const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, ground + 0.55, 0.0,
-                                   {132, 132, 126}, FaceKind::Obstacle, std::nullopt};
+                    // La roche d'un sommet est nue ; au-dessus de SnowLevel, une calotte de neige la coiffe.
+                    const bool snowy = cell.Elevation() >= SnowLevel;
+                    const double top = ground + (snowy ? 0.42 : 0.55);
+                    const Box rock{position.x + 0.5, position.y + 0.5, 0.4, 0.4, ground, top, 0.0,
+                                   SummitTint({132, 132, 126}, std::min(cell.Elevation(), SnowLevel - 1)),
+                                   FaceKind::Obstacle, std::nullopt};
                     slots[0].distance = SquaredDistance(in.context.eye, {rock.x, ground + 0.27, rock.z});
                     slots[0].boxes.assign(1, rock);
+                    if (snowy) {
+                        Box cap = rock;
+                        cap.bottom = top;
+                        cap.top = ground + 0.62;
+                        cap.color = {238, 242, 250};
+                        slots[0].boxes.push_back(cap);
+                    }
                     slots[0].tuft.reset();
                 }
             }

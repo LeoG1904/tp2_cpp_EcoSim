@@ -256,3 +256,15 @@ TEST_CASE("Un animal malade se voit : couleur et panneau de sa case", "[powers][
     };
     REQUIRE(greens(shapes(ill)) > greens(shapes(healthy)));
 }
+
+TEST_CASE("Les sommets deviennent rocheux puis enneiges, sans changer les paliers bas", "[style]") {
+    constexpr Color grass{80, 180, 70};
+    for (int level = 0; level < RockLevel; ++level) {
+        const Color low = SummitTint(grass, level);
+        REQUIRE((low.red == grass.red && low.green == grass.green && low.blue == grass.blue));
+    }
+    // La roche éteint le vert ; la neige est claire, et plus blanche tout en haut.
+    REQUIRE(SummitTint(grass, RockLevel).green < grass.green);
+    REQUIRE(SummitTint(grass, SnowLevel).blue > grass.blue + 50);
+    REQUIRE(SummitTint(grass, Cell::MaxElevation).red > SummitTint(grass, SnowLevel).red + 30);
+}

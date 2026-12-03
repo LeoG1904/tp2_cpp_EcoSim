@@ -3,7 +3,7 @@
 ## Le monde
 
 La carte est une **grille**, dont la largeur et la hauteur se choisissent à l'accueil (10 × 10 au
-minimum). Chaque case a un terrain, une quantité d'herbe de 0 à 100 et une hauteur de 0 à 4
+minimum). Chaque case a un terrain, une quantité d'herbe de 0 à 100 et une hauteur de 0 à 8
 paliers ; avec les [biomes](@ref biomes), une prairie a aussi un milieu. Les populations de départ
 suivent la surface (ecosim::ResizeMap).
 
@@ -43,8 +43,10 @@ essayés avant de combler.
 
 ## Le relief
 
-La même altitude découpe la terre en paliers de surfaces égales, jusqu'au réglage **Relief** (0
-donne une carte plate). L'eau reste en bas. Un animal garde une position à deux coordonnées : sa
+La même altitude découpe la terre en paliers, jusqu'au réglage **Relief** (0 donne une carte
+plate). Jusqu'à 4, ils ont des surfaces égales ; au-delà, la part de terre située sous une case est
+élevée à la puissance relief / 4, ce qui resserre les sommets. En 3D, ecosim::HeightOfLevel() donne
+leur hauteur et ecosim::SummitTint() leur couleur de roche et de neige. L'eau reste en bas. Un animal garde une position à deux coordonnées : sa
 hauteur est celle de la case située sous lui. Elle ne joue que sur sa vitesse : un palier plus
 haut à moins de ecosim::Animal::ClimbReach case devant lui ne lui en laisse que la part
 ecosim::Animal::ClimbPace, la moitié.

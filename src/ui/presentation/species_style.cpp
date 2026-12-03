@@ -47,8 +47,22 @@ namespace ecosim {
     }
 
     Color LevelTint(const Color ground, const int elevation) {
-        const auto lighter = [elevation](const int channel) { return std::min(255, channel + elevation * 13); };
+        // Au-dessus du 4e palier, la case ne s'éclaircit plus : la roche et la neige prennent le relais.
+        const int rise = std::min(elevation, 4) * 13;
+        const auto lighter = [rise](const int channel) { return std::min(255, channel + rise); };
         return {lighter(ground.red), lighter(ground.green), lighter(ground.blue)};
+    }
+
+    Color SummitTint(const Color ground, const int elevation) {
+        if (elevation < RockLevel) return ground;
+        const auto mix = [](const Color from, const Color to, const int percent) {
+            const auto channel = [percent](const int a, const int b) { return (a * (100 - percent) + b * percent) / 100; };
+            return Color{channel(from.red, to.red), channel(from.green, to.green), channel(from.blue, to.blue)};
+        };
+        const Color rocky = mix(ground, {132, 116, 100}, elevation == RockLevel ? 40 : 65);
+        if (elevation < SnowLevel) return rocky;
+        // Pas de blanc pur : l'herbe doit se deviner sous la neige.
+        return mix(rocky, {238, 244, 255}, elevation == SnowLevel ? 30 : 60);
     }
 
     std::string SeasonName(const Season season) {

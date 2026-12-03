@@ -63,6 +63,14 @@ TEST_CASE("La chance de naissance peut etre nulle ou certaine, et s'herite", "[s
     REQUIRE(parent.CreateOffspring(2, Sex::Female)->Options().birthPercent == 100);
 }
 
+TEST_CASE("Une partie commence avec le relief le plus haut, prereglages compris", "[settings]") {
+    REQUIRE(SimulationSettings{}.reliefLevels == Cell::MaxElevation);
+    REQUIRE(DefaultSettings(42, 26).reliefLevels == Cell::MaxElevation);
+    for (const Preset preset : Presets) {
+        REQUIRE(PresetSettings(preset, 42, 26).reliefLevels == Cell::MaxElevation);
+    }
+}
+
 TEST_CASE("Changer la taille adapte les populations et garde les autres reglages", "[settings]") {
     SimulationSettings settings = DefaultSettings(42, 26);
     settings.waterPercent = 22;

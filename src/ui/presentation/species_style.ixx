@@ -79,6 +79,17 @@ export namespace ecosim {
     /// @brief La couleur d'un sol, d'autant plus claire que son palier est haut.
     /// @ingroup interface
     [[nodiscard]] Color LevelTint(Color ground, int elevation);
+    /// @brief Premier palier où le sol laisse voir la roche.
+    /// @ingroup interface
+    inline constexpr int RockLevel{5};
+    /// @brief Premier palier enneigé.
+    /// @ingroup interface
+    inline constexpr int SnowLevel{7};
+    /// @brief La couleur d'un sommet : rocheuse à partir de RockLevel, enneigée à partir de SnowLevel, de plus en plus marquée en montant.
+    /// @param ground Couleur de la case sans la hauteur ; il en reste une trace, qui montre l'herbe.
+    /// @param elevation Palier de la case ; sous RockLevel, la couleur est inchangée.
+    /// @ingroup interface
+    [[nodiscard]] Color SummitTint(Color ground, int elevation);
 
     /// @brief Vrai à cet âge pour un jeune, qui ne peut pas encore se reproduire (Animal::AdultAge).
     /// @ingroup interface

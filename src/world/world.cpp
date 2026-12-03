@@ -138,7 +138,12 @@ namespace {
         }
     }
 
-    /// @brief Découpe la terre en paliers de surfaces égales, du plus bas au plus haut ; l'eau reste au palier 0.
+    /// @brief Dernier réglage de relief dont les paliers ont des surfaces égales ; au-delà, les sommets sont plus rares.
+    constexpr int EvenLevels{4};
+
+    /// @brief Découpe la terre en paliers, du plus bas au plus haut ; l'eau reste au palier 0.
+    ///
+    /// Jusqu'à EvenLevels, les paliers ont des surfaces égales. Au-delà, la part de la terre située sous une case est élevée à la puissance reliefLevels / EvenLevels : les plaines s'élargissent et les sommets se resserrent.
     /// @param world Carte dont le terrain est définitif.
     /// @param altitude Altitude de chaque case, ligne par ligne.
     /// @param reliefLevels Palier le plus haut.
@@ -152,9 +157,14 @@ namespace {
         std::erase_if(land, [&](const std::size_t index) {
             return world.At(cellAt(index)).Ground() == ecosim::Terrain::Eau;
         });
+        const double steepness = static_cast<double>(reliefLevels) / EvenLevels;
         for (std::size_t rank = 0; rank < land.size(); ++rank) {
-            world.At(cellAt(land[rank])).SetElevation(
-                static_cast<int>(rank * (reliefLevels + 1) / land.size()));
+            // Le calcul en entiers garde les cartes à surfaces égales exactement identiques.
+            const int level = reliefLevels <= EvenLevels
+                ? static_cast<int>(rank * (reliefLevels + 1) / land.size())
+                : static_cast<int>(std::pow(static_cast<double>(rank) / static_cast<double>(land.size()), steepness)
+                                   * (reliefLevels + 1));
+            world.At(cellAt(land[rank])).SetElevation(level);
         }
     }
 

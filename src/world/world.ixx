@@ -99,7 +99,7 @@ export namespace ecosim {
         /// @brief Quantité d'herbe maximale d'une case.
         static constexpr int MaxVegetation{100};
         /// @brief Palier le plus haut ; le plus bas est 0.
-        static constexpr int MaxElevation{4};
+        static constexpr int MaxElevation{8};
 
         /// @brief Crée une case.
         /// @param terrain Nature de la case.
@@ -230,7 +230,7 @@ export namespace ecosim {
 
     /// @brief Crée une carte cohérente à partir de deux reliefs de bruit tirés au hasard.
     ///
-    /// L'altitude place l'eau dans les creux et les obstacles sur les hauteurs, puis découpe la terre en paliers de surfaces égales ; l'eau reste au palier 0. L'humidité fixe l'herbe de départ et, avec les biomes, place le désert sur les terres les plus sèches, la forêt et le marais sur les plus humides. Les prairies restantes sont toutes reliées entre elles ; si une carte est trop morcelée, d'autres reliefs sont essayés.
+    /// L'altitude place l'eau dans les creux et les obstacles sur les hauteurs, puis découpe la terre en paliers ; l'eau reste au palier 0. Jusqu'à 4 paliers, ils ont des surfaces égales ; au-delà, plus un palier est haut, plus il est étroit, ce qui dessine des sommets. L'humidité fixe l'herbe de départ et, avec les biomes, place le désert sur les terres les plus sèches, la forêt et le marais sur les plus humides. Les prairies restantes sont toutes reliées entre elles ; si une carte est trop morcelée, d'autres reliefs sont essayés.
     /// @param width Nombre de colonnes.
     /// @param height Nombre de lignes.
     /// @param rng Générateur : la même graine redonne la même carte.

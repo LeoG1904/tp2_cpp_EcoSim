@@ -152,3 +152,30 @@ TEST_CASE("Une camera figee projette comme la camera", "[camera]") {
     const Vec3 eye = camera.Position3d();
     REQUIRE_FALSE(frame.Project({eye.x * 2.0 - 10.0, eye.y * 2.0, eye.z * 2.0 - 7.0}).has_value());
 }
+
+TEST_CASE("Zoomee et penchee a fond, la camera reste au-dessus des plus hauts sommets", "[camera]") {
+    for (const int size : {10, 42, 200}) {
+        OrbitCamera camera{size, size};
+        camera.Zoom(100);
+        camera.Rotate(0.0, -10.0);
+        REQUIRE(camera.Position3d().y > HeightOfLevel(Cell::MaxElevation));
+    }
+}
+
+TEST_CASE("Les marches des sommets sont deux fois plus hautes, et se cliquent", "[camera]") {
+    for (int level = 0; level <= 4; ++level) REQUIRE(HeightOfLevel(level) == Catch::Approx(level * LevelHeight));
+    REQUIRE(HeightOfLevel(5) - HeightOfLevel(4) == Catch::Approx(2 * LevelHeight));
+
+    World world{12, 12};
+    const Position peak{6, 6};
+    world.At(peak).SetElevation(Cell::MaxElevation);
+    const OrbitCamera camera{12, 12};
+    const double top = HeightOfLevel(Cell::MaxElevation);
+    // Le dessus, puis plusieurs points de son flanc, du haut en bas.
+    for (const Vec3 point : {Vec3{6.5, top, 6.5}, Vec3{6.5, top * 0.8, 7.0}, Vec3{6.5, top * 0.45, 7.0},
+                             Vec3{6.5, top * 0.15, 7.0}}) {
+        const auto screen = camera.Project(point, Screen);
+        REQUIRE(screen.has_value());
+        REQUIRE(camera.PickCell(*screen, Screen, &world) == peak);
+    }
+}

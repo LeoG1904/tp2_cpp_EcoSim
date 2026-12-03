@@ -675,7 +675,7 @@ namespace ecosim {
                                           const Viewport viewport) {
         if (!world.IsInside(cell)) return std::nullopt;
         const Point center = CenterOf(cell);
-        const double height = world.At(cell).Elevation() * LevelHeight;
+        const double height = HeightOfLevel(world.At(cell).Elevation());
         const std::optional<ScreenPoint> ground = camera.Project({center.x, height, center.y}, viewport);
         if (!ground) return std::nullopt;
         // La taille d'une case dépend de sa distance : elle est mesurée en travers du regard.

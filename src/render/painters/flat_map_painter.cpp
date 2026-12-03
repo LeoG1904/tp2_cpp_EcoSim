@@ -21,14 +21,16 @@ namespace {
     ecosim::Color TerrainColor(const ecosim::Cell& cell, const std::optional<ecosim::Season> season) {
         switch (cell.Ground()) {
             case ecosim::Terrain::Eau: return {60, 120, 200};
-            case ecosim::Terrain::Obstacle: return {90, 90, 90};
+            // Un rocher reste de la roche, même au sommet : sa neige est un signe posé dessus (DrawZoneMark).
+            case ecosim::Terrain::Obstacle:
+                return ecosim::SummitTint({90, 90, 90}, std::min(cell.Elevation(), ecosim::SnowLevel - 1));
             case ecosim::Terrain::Prairie: break;
         }
         const double ratio = static_cast<double>(ecosim::ShownVegetation(cell.Vegetation()))
                              / ecosim::Cell::MaxVegetation;
         const ecosim::Color grass{static_cast<int>(150 - ratio * 90), static_cast<int>(110 + ratio * 90), 70};
-        return ecosim::FireTint(ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season),
-                                cell.IsBurning(), cell.IsScorched());
+        const ecosim::Color ground = ecosim::SeasonTint(ecosim::BiomeTint(grass, cell.Zone()), season);
+        return ecosim::FireTint(ecosim::SummitTint(ground, cell.Elevation()), cell.IsBurning(), cell.IsScorched());
     }
 
     /// @brief Couleur d'une case en 2D : son terrain et sa saison, éclaircis selon son palier.
@@ -74,7 +76,7 @@ namespace {
         return {left, top, edge(view.ScreenX(cell.x + 1)) - left - 1, edge(view.ScreenY(cell.y + 1)) - top - 1};
     }
 
-    /// @brief Le signe posé sur une case : un sapin en forêt (noirci par le feu et les cendres) ou deux flaques au marais. Trop petite, la case n'a que sa couleur.
+    /// @brief Le signe posé sur une case : un sapin en forêt (noirci par le feu et les cendres), deux flaques au marais ou la neige d'un rocher au sommet. Trop petite, la case n'a que sa couleur.
     /// @param canvas Image à compléter.
     /// @param cell Case à marquer.
     /// @param area Rectangle de la case, en pixels.
@@ -82,9 +84,18 @@ namespace {
     void DrawZoneMark(ecosim::Canvas& canvas, const ecosim::Cell& cell, const ecosim::UiRect area,
                       const std::optional<ecosim::Season> season) {
         constexpr int smallest{8};
-        if (area.width < smallest || !cell.IsAccessible()) return;
+        if (area.width < smallest) return;
         const int unit = std::max(1, area.width / 8);
         const int centerX = area.x + area.width / 2;
+        if (cell.Ground() == ecosim::Terrain::Obstacle && cell.Elevation() >= ecosim::SnowLevel) {
+            // Une pointe enneigée.
+            constexpr ecosim::Color snow{238, 242, 250};
+            canvas.Fill({centerX - unit, area.y + 2 * unit, 2 * unit, unit}, snow);
+            canvas.Fill({centerX - 2 * unit, area.y + 3 * unit, 4 * unit, unit}, snow);
+            canvas.Fill({centerX - 3 * unit, area.y + 4 * unit, 6 * unit, unit}, snow);
+            return;
+        }
+        if (!cell.IsAccessible()) return;
         if (cell.Zone() == ecosim::Biome::Forest) {
             const bool charred = cell.IsBurning() || cell.IsScorched();
             const ecosim::Color leaves = charred ? ecosim::Color{40, 34, 30} : ecosim::LeafColor(season);

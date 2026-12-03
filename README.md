@@ -53,7 +53,7 @@ Ces résultats sont des tendances : la carte et les animaux restent tirés au ha
 
 | Colonne | Réglages |
 | --- | --- |
-| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 4 paliers, 3 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)). Les boutons [Saisons](#saisons), [Biomes](#biomes) et [Workers](#workers) sont à part |
+| Terrain | Part de la carte couverte d'eau (0 à 50 %) et d'obstacles (0 à 40 %), [relief](#relief) (0 à 8 paliers, 8 au départ), repousse de la végétation par génération (0 à 20), [soif](#soif) et [génétique](#génétique) (1 pour activer, 0 pour couper), largeur et hauteur (10 au minimum, voir [Taille de la carte](#taille-de-la-carte)). Les boutons [Saisons](#saisons), [Biomes](#biomes) et [Workers](#workers) sont à part |
 | Cerfs et lapins | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), chance de fuir (0 à 100 %) |
 | Loups | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), esprit de meute (0 à 4) |
 | Renards | Nombre au départ (0 à 999 999), chance de naissance (0 à 100 %), flair (0 à 4) |
@@ -470,17 +470,20 @@ La même graine redonne la même carte.
 
 ## Relief
 
-La carte n'est pas plate : chaque case a une **hauteur**, comptée en paliers. Le réglage **Relief** fixe le palier le plus haut, de 0 à 4 (3 au départ).
+La carte n'est pas plate : chaque case a une **hauteur**, comptée en paliers. Le réglage **Relief** fixe le palier le plus haut, de 0 à 8 (8 au départ).
 
-- **Forme :** les paliers viennent de la même **altitude** que l'eau et les obstacles. La terre est découpée en paliers de surfaces égales ; l'eau reste au palier 0 et les obstacles se trouvent sur les hauteurs.
+- **Forme :** les paliers viennent de la même **altitude** que l'eau et les obstacles. L'eau reste au palier 0 et les obstacles se trouvent sur les hauteurs. Jusqu'à 4, la terre est découpée en paliers de surfaces égales.
+- **Montagnes :** de 5 à 8, plus un palier est haut, plus il est étroit : les plaines s'élargissent et de vrais sommets se dressent. La **roche** apparaît à partir du palier 5 et la **neige** à partir du palier 7.
 - **Mêmes cartes :** le réglage ne change ni les terrains ni l'herbe d'une graine, seulement les hauteurs.
 - **Montée :** à moins d'une demi-case devant lui, un palier plus haut **divise par deux la vitesse** d'un animal. À plat et en descente, il garde sa vitesse. Tous les écarts de hauteur se franchissent : aucune falaise ne bloque le passage.
 - **Le reste ne change pas :** vision, captures, collisions, reproduction et herbe ignorent la hauteur.
-- **En 2D :** plus une case est haute, plus elle est claire, et une **ombre** longe le pied de chaque marche, du côté bas. Quand les cases mesurent moins de 4 pixels, seule la teinte reste.
-- **En 3D :** les cases sont surélevées et leurs flancs visibles ; une hauteur cache ce qui est derrière elle. Les animaux montent et descendent en douceur.
+- **En 2D :** jusqu'au palier 4, plus une case est haute, plus elle est claire ; au-delà, elle prend la couleur de la roche puis de la neige, et un rocher porte une pointe enneigée. Une **ombre** longe le pied de chaque marche, du côté bas. Quand les cases mesurent moins de 4 pixels, seule la teinte reste.
+- **En 3D :** les cases sont surélevées et leurs flancs visibles ; une hauteur cache ce qui est derrière elle (tournez la caméra pour voir derrière une montagne). Au-dessus du palier 4, chaque marche est **deux fois plus haute**, et les rochers des sommets sont coiffés de neige. Les animaux montent et descendent en douceur.
 - **Panneau d'une case :** au-dessus du sol, la ligne du terrain précise le palier.
 
 Avec 0, la carte est plate : la simulation et le dessin sont ceux d'une carte sans relief.
+
+**Survie sur les montagnes** (24 cartes de 42 × 26 avec « Équilibre », suivies 200 générations) : aucune espèce ne s'éteint avec 3 paliers ; avec 8, les loups disparaissent sur 1 carte et les renards sur 2. La population médiane reste comparable.
 
 ## Vue 2D
 
@@ -543,7 +546,7 @@ En plus de son énergie, chaque animal a de l'**eau**, de 0 à 100. Il en perd �
 - **Sans eau accessible :** la soif reste active. Quand aucune prairie ne touche l'eau (par exemple avec 0 % d'eau), personne ne peut boire. Un animal placé au départ meurt au plus tard après 34 générations pour un cerf et 50 pour les autres. Il ne peut se reproduire que tant qu'il n'a pas soif (moins de 14 générations pour un cerf, 20 pour les autres), et ses petits, assoiffés de naissance, ne se reproduisent jamais. Toutes les espèces s'éteignent donc : sur 100 cartes de 42 × 26 sans eau, avec les réglages de départ, il ne restait aucun animal à la génération 50. Pour une carte sans eau où les animaux vivent normalement, réglez la soif à 0.
 - **Suivi :** le panneau d'une case donne l'eau de chaque animal, et les courbes comptent les **morts de soif**.
 
-Sur 100 cartes générées avec 10 % d'eau et 3 paliers, la moitié des prairies sont à 5 pas au plus d'une berge, 90 % à 13 pas au plus et 99 % à 22 pas au plus, quelle que soit la taille de la carte (42 × 26 à 200 × 200). Avec 3 % d'eau, ces distances passent à 9, 20 et 31 pas.
+Sur 100 cartes générées avec 10 % d'eau, la moitié des prairies sont à 5 pas au plus d'une berge, 90 % à 13 pas au plus et 99 % à 22 pas au plus, quelle que soit la taille de la carte (42 × 26 à 200 × 200). Avec 3 % d'eau, ces distances passent à 9, 20 et 31 pas.
 
 **Effet observé** (100 cartes de 42 × 26, 400 générations, réglages de départ, génétique coupée) : la soif cause moins de 1 % des morts, mais elle change le déroulement, car les animaux assoiffés quittent leur repas ou leur chasse et se retrouvent au bord de l'eau.
 
@@ -761,7 +764,7 @@ Sur la carte, le bouton **Vue 3D** change l'affichage sans toucher à la simulat
 
 Les obstacles sont des blocs, les cerfs des modèles jaunes, les lapins de petits modèles clairs, les loups des modèles rouges plus hauts et les renards de petits modèles violets (avec des détails selon le [sexe](#mâles-et-femelles-à-lécran)), orientés dans le sens du déplacement. La couleur des prairies suit la végétation. Avec les [biomes](#biomes), une case de forêt porte un arbre à la place des touffes, et une case de marais une flaque. Des touffes d'herbe poussent sur les autres prairies : une case rase (végétation inférieure à 5) n'en a pas, puis leur nombre (jusqu'à cinq) et leur hauteur augmentent avec la végétation. Elles raccourcissent quand un cerf ou un lapin broute et repoussent au fil des générations. Avec la repousse par défaut de 1 par génération, la croissance est progressive ; le réglage **Repousse végétation** l'accélère. La vue choisie est conservée après **Recommencer** et le retour au menu ; la position de la caméra aussi, tant que la taille de la carte ne change pas.
 
-Limites de cette première version : la scène est construite par le processeur, et ses polygones sont remplis par la carte graphique avec Direct3D 11 (ou par GDI si elle n'est pas utilisable), sans textures ni éclairage dynamique. En 3D, les modèles d'animaux proches peuvent encore se chevaucher ; le panneau d'une case donne les effectifs réels. La caméra vise toujours le centre de la carte. La sélection vise le dessus ou le flanc d'une case, mais ignore les blocs : cliquer sur le haut d'un obstacle peut choisir la case située derrière. Avec du relief, un animal qui touche le bord d'une marche peut paraître légèrement coupé par elle ou passer devant.
+Limites de cette première version : la scène est construite par le processeur, et ses polygones sont remplis par la carte graphique avec Direct3D 11 (ou par GDI si elle n'est pas utilisable), sans textures ni éclairage dynamique. En 3D, les modèles d'animaux proches peuvent encore se chevaucher ; le panneau d'une case donne les effectifs réels. La caméra vise toujours le centre de la carte et reste au-dessus des plus hauts sommets, même zoomée et penchée à fond. La sélection vise le dessus ou le flanc d'une case, mais ignore les blocs : cliquer sur le haut d'un obstacle peut choisir la case située derrière. Avec du relief, un animal qui touche le bord d'une marche peut paraître légèrement coupé par elle ou passer devant.
 
 ## Règles de la simulation
 

@@ -172,3 +172,27 @@ TEST_CASE("La hauteur reste dans ses limites", "[generation]") {
     REQUIRE_THROWS_AS(GenerateRandomWorld(20, 20, rng, 10, 10, Cell::MaxElevation + 1),
                       std::invalid_argument);
 }
+
+TEST_CASE("Au-dela de 4 paliers, les sommets sont plus rares que les plaines", "[generation]") {
+    std::mt19937 first{7};
+    std::mt19937 second{7};
+    const World flat = GenerateRandomWorld(60, 40, first, 10, 10);
+    const World peaks = GenerateRandomWorld(60, 40, second, 10, 10, Cell::MaxElevation);
+    REQUIRE(first == second);
+
+    std::array<int, Cell::MaxElevation + 1> land{};
+    for (int y = 0; y < flat.Height(); ++y) {
+        for (int x = 0; x < flat.Width(); ++x) {
+            const Cell& cell = peaks.At({x, y});
+            REQUIRE(cell.Ground() == flat.At({x, y}).Ground());
+            REQUIRE(cell.Vegetation() == flat.At({x, y}).Vegetation());
+            if (cell.Ground() != Terrain::Eau) ++land[cell.Elevation()];
+        }
+    }
+    // Tous les paliers existent, chacun plus étroit que le précédent, à une case près.
+    for (int level = 1; level <= Cell::MaxElevation; ++level) {
+        REQUIRE(land[level] > 0);
+        REQUIRE(land[level] <= land[level - 1] + 1);
+    }
+    REQUIRE(land[0] > 4 * land[Cell::MaxElevation]);
+}
