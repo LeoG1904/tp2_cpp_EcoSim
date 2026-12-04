@@ -599,23 +599,23 @@ Sans saisons, la simulation se déroule exactement comme avant leur ajout.
 
 | « Équilibre » | Coupées | 10 | 25 | 50 |
 | --- | --- | --- | --- | --- |
-| Les quatre espèces présentes | 71,0 % | 67,0 % | 47,5 % | 0 % |
-| Cerfs présents | 92,2 % | 97,8 % | 98,5 % | 71,2 % |
-| Lapins présents | 98,8 % | 99,8 % | 99,5 % | 71,2 % |
-| Loups présents | 91,8 % | 90,2 % | 88,8 % | 13,8 % |
-| Renards présents | 80,5 % | 75,0 % | 53,8 % | 1,0 % |
+| Les quatre espèces présentes | 84,5 % | 68,0 % | 22,8 % | 0 % |
+| Cerfs présents | 95,2 % | 96,0 % | 97,5 % | 58,0 % |
+| Lapins présents | 100 % | 100 % | 100 % | 68,2 % |
+| Loups présents | 95,8 % | 95,0 % | 95,2 % | 14,5 % |
+| Renards présents | 89,5 % | 74,0 % | 24,2 % | 0 % |
 
 | Réglages de départ | Coupées | 10 | 25 | 50 |
 | --- | --- | --- | --- | --- |
-| Les quatre espèces présentes | 3,0 % | 1,5 % | 1,0 % | 0 % |
-| Plus aucun cerf ni lapin | 16,5 % | 17,0 % | 18,5 % | 57,5 % |
+| Les quatre espèces présentes | 7,0 % | 4,0 % | 0,5 % | 0 % |
+| Plus aucun cerf ni lapin | 18,5 % | 12,5 % | 18,5 % | 68,5 % |
 
-- **Saisons courtes (10) :** le résultat change peu.
-- **Saisons de 25 générations :** les renards disparaissent bien plus souvent.
-- **Saisons de 50 générations :** l'hiver sans herbe est trop long, l'écosystème s'effondre.
+- **Saisons courtes (10) :** les renards disparaissent plus souvent ; « Équilibre » garde ses quatre espèces dans 68 % des cas au lieu de 84,5 %.
+- **Saisons de 25 générations :** les renards ne restent que sur une carte sur quatre.
+- **Saisons de 50 générations :** l'hiver sans herbe est trop long, l'écosystème s'effondre : plus aucun renard, et des loups sur moins d'une carte sur six.
 - **« Famine » et « Invasion »** gardent leur effet : sur 100 cartes chacune, il ne reste presque jamais de cerf ni de lapin, quelle que soit la durée.
 
-Sans saisons, « Équilibre » donne ici 71,0 % contre 68,5 % dans le tableau des [préréglages](#préréglages), dans la plage de 64 à 71 % qu'il indique : seules les valeurs mesurées sur les mêmes cartes se comparent.
+Sans saisons, « Équilibre » donne ici 84,5 % contre 83,2 % dans le tableau des [préréglages](#préréglages), dans la plage de 82 à 85 % qu'il indique : seules les valeurs mesurées sur les mêmes cartes se comparent.
 
 ## Biomes
 
