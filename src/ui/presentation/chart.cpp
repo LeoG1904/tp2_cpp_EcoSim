@@ -102,7 +102,6 @@ namespace ecosim {
         return visible;
     }
 
-    bool IsEventMetric(const ChartMetric metric) { return InfoOf(metric).isEvent; }
 
     std::string ChartTitle(const ChartMetric metric, const bool cumulative) {
         const MetricInfo& info = InfoOf(metric);

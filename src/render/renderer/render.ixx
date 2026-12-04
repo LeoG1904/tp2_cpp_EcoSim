@@ -236,6 +236,19 @@ namespace ecosim {
     /// @brief Dessine la confirmation de sortie.
     /// @ingroup affichage
     void DrawExitDialog(Canvas& canvas);
+
+    /// @brief Convertit une couleur du projet en couleur Windows (COLORREF), pour les fonctions GDI.
+    /// @param color Couleur du projet.
+    /// @return La même couleur, au format de Windows.
+    /// @ingroup affichage
+    [[nodiscard]] unsigned long ToColorRef(Color color) noexcept;
+    /// @brief Position horizontale d'une génération dans la zone de tracé d'une courbe : la première à gauche, la dernière à droite.
+    /// @param plot Zone de tracé.
+    /// @param index Rang de la génération.
+    /// @param count Nombre de générations couvertes par l'axe.
+    /// @return Abscisse, en pixels.
+    /// @ingroup affichage
+    [[nodiscard]] int PointX(UiRect plot, std::size_t index, std::size_t count) noexcept;
 }
 
 export namespace ecosim {

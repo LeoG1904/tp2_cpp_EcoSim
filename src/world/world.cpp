@@ -143,6 +143,13 @@ namespace {
         }
     }
 
+    /// @brief La case d'un rang, les cases étant rangées ligne par ligne.
+    /// @param width Largeur de la carte.
+    /// @param index Rang de la case.
+    ecosim::Position PositionOf(const int width, const std::size_t index) {
+        return {static_cast<int>(index % width), static_cast<int>(index / width)};
+    }
+
     /// @brief Dernier réglage de relief dont les paliers ont des surfaces égales ; au-delà, les sommets sont plus rares.
     constexpr int EvenLevels{4};
 
@@ -154,13 +161,9 @@ namespace {
     /// @param reliefLevels Palier le plus haut.
     void RaiseLand(ecosim::World& world, const std::span<const double> altitude, const int reliefLevels) {
         if (reliefLevels == 0) return;
-        const auto cellAt = [&world](const std::size_t index) {
-            return ecosim::Position{static_cast<int>(index % world.Width()),
-                                    static_cast<int>(index / world.Width())};
-        };
         std::vector<std::size_t> land = Ascending(altitude);
         std::erase_if(land, [&](const std::size_t index) {
-            return world.At(cellAt(index)).Ground() == ecosim::Terrain::Eau;
+            return world.At(PositionOf(world.Width(), index)).Ground() == ecosim::Terrain::Eau;
         });
         const double steepness = static_cast<double>(reliefLevels) / EvenLevels;
         for (std::size_t rank = 0; rank < land.size(); ++rank) {
@@ -169,7 +172,7 @@ namespace {
                 ? static_cast<int>(rank * (reliefLevels + 1) / land.size())
                 : static_cast<int>(std::pow(static_cast<double>(rank) / static_cast<double>(land.size()), steepness)
                                    * (reliefLevels + 1));
-            world.At(cellAt(land[rank])).SetElevation(level);
+            world.At(PositionOf(world.Width(), land[rank])).SetElevation(level);
         }
     }
 
@@ -177,19 +180,17 @@ namespace {
     /// @param world Carte dont le terrain est définitif.
     /// @param humidity Humidité de chaque case, ligne par ligne.
     void PlaceBiomes(ecosim::World& world, const std::span<const double> humidity) {
-        const auto cellAt = [&world](const std::size_t index) {
-            return ecosim::Position{static_cast<int>(index % world.Width()),
-                                    static_cast<int>(index / world.Width())};
-        };
         std::vector<std::size_t> land = Ascending(humidity);
-        std::erase_if(land, [&](const std::size_t index) { return !world.At(cellAt(index)).IsAccessible(); });
+        std::erase_if(land, [&](const std::size_t index) {
+            return !world.At(PositionOf(world.Width(), index)).IsAccessible();
+        });
         for (std::size_t rank = 0; rank < land.size(); ++rank) {
             const std::size_t place = rank * 100;
             ecosim::Biome zone = ecosim::Biome::Meadow;
             if (place < DesertShare * land.size()) zone = ecosim::Biome::Desert;
             else if (place >= (100 - MarshShare) * land.size()) zone = ecosim::Biome::Marsh;
             else if (place >= (100 - MarshShare - ForestShare) * land.size()) zone = ecosim::Biome::Forest;
-            world.At(cellAt(land[rank])).SetZone(zone);
+            world.At(PositionOf(world.Width(), land[rank])).SetZone(zone);
         }
     }
 
@@ -265,16 +266,13 @@ namespace {
         std::vector<double> altitude = Landscape(width, height, rng);
         std::vector<double> humidity = Landscape(width, height, rng);
         const std::size_t count = altitude.size();
-        const auto cellAt = [width](const std::size_t index) {
-            return Position{static_cast<int>(index % width), static_cast<int>(index / width)};
-        };
 
         // L'herbe de départ suit l'humidité. Le classement répartit toutes les quantités à parts égales.
         const std::vector<std::size_t> dryToWet = Ascending(humidity);
         for (std::size_t rank = 0; rank < count; ++rank) {
             const int vegetation = count < 2 ? Cell::MaxVegetation / 2
                 : static_cast<int>(rank * Cell::MaxVegetation / (count - 1));
-            world.At(cellAt(dryToWet[rank])) = Cell{Terrain::Prairie, vegetation};
+            world.At(PositionOf(width, dryToWet[rank])) = Cell{Terrain::Prairie, vegetation};
         }
         const std::vector<bool> sea = island ? ShapeIsland(width, height, altitude) : std::vector<bool>(count, false);
         // Les cases de terre les plus basses sont noyées, les plus hautes sont des obstacles.
@@ -284,15 +282,15 @@ namespace {
         const std::size_t water = (land * waterPercent + 50) / 100;
         const std::size_t obstacles = std::min(land - water, (land * obstaclePercent + 50) / 100);
         for (std::size_t i = 0; i < water; ++i) {
-            world.At(cellAt(lowToHigh[i])) = Cell{Terrain::Eau};
+            world.At(PositionOf(width, lowToHigh[i])) = Cell{Terrain::Eau};
         }
         for (std::size_t i = land - obstacles; i < land; ++i) {
-            world.At(cellAt(lowToHigh[i])) = Cell{Terrain::Obstacle};
+            world.At(PositionOf(width, lowToHigh[i])) = Cell{Terrain::Obstacle};
         }
         for (std::size_t i = 0; i < count; ++i) {
             if (!sea[i]) continue;
-            world.At(cellAt(i)) = Cell{Terrain::Eau};
-            world.At(cellAt(i)).MarkSea();
+            world.At(PositionOf(width, i)) = Cell{Terrain::Eau};
+            world.At(PositionOf(width, i)).MarkSea();
         }
         const double share = LargestShare(world);
         return {std::move(world), std::move(altitude), std::move(humidity), share};

@@ -75,14 +75,6 @@ namespace {
         Context Into(std::vector<Face>& out) const { return {camera, frame, eye, out, rightX, rightZ}; }
     };
 
-    /// @brief Assombrit une couleur.
-    /// @param light Part de lumière conservée, de 0 à 1.
-    /// @param color Couleur de départ.
-    Color Shade(const Color color, const double light) {
-        return {static_cast<int>(color.red * light), static_cast<int>(color.green * light),
-                static_cast<int>(color.blue * light)};
-    }
-
     /// @brief Carré de la distance entre deux points ; suffit pour les comparer.
     double SquaredDistance(const Vec3 a, const Vec3 b) {
         const double x = a.x - b.x;
@@ -654,6 +646,11 @@ namespace ecosim {
             return static_cast<int>(std::lround(a + (b - a) * std::clamp(part, 0.0, 1.0)));
         };
         return {channel(from.red, to.red), channel(from.green, to.green), channel(from.blue, to.blue)};
+    }
+
+    Color Shade(const Color color, const double light) {
+        return {static_cast<int>(color.red * light), static_cast<int>(color.green * light),
+                static_cast<int>(color.blue * light)};
     }
 
     double DecorNoise(const int index, const int salt) {

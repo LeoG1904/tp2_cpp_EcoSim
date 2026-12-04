@@ -102,6 +102,12 @@ export namespace ecosim {
     /// @param part Part de la seconde couleur, de 0 à 1.
     [[nodiscard]] Color MixColors(Color from, Color to, double part);
 
+    /// @brief Assombrit une couleur.
+    /// @ingroup interface
+    /// @param color Couleur de départ.
+    /// @param light Part de lumière conservée, de 0 à 1.
+    [[nodiscard]] Color Shade(Color color, double light);
+
     /// @brief Une valeur de 0 à 1 qui ne dépend que de ses deux nombres : le dessin est le même à chaque image.
     /// @ingroup interface
     [[nodiscard]] double DecorNoise(int index, int salt);

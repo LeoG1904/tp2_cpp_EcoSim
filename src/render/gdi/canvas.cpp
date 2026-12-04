@@ -22,12 +22,14 @@ namespace {
         MultiByteToWideChar(CP_UTF8, 0, text.data(), bytes, result.data(), length);
         return result;
     }
-
-    /// @brief Convertit une couleur du projet en couleur Windows.
-    COLORREF ToColorRef(const ecosim::Color color) { return RGB(color.red, color.green, color.blue); }
 }
 
 namespace ecosim {
+    // La déclaration, dans render.ixx, ne voit pas windows.h : elle nomme le type de COLORREF.
+    static_assert(std::is_same_v<COLORREF, unsigned long>);
+
+    unsigned long ToColorRef(const Color color) noexcept { return RGB(color.red, color.green, color.blue); }
+
     Canvas::Canvas(void* window, const int width, const int height)
         : window{window}, width{width}, height{height},
           screen{GetDC(static_cast<HWND>(window))},

@@ -57,10 +57,6 @@ export namespace ecosim {
         /// @brief Une valeur par génération ; vide quand la mesure n'existe pas.
         std::vector<std::optional<double>> values;
     };
-
-    /// @brief Vrai pour les naissances et les morts, les seules mesures cumulables.
-    /// @ingroup interface
-    [[nodiscard]] bool IsEventMetric(ChartMetric metric);
     /// @brief Le titre d'un graphique.
     /// @ingroup interface
     [[nodiscard]] std::string ChartTitle(ChartMetric metric, bool cumulative);

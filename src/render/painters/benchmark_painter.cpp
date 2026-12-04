@@ -44,13 +44,6 @@ namespace {
         return {panel.x + 70, panel.y + 34, panel.width - 88, panel.height - 60};
     }
 
-    /// @brief Position horizontale d'une génération : l'axe couvre toute la durée du test, les courbes le remplissent au fur et à mesure.
-    int PointX(const UiRect plot, const std::size_t index, const std::size_t length) {
-        if (length < 2) return plot.x;
-        return plot.x + static_cast<int>(static_cast<long long>(index) * plot.width
-                                         / static_cast<long long>(length - 1));
-    }
-
     /// @brief Position verticale d'une valeur, zéro en bas.
     int PointY(const UiRect plot, const double value, const double maximum) {
         return plot.y + plot.height - static_cast<int>(value / maximum * plot.height);

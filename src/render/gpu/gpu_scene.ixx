@@ -9,17 +9,6 @@ export import ecosim.scene3d;
 export import ecosim.flat_scene;
 
 export namespace ecosim {
-    /// @brief Durées de la dernière image dessinée par la carte graphique, en millisecondes.
-    /// @ingroup affichage
-    struct GpuTimings {
-        /// @brief Découpe des polygones en triangles et écriture dans la mémoire de la carte graphique.
-        double fillMs{0.0};
-        /// @brief Dessin par la carte graphique, jusqu'à la lecture de l'image.
-        double drawMs{0.0};
-        /// @brief Copie de l'image dans celle de la fenêtre.
-        double copyMs{0.0};
-    };
-
     /// @brief Le processeur graphique que Direct3D doit utiliser.
     /// @ingroup affichage
     enum class GpuChoice {
@@ -78,16 +67,11 @@ export namespace ecosim {
         /// @return Vrai si l'image est dessinée ; faux sans fond de cette taille, ou si la carte graphique a échoué.
         bool DrawShapes(void* surface, std::span<const FlatShape> shapes, int width, int height);
 
-        /// @brief Les durées de la dernière image dessinée.
-        [[nodiscard]] const GpuTimings& LastTimings() const noexcept;
-
     private:
         /// @brief Les objets Direct3D ; défini dans le fichier source pour que Windows n'apparaisse pas ici.
         struct Device;
 
         /// @brief Objets Direct3D ; vide quand la carte graphique n'est pas utilisable.
         std::unique_ptr<Device> device;
-        /// @brief Durées de la dernière image.
-        GpuTimings timings;
     };
 }

@@ -145,11 +145,11 @@ Un clic à côté du menu déroulé le referme sans agir sur la carte ; les autr
 
 | | Valeur médiane | De la plus faible à la plus forte |
 | --- | --- | --- |
-| Animaux infectés au lancer | 146 | 101 à 203 |
-| Animaux tombés malades en tout, en part de la population du lancer | 49 % | 26 à 100 % |
-| Durée de l'épidémie, en générations | 73 | de 36 à 80 ou plus |
+| Animaux infectés au lancer | 128 | 97 à 186 |
+| Animaux tombés malades en tout, en part de la population du lancer | 50 % | 28 à 75 % |
+| Durée de l'épidémie, en générations | 58 | de 43 à 80 ou plus |
 
-Environ la moitié des malades disparaissent. Aucune espèce ne s'est éteinte, avec ou sans la peste : la population se reconstitue, et 80 générations plus tard elle est du même ordre que dans la même partie sans peste. Ces cartes portent beaucoup d'animaux (plus de 1 500 au lancer) ; quand ils sont dispersés, la maladie se transmet mal.
+Un peu plus de la moitié des malades disparaissent (55 % au milieu). Aucune espèce ne s'est éteinte, avec ou sans la peste : la population se reconstitue, et 80 générations plus tard elle est même souvent plus nombreuse que dans la même partie sans peste (129 % au milieu, de 83 à 162 %). Ces cartes portent beaucoup d'animaux (environ 2 200 au lancer) ; quand ils sont dispersés, la maladie se transmet mal.
 
 #### La source
 
@@ -187,11 +187,11 @@ Les animations sont dessinées avec Direct2D (transparence et bords lissés), pa
 
 | | Sans biomes | Avec biomes |
 | --- | --- | --- |
-| Part des prairies brûlées (de la plus faible à la plus forte) | 1 à 48 % | 0 à 54 % |
-| Valeur médiane | 7,5 % | 11,5 % |
-| Durée du feu, en générations | de 5 à plus de 80 | de 2 à plus de 80 |
+| Part des prairies brûlées (de la plus faible à la plus forte) | 1 à 6 % | 1 à 3 % |
+| Valeur médiane | 1 % | 2 % |
+| Durée du feu, en générations | de 1 à 12 | de 1 à 14 |
 
-D'une carte à l'autre, l'écart est très grand : l'herbe que les animaux ont broutée sert de coupe-feu. Huit cartes ne donnent qu'un ordre de grandeur.
+Les incendies restent petits : sur ces îles, les animaux sont nombreux (plus de 2 000 à la génération 60), et l'herbe qu'ils ont broutée sert de coupe-feu. Huit cartes ne donnent qu'un ordre de grandeur.
 
 ## Taille de la carte
 
@@ -641,20 +641,21 @@ Sans biomes, la simulation se déroule exactement comme avant leur ajout.
 
 | « Équilibre » | Sans biomes | Avec biomes | Avec biomes, saisons de 10 | Avec biomes, saisons de 25 |
 | --- | --- | --- | --- | --- |
-| Les quatre espèces présentes | 71,0 % | 38,8 % | 31,2 % | 11,8 % |
-| Cerfs présents | 92,2 % | 88,2 % | 99,2 % | 99,8 % |
-| Lapins présents | 98,8 % | 100 % | 99,5 % | 99,8 % |
-| Loups présents | 91,8 % | 73,0 % | 74,2 % | 70,5 % |
-| Renards présents | 80,5 % | 56,2 % | 42,5 % | 18,0 % |
+| Les quatre espèces présentes | 84,5 % | 44,2 % | 28,5 % | 6,5 % |
+| Cerfs présents | 95,2 % | 79,8 % | 99,5 % | 100 % |
+| Lapins présents | 100 % | 100 % | 100 % | 100 % |
+| Loups présents | 95,8 % | 81,5 % | 84,0 % | 79,2 % |
+| Renards présents | 89,5 % | 58,2 % | 35,8 % | 7,2 % |
 
 | Réglages de départ | Sans biomes | Avec biomes |
 | --- | --- | --- |
-| Les quatre espèces présentes | 3,0 % | 4,0 % |
-| Lapins présents | 40,0 % | 63,0 % |
-| Loups présents | 61,0 % | 51,0 % |
-| Plus aucun cerf ni lapin | 16,5 % | 7,5 % |
+| Les quatre espèces présentes | 7,0 % | 7,5 % |
+| Lapins présents | 45,0 % | 79,5 % |
+| Loups présents | 62,5 % | 61,5 % |
+| Plus aucun cerf ni lapin | 18,5 % | 4,0 % |
 
-- **Les proies y gagnent, les chasseurs y perdent :** les loups et les renards disparaissent plus souvent, et « Équilibre » garde bien moins souvent ses quatre espèces. La forêt, qui cache les proies, en est une cause probable ; la part de chaque effet n'a pas été mesurée.
+- **Les chasseurs y perdent :** avec « Équilibre », les loups et les renards disparaissent plus souvent, et les quatre espèces sont bien moins souvent là. La forêt, qui cache les proies, en est une cause probable ; la part de chaque effet n'a pas été mesurée.
+- **Les lapins y gagnent :** avec les réglages de départ, ils survivent bien plus souvent (79,5 % des cartes contre 45 %), et il ne reste ni cerf ni lapin sur 4 % des cartes au lieu de 18,5 %.
 - **« Famine » et « Invasion »** gardent leur effet : sur 100 cartes chacune, il ne reste presque jamais de cerf ni de lapin.
 - Les préréglages ont été réglés **sans biomes** et n'ont pas été modifiés.
 

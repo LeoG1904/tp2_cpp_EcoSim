@@ -17,6 +17,19 @@ namespace {
         const long long wanted = static_cast<long long>(width) * height / cellsPerAnimal;
         return static_cast<int>(std::clamp<long long>(wanted, minimum, ecosim::InputLimit));
     }
+
+    /// @brief Règle la taille de la carte et, pour cette taille, le nombre d'animaux de départ de chaque espèce.
+    /// @param settings Réglages modifiés.
+    /// @param width Largeur de la carte.
+    /// @param height Hauteur de la carte.
+    void FitToMap(ecosim::SimulationSettings& settings, const int width, const int height) {
+        settings.mapWidth = width;
+        settings.mapHeight = height;
+        for (const ecosim::SpeciesInfo& info : ecosim::SpeciesCatalog()) {
+            settings.species[info.kind].initialCount =
+                AnimalsFor(width, height, info.cellsPerAnimal, info.minimumAtStart);
+        }
+    }
 }
 
 namespace ecosim {
@@ -30,11 +43,8 @@ namespace ecosim {
 
     SimulationSettings DefaultSettings(const int width, const int height) {
         SimulationSettings settings;
-        settings.mapWidth = width;
-        settings.mapHeight = height;
+        FitToMap(settings, width, height);
         for (const SpeciesInfo& info : SpeciesCatalog()) {
-            settings.species[info.kind].initialCount =
-                AnimalsFor(width, height, info.cellsPerAnimal, info.minimumAtStart);
             settings.species[info.kind].options.instinct = info.defaultInstinct;
         }
         return settings;
@@ -91,11 +101,6 @@ namespace ecosim {
                 return;
             }
         }
-        settings.mapWidth = width;
-        settings.mapHeight = height;
-        for (const SpeciesInfo& info : SpeciesCatalog()) {
-            settings.species[info.kind].initialCount =
-                AnimalsFor(width, height, info.cellsPerAnimal, info.minimumAtStart);
-        }
+        FitToMap(settings, width, height);
     }
 }

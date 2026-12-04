@@ -377,7 +377,7 @@ namespace {
     }
 
     /// @brief Ajoute le socle d'une carte qui n'est pas une île : hauts-fonds et écume sur la mer, puis parois de terre et de roche.
-    void AddSocle(std::vector<Face>& faces, const Palette& colors, const ecosim::CameraFrame& frame, const Vec3 eye,
+    void AddSocle(std::vector<Face>& faces, const ecosim::WaterLook& look, const ecosim::CameraFrame& frame, const Vec3 eye,
                   const ecosim::World& world, const double sea, const double time) {
         const int mapWidth = world.Width();
         const int mapHeight = world.Height();
@@ -389,15 +389,10 @@ namespace {
             {0.0, 0.0, 1.0, 0.0, 0.0, -1.0, mapWidth, eye.z < 0.0, 0.92},
             {0.0, h, 1.0, 0.0, 0.0, 1.0, mapWidth, eye.z > h, 0.92}}};
         const double depth = -sea;
-        // Du large vers la côte : deux hauts-fonds de plus en plus clairs, puis un liseré d'écume.
-        constexpr Color turquoise{96, 196, 190};
-        AddRing(faces, frame, shores, depth * 1.35, sea, time * 0.4, 21, ecosim::MixColors(colors.nearSea, turquoise, 0.24));
-        AddRing(faces, frame, shores, depth * 0.7, sea, time * 0.7, 31, ecosim::MixColors(colors.nearSea, turquoise, 0.5));
-        AddRing(faces, frame, shores, depth * 0.17, sea, time, 41, ecosim::MixColors(colors.haze, {255, 255, 255}, 0.5));
-        const auto shaded = [](const Color color, const double light) {
-            return Color{static_cast<int>(color.red * light), static_cast<int>(color.green * light),
-                         static_cast<int>(color.blue * light)};
-        };
+        // Du large vers la côte : deux hauts-fonds de plus en plus clairs, puis un liseré d'écume, aux couleurs de toute l'eau.
+        AddRing(faces, frame, shores, depth * 1.35, sea, time * 0.4, 21, look.bands[0]);
+        AddRing(faces, frame, shores, depth * 0.7, sea, time * 0.7, 31, look.bands[1]);
+        AddRing(faces, frame, shores, depth * 0.17, sea, time, 41, look.bands[2]);
         int index = 0;
         for (const Shore& shore : shores) {
             if (!shore.faces) continue;
@@ -415,9 +410,9 @@ namespace {
                                                                 z + shore.stepZ * 0.5 - shore.outZ * 0.5});
                 const double top = ecosim::IsLowWater(world.At(inside)) ? -ecosim::WaterDrop : 0.0;
                 AddQuad(faces, frame, {{{x, left, z}, {endX, right, endZ}, {endX, top, endZ}, {x, top, z}}},
-                        shaded(Earth, light), FaceKind::Shore);
+                        ecosim::Shade(Earth, light), FaceKind::Shore);
                 AddQuad(faces, frame, {{{x, sea, z}, {endX, sea, endZ}, {endX, right, endZ}, {x, left, z}}},
-                        shaded(Rock, light), FaceKind::Shore);
+                        ecosim::Shade(Rock, light), FaceKind::Shore);
             }
         }
     }
@@ -458,11 +453,12 @@ namespace ecosim {
         const double sea = world.IsIsland() ? -WaterDrop : -SeaDepth(mapWidth, mapHeight);
         AddWaves(faces, colors, frame, camera.Yaw(), world, viewport, horizon, sea, time);
         // Sur une île, la mer est déjà là ; sur un socle, il faut la surface de ses lacs.
+        const WaterLook look = WaterLookOf(season);
         if (!world.IsIsland()) {
-            AddSocle(faces, colors, frame, camera.Position3d(), world, sea, time);
+            AddSocle(faces, look, frame, camera.Position3d(), world, sea, time);
             AddLakes(faces, colors, frame, world, viewport, horizon);
         }
-        AddShores(faces, WaterLookOf(season), frame, world, time);
+        AddShores(faces, look, frame, world, time);
         AddPlate(faces, frame, world);
         return faces;
     }

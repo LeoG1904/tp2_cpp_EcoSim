@@ -26,9 +26,6 @@ namespace {
     /// @brief Fond d'un graphique.
     constexpr Color ChartColor{31, 37, 48};
 
-    /// @brief Convertit une couleur du projet en couleur Windows, pour les traits et les points.
-    COLORREF ToColorRef(const Color color) { return RGB(color.red, color.green, color.blue); }
-
     /// @brief Couleur d'une courbe : celle de l'espèce, ou celle de l'herbe.
     Color ColorOf(const std::optional<ecosim::AnimalKind> species) {
         return species ? ecosim::StyleOf(*species).color : VegetationColor;
@@ -37,13 +34,6 @@ namespace {
     /// @brief Nom d'une courbe dans la légende.
     std::string NameOf(const std::optional<ecosim::AnimalKind> species) {
         return species ? ecosim::SpeciesOf(*species).pluralName : std::string{"Total"};
-    }
-
-    /// @brief Position horizontale d'une génération dans la zone de tracé.
-    int PointX(const UiRect plot, const std::size_t index, const std::size_t count) {
-        if (count < 2) return plot.x;
-        return plot.x + static_cast<int>(static_cast<long long>(index) * plot.width
-                                         / static_cast<long long>(count - 1));
     }
 
     /// @brief Les bornes de l'axe vertical d'un graphique.
@@ -303,5 +293,13 @@ namespace ecosim {
             DrawPanel(canvas, ChartPanel(windowWidth, windowHeight, i, count), history,
                       visible[static_cast<std::size_t>(i)], selection, shown, hovered.has_value());
         }
+    }
+}
+
+namespace ecosim {
+    int PointX(const UiRect plot, const std::size_t index, const std::size_t count) noexcept {
+        if (count < 2) return plot.x;
+        return plot.x + static_cast<int>(static_cast<long long>(index) * plot.width
+                                         / static_cast<long long>(count - 1));
     }
 }

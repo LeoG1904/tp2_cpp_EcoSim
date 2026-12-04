@@ -89,11 +89,6 @@ float4 Pixel(Output input) : SV_TARGET { return input.color; }
         /// @brief L'objet gardé, ou nul.
         T* pointer{nullptr};
     };
-
-    /// @brief Durée écoulée depuis un instant, en millisecondes.
-    double SinceMs(const std::chrono::steady_clock::time_point start) {
-        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    }
 }
 
 namespace ecosim {
@@ -408,17 +403,13 @@ namespace ecosim {
 
         /// @brief Lit l'image dessinée par la carte graphique et la copie dans une surface GDI.
         /// @param surface Surface GDI (HDC) qui reçoit l'image.
-        /// @param measured Reçoit la durée du dessin puis celle de la copie.
         /// @return Vrai si l'image est copiée.
-        bool Present(void* surface, GpuTimings& measured) {
-            auto start = std::chrono::steady_clock::now();
+        bool Present(void* surface) {
             context->CopyResource(staging.Get(), target.Get());
             D3D11_MAPPED_SUBRESOURCE image{};
             // La lecture attend la fin du dessin de la carte graphique.
             if (FAILED(context->Map(staging.Get(), 0, D3D11_MAP_READ, 0, &image))) return false;
-            measured.drawMs = SinceMs(start);
 
-            start = std::chrono::steady_clock::now();
             BITMAPINFO info{};
             info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
             // Les lignes d'une image de la carte graphique peuvent être plus longues que l'image.
@@ -431,7 +422,6 @@ namespace ecosim {
             SetDIBitsToDevice(static_cast<HDC>(surface), 0, 0, static_cast<DWORD>(width), static_cast<DWORD>(height), 0, 0,
                               0, static_cast<UINT>(height), image.pData, &info, DIB_RGB_COLORS);
             context->Unmap(staging.Get(), 0);
-            measured.copyMs = SinceMs(start);
             return true;
         }
     };
@@ -444,8 +434,6 @@ namespace ecosim {
 
     bool GpuScene::IsAvailable() const noexcept { return device != nullptr; }
 
-    const GpuTimings& GpuScene::LastTimings() const noexcept { return timings; }
-
     bool GpuScene::Draw(void* surface, std::span<const Face> faces, const int width, const int height,
                         const Color background, WorkerPool* workers, std::span<const Face> backdrop) {
         if (!device || width <= 0 || height <= 0) return false;
@@ -454,15 +442,12 @@ namespace ecosim {
             device.reset();
             return false;
         }
-        timings = {};
-        const auto start = std::chrono::steady_clock::now();
         const float clear[4]{background.red / 255.0f, background.green / 255.0f, background.blue / 255.0f, 1.0f};
         gpu.context->ClearRenderTargetView(gpu.view.Get(), clear);
 
         // Le décor est petit : un seul thread suffit.
         const bool written = gpu.WriteVertices(backdrop, nullptr) && gpu.WriteVertices(faces, workers);
-        timings.fillMs = SinceMs(start);
-        if (!written || !gpu.Present(surface, timings)) {
+        if (!written || !gpu.Present(surface)) {
             device.reset();
             return false;
         }
@@ -523,8 +508,6 @@ namespace ecosim {
             device.reset();
             return false;
         }
-        timings = {};
-        const auto start = std::chrono::steady_clock::now();
         // Le fond de la 2D est l'image de départ : les animaux se dessinent par-dessus.
         gpu.context->CopyResource(gpu.target.Get(), gpu.background.Get());
         ID2D1RenderTarget& canvas = *gpu.d2dTarget.Get();
@@ -553,8 +536,7 @@ namespace ecosim {
             }
         }
         const HRESULT drawn = canvas.EndDraw();
-        timings.fillMs = SinceMs(start);
-        if (FAILED(drawn) || !gpu.Present(surface, timings)) {
+        if (FAILED(drawn) || !gpu.Present(surface)) {
             device.reset();
             return false;
         }
